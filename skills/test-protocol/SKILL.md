@@ -122,8 +122,8 @@ Proposes black-box behavior cases: what the change is supposed to do, asserted a
 public boundary.
 
 **May see:** the requirements or plan fields resolved by the input ladder below, the
-[surface digest](#the-surface-digest), the repo's test conventions, and the file names of
-existing tests.
+requirement list built from them, the [surface digest](#the-surface-digest), the repo's
+test conventions, and the file names of existing tests.
 
 **May not see:** the diff, any implementation body, or the repo at all. The wall is a
 deny list: the agent is dispatched with every tool that reads a file, spawns a subagent,
@@ -139,22 +139,33 @@ list test files immediately after a change can reconstruct the blast radius from
 #### Spec-lens input ladder
 
 The orchestrator resolves the intent by descending this ladder and stops at the first rung
-that yields text:
+that yields a requirement list:
 
-1. The plan's `Goal` and `Requirements` fields.
-2. The brainstorm's `Requirements` and `Success Criteria` sections.
-3. The linked issue body.
-4. The PR body.
-5. **Stop**: "nothing describes the intended behavior; write a plan or an issue first."
-   No lens is dispatched.
+1. **`plan`** — the plan's `Goal` and `Requirements` fields for the touched units.
+2. **`brainstorm`** — the brainstorm's `Requirements` and `Success Criteria` sections.
+3. **Stop**: "no plan or requirements doc." No lens is dispatched.
 
-The completion report names the rung that fed the lens.
+**The requirement list** is the orchestrator's, built once from the rung that yielded it
+and passed to the spec lens and the blast-radius lens. Each entry is an `R`-ID and its text;
+`N` is the list's length.
+
+- **Plan rung:** every `R`-ID named in the touched units' `**Requirements:**` lines, each
+  with its line from the plan's `## Requirements Trace` as its text.
+- **Brainstorm rung:** every `R`-ID in the brainstorm's `Requirements` section except one
+  marked `**Reviewed:** retired`, each with its bullet text. A retired requirement was
+  withdrawn by a human, the same rule [`/blueprint`](../blueprint/SKILL.md) applies.
+- **Fall-through:** a plan whose touched units name no `R`-ID yields no list, and the
+  ladder descends to the brainstorm its `origin:` field names. A brainstorm with no
+  non-retired `R`-ID yields none either, and the ladder stops.
+
+The completion report names the rung that fed the lens: `plan` or `brainstorm`.
 
 #### The brief is bounded
 
 The brief carries only the requirements and plan fields for **the units this diff touches**
-— for grind, the units of the phase it built — never the whole plan. A fourteen-unit plan
-must not produce a fourteen-unit brief. The lens's output is judged case by case under
+— for grind, the units of the phase it built — never the whole plan; on the plan rung the
+requirement list is drawn from those same units. A fourteen-unit plan must not produce a fourteen-unit
+brief. The lens's output is judged case by case under
 [the keep and drop rules](#keep-and-drop-rules); this rule bounds only what goes in.
 
 ### Blast-radius lens
@@ -1075,7 +1086,7 @@ wording is the caller's own.
 ### Lenses
 
 <which lenses contributed; any that returned empty or failed, and the input-ladder rung
-that fed the spec lens>
+that fed the spec lens — `plan` or `brainstorm`>
 ````
 
 A producer run reports empty `Receipts` — nothing has been run yet — and never omits the
