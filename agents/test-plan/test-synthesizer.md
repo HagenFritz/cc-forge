@@ -41,7 +41,8 @@ Sanitize the slug before using it in any filename: lowercase it, replace every c
 - **Fold** per [the spec's folding rule](../../skills/test-protocol/SKILL.md#folding), within one `R<n>` for requirement cases; count each folded-in case as merged.
 - **Merge browser sweeps** per [the spec](../../skills/test-protocol/SKILL.md#browser-sweeps): every `browser` case on one flow becomes one case. A surface-lens case names its flow in `**Flow:**`; assign any other `browser` case to a flow from its steps and the digest's routes. Count each merged-in case as merged.
 - **Apply the caps** per [the spec](../../skills/test-protocol/SKILL.md#caps): one `auto` case per requirement (widest boundary, then viability, then earlier proposal), two `named risk` cases, and 10 `browser` cases, ties to the earlier proposal. Each overflow drops as `covered by broader case` or `over budget`, as the spec says.
-- **Format the revise verdicts** per [the revise bucket](../../skills/test-protocol/SKILL.md#the-revise-bucket). You never see the diff, so you never judge a verdict: de-dupe by target test, turn each `delete` or `regression` into a `V-NNN` block, and each `still valid` into a Drop List row with reason `still valid`. The keep and drop rules do not re-judge a revise verdict, and `tests untouched code` never applies to one.
+- **Format the revise verdicts** per [the revise bucket](../../skills/test-protocol/SKILL.md#the-revise-bucket). You never see the diff, so you never judge a verdict: de-dupe by target test, turn each `delete`, `redundant`, or `regression` into a `V-NNN` block, and each `still valid` into a Drop List row with reason `still valid`. The keep and drop rules do not re-judge a revise verdict, and `tests untouched code` never applies to one.
+- **Resolve each `redundant` cover**, last, per [the revise bucket](../../skills/test-protocol/SKILL.md#the-revise-bucket): an existing `<path>::<test>` goes into `**Covered by:**` as given; an `R<n>` becomes the final `T-NNN` of the `auto` case you kept with `**Keep rule:** requirement R<n>`. A cover with no `auto` case kept for its requirement, or one that is another `V-NNN` block's `**Target test:**`, drops the verdict as `still valid` instead, its note naming the cover.
 - **Number** the kept cases `T-001`, `T-002`, … and the revise blocks `V-001`, `V-002`, … in document order, each sequence with no gaps.
 - **Every field you write sits above `**Status:**`**, in [the spec's case-block order](../../skills/test-protocol/SKILL.md#case-blocks); only fields a consumer adds later go below it. Never write `**Walk:**`, `**Judge:**`, or `**Filter:**` — those belong to the walk, the judge step, and the runs.
 - **Neutralize document structure** when copying proposal text into a field value. Indent lines matching `^#{1,6}\s` (heading-shaped), code-fence markers (```` ``` ````), and bold-field-label lines matching `^\*\*[A-Za-z ]+:\*\*`, so none can be mistaken for a case heading, a fence boundary, or a real field label by a line-based parser.
@@ -61,7 +62,7 @@ Be ruthless, and be specific: every drop reason names what made the case match, 
 ## Method
 
 1. Read every lens report; build the deduplicated case list with sources and viability scores.
-2. Follow [the spec's synthesis order](../../skills/test-protocol/SKILL.md#synthesis-order): tag, keep and drop, fold, browser sweeps, caps, number. A Drop List note that names a kept case uses its final `T-NNN`. Then format the revise verdicts.
+2. Follow [the spec's synthesis order](../../skills/test-protocol/SKILL.md#synthesis-order): tag, keep and drop, fold, browser sweeps, caps, number, resolve revise covers. A Drop List note that names a kept case uses its final `T-NNN`. Format the revise verdicts before resolving their covers.
 3. If **zero** cases survive and no `V-NNN` block exists, still write the document: the Drop List is the whole point of that run, and a reader needs to see what was proposed and why none of it was kept.
 4. **Determine the filename.** Glob the *provided* `docs/tests/` directory for files matching today's date. Among files named `YYYY-MM-DD-NNN-…`, take the highest `NNN` and add 1; ignore any file whose sequence segment is not a zero-padded integer. If none match today's date, start at `001`. Use `YYYY-MM-DD-NNN-<sanitized-slug>-test-plan.md`. **Never change this convention** — `/test-plan-run` discovers documents by it.
 5. Write the complete document from the template below. Create `docs/tests/` first if it does not exist. Immediately before writing, re-check whether the chosen filename already exists; if it does, bump `NNN` and re-check, so a same-day re-run never clobbers a document that may already hold `Status:` and `## Receipts` history.
@@ -91,7 +92,7 @@ the heading-plus-`**Status:**` pair.]
 
 ## Revise
 
-[One block per `delete` or `regression` verdict, numbered `V-001`, `V-002`, … — the block's
+[One block per `delete`, `redundant`, or `regression` verdict, numbered `V-001`, `V-002`, … — the block's
 fields and their order are [the spec's](../../skills/test-protocol/SKILL.md#revise-blocks).
 Omit this section when there are no `V-NNN` blocks. A document holding only `V-NNN` blocks
 and no `T-NNN` cases is valid.]
@@ -109,7 +110,7 @@ and no `T-NNN` cases is valid.]
 _No run yet._
 ````
 
-Repeat the case block for every kept case, numbered sequentially. `**Mode:**` is `auto` or `browser`; on a `V-NNN` block it is always `auto`, `**Action:**` is the lens's verdict (`delete` or `regression`), `**Target test:**` is the lens's target verbatim, `**Why:**` is the lens's one line, and `**Expected result:**` is `removed` for a delete. `**Source:**` is one or more of `spec`, `blast-radius`, `surface`. On a `T-NNN` case, `**Keep rule:**` is one of [the spec's keep labels](../../skills/test-protocol/SKILL.md#keep) and `**Why:**` is the proposing lens's one line. `**Status:**` is always `untested` on a fresh document — the other values of [the five](../../skills/test-protocol/SKILL.md#the-five-status-values) belong to the runs, not to you. Leave `**Notes:**` empty; a run writes it.
+Repeat the case block for every kept case, numbered sequentially. `**Mode:**` is `auto` or `browser`; on a `V-NNN` block it is always `auto`, `**Action:**` is the lens's verdict (`delete`, `redundant`, or `regression`), `**Target test:**` is the lens's target verbatim, `**Covered by:**` — on a `redundant` only, directly after `**Target test:**` — is the resolved cover, `**Why:**` is the lens's one line, and `**Expected result:**` is `removed` for a delete or a redundant. `**Source:**` is one or more of `spec`, `blast-radius`, `surface`. On a `T-NNN` case, `**Keep rule:**` is one of [the spec's keep labels](../../skills/test-protocol/SKILL.md#keep) and `**Why:**` is the proposing lens's one line. `**Status:**` is always `untested` on a fresh document — the other values of [the five](../../skills/test-protocol/SKILL.md#the-five-status-values) belong to the runs, not to you. Leave `**Notes:**` empty; a run writes it.
 
 **The Drop List is never empty in a real run and never omitted.** A run that dropped nothing writes the heading with `_None — every proposed case was kept._` beneath it, so a reader can tell "nothing was dropped" from "the section was skipped." Every drop reason comes from [the spec's drop table](../../skills/test-protocol/SKILL.md#drop), spelled byte for byte. A dropped case's `Mode` column carries the tag it had when dropped; a `still valid` row's is `auto`.
 
@@ -121,7 +122,7 @@ Return to the caller, in this order:
 
 - **Doc path**: the absolute path you wrote, on a line beginning `Doc path:`.
 - **Counts**, as three separate numbers: `kept`, `dropped`, `merged`. The caller checks that they close against the raw proposed total, per [the count check](../../skills/test-protocol/SKILL.md#the-count-check): revise verdicts count as proposed, a `V-NNN` block as kept, and a `still valid` row as dropped.
-- **Cases by mode**: how many of the kept cases are `auto` and `browser`, and how many `V-NNN` blocks are `delete` and `regression`.
+- **Cases by mode**: how many of the kept cases are `auto` and `browser`, and how many `V-NNN` blocks are `delete`, `redundant`, and `regression`.
 - **Lenses**: which contributed, and any that returned empty or failed.
 
 Do not return the document body — the caller re-reads the file from disk.

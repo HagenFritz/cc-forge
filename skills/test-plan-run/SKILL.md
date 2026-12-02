@@ -87,7 +87,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 3. **Select the cases to write.** Apply [the spec's re-run semantics](../test-protocol/SKILL.md#what-a-re-run-does) against the case IDs on disk: grep the test directories for each `auto` case's `T-NNN` ID. A `T-NNN` case whose ID is already in a test file is **re-verified**, never rewritten, whatever its `Status:`; only the cases with no test on disk go to the writer. A `V-NNN` case is selected by the same section's revise line. Every case already covered → dispatch no writer and go straight to the filters.
 
-4. **Run the revise cases** per [executing revise cases](../test-protocol/SKILL.md#executing-revise-cases): [the gate](../test-protocol/SKILL.md#the-gate) on every selected `V-NNN` case first, then whole-file deletes yourself and within-file deletes snapshotted and sent to the writer, per [delete](../test-protocol/SKILL.md#delete). A `regression` or a gate pass is recorded then and never reaches the writer.
+4. **Run the `delete` and `regression` cases** per [executing revise cases](../test-protocol/SKILL.md#executing-revise-cases): [the gate](../test-protocol/SKILL.md#the-gate) on every selected one first, then whole-file deletes yourself and within-file deletes snapshotted and sent to the writer, per [delete](../test-protocol/SKILL.md#delete). A `regression` or a gate pass is recorded then and never reaches the writer. `redundant` cases wait for step 8.
 
 5. **Dispatch the writer** with exactly the five values its [`## Inputs` section](../../agents/test-plan/test-writer.md) names:
 
@@ -114,9 +114,11 @@ Everything here runs **before any agent is dispatched, any test file is written,
    - Derive the live-service flag yourself per [the spec](../test-protocol/SKILL.md#live-service-tests): grep each written test for the live-service markers step 2 found. The writer's per-test hint is advisory — on disagreement run the full reruns and say so in one report line.
    - When a second failure deletes a test and the writer's fix round said it believes **the code under test is wrong**, carry that sentence into the report verbatim. A discarded test whose author thought the code was broken is the most useful line in the run; swallowing it is how a real bug ships.
 
-7. **Record the outcome per case** — a `Status:` value from [the spec's five](../test-protocol/SKILL.md#the-five-status-values) and a `**Filter:**` line in [the spec's grammar](../test-protocol/SKILL.md#the-filter-line), written directly under `Status:`, anchored on that case's `### T-<NNN>:` or `### V-<NNN>:` heading. One `**Filter:**` line per case: rewrite the existing one rather than adding a second. Once every revise outcome is recorded, delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
+7. **Record the outcome per case** — a `Status:` value from [the spec's five](../test-protocol/SKILL.md#the-five-status-values) and a `**Filter:**` line in [the spec's grammar](../test-protocol/SKILL.md#the-filter-line), written directly under `Status:`, anchored on that case's `### T-<NNN>:` or `### V-<NNN>:` heading. One `**Filter:**` line per case: rewrite the existing one rather than adding a second.
 
-8. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
+8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in one delete-only dispatch carrying only the `redundant` targets, confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
+
+9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
 
 #### `browser`
 
@@ -161,7 +163,7 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 **Doc:** `docs/tests/<filename>`
 **Scope:** <auto | browser>
 **Result:** <n> pass / <n> fail / <n> blocked / <n> skip
-**Revised:** <n> deleted / <n> still valid / <n> regression
+**Revised:** <n> deleted / <n> still valid / <n> regression / <n> blocked
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
 ```
@@ -174,7 +176,7 @@ A no-argument run that covered two modes stamps **once per mode**, each with its
 
 ## What this skill never does
 
-- **It never rewrites a test on disk**; the only change to one is a within-file revise `delete` removing its named test, per [the spec](../test-protocol/SKILL.md#delete). There is no `--rewrite` flag and no prompt that offers one. Deleting the file by hand is how a human asks for a rewrite.
+- **It never rewrites a test on disk**; the only change to one is a within-file revise `delete` or a `redundant` removing its named test, per [the spec](../test-protocol/SKILL.md#delete). There is no `--rewrite` flag and no prompt that offers one. Deleting the file by hand is how a human asks for a rewrite.
 - **It never runs the suite.** Only this run's new or re-verified tests and the gate's single targets, per the spec — CI runs the suite once, off `/open-pr`'s push.
 - **It never commits, pushes, or stashes.** The tests land in the working tree and stay there.
 - **It never dispatches a lens or the synthesizer.** A document that does not exist is `/test-plan`'s problem; this skill consumes one that does.
