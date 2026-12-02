@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!--
+Filler contract. Replace each slot comment with the snippets below, HTML-escaping every <value>.
+
+slot:header  -> <h1>Reflection · <branch></h1>
+slot:meta    -> <date> · session <session-id> · #<issue> · <n> friction · <n> CLAUDE.md edits · <n> repeat
+
+slot:friction -> one card per F item, in ID order:
+<details>
+  <summary><span class="id">F1</span><span class="head"><headline></span>
+    <span class="tag you|code|harness|claudemd"><fix-in></span><span class="rep"><seen></span></summary>
+  <div class="body">
+    <h3>What happened</h3>
+    <p><what></p>
+    <h3>Evidence</h3>
+    <blockquote><quote></blockquote>
+    <div class="cite"><cite></div>
+    <h3>Cause</h3>
+    <p><cause></p>
+    <h3>Fix</h3>
+    <p><fix></p>
+    <div class="status">Status: <span class="st-pending|st-applied|st-dropped|st-fixed|st-filed|st-stale"><status></span></div>
+  </div>
+</details>
+  Tag class: you -> you, code -> code, harness -> harness, CLAUDE.md -> claudemd.
+  Repeat <span class="rep"> only when the item is a repeat; <seen> is the ordinal, e.g. "2nd time".
+  Evidence: one blockquote + cite pair per quote.
+
+slot:edits -> one card per C item, in ID order:
+<details>
+  <summary><span class="id">C1</span><span class="head"><change></span>
+    <span class="path"><repo-relative path, or ~/.claude/CLAUDE.md (global)></span>
+    <span class="tag claudemd"><op> · <n> lines</span></summary>
+  <div class="body">
+    <h3>Why</h3>
+    <p><why></p>
+    <pre class="diff"><span class="del">- <removed line></span>
+<span class="add">+ <added line></span></pre>
+    <div class="cite"><anchor or cite></div>
+    <div class="status">Status: <span class="st-<status>"><status></span></div>
+  </div>
+</details>
+  <op> is add, cut or create. One del/add span per line, newline-separated, no indentation inside the pre.
+
+Empty section -> <p class="none">None.</p>
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reflection</title>
+<style>
+  :root { --bg:#fafaf9; --fg:#1c1917; --mute:#78716c; --line:#e7e5e4; --card:#fff;
+          --you:#b45309; --code:#1d4ed8; --cmd:#047857; --harness:#7c3aed; --rep:#dc2626;
+          --add:#16a34a; --del:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1c1917; --fg:#f5f5f4; --mute:#a8a29e; --line:#44403c; --card:#292524;
+            --you:#f59e0b; --code:#60a5fa; --cmd:#34d399; --harness:#a78bfa; --rep:#f87171;
+            --add:#4ade80; --del:#f87171; color-scheme: dark; } }
+  body { font: 15px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg);
+         max-width: 820px; margin: 40px auto; padding: 0 20px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .meta { color:var(--mute); font-size:13px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:28px 0 8px; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0; }
+  summary { cursor:pointer; padding:12px 14px; list-style:none; display:flex; gap:10px; align-items:baseline; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:"▸"; color:var(--mute); }
+  details[open] summary::before { content:"▾"; }
+  .id { font: 600 13px ui-monospace, monospace; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:10px; border:1px solid currentColor; white-space:nowrap; }
+  .you{color:var(--you)} .code{color:var(--code)} .claudemd{color:var(--cmd)} .harness{color:var(--harness)}
+  .rep { color:var(--rep); font-size:12px; font-weight:600; white-space:nowrap; }
+  .head { flex:1; }
+  .path { font: 12px ui-monospace, monospace; color:var(--mute); white-space:nowrap; }
+  .body { padding:0 14px 14px 34px; border-top:1px solid var(--line); }
+  .body h3 { font-size:12px; text-transform:uppercase; color:var(--mute); margin:14px 0 4px; letter-spacing:.05em; }
+  blockquote { margin:6px 0; padding:6px 10px; border-left:3px solid var(--line); color:var(--mute);
+               font: 13px/1.45 ui-monospace, monospace; white-space:pre-wrap; }
+  .cite { font: 12px ui-monospace, monospace; color:var(--mute); }
+  pre.diff { font: 12.5px/1.45 ui-monospace, monospace; background:var(--bg); border:1px solid var(--line);
+             border-radius:6px; padding:8px 10px; overflow-x:auto; margin:6px 0; }
+  .add { color:var(--add); } .del { color:var(--del); }
+  .status { font: 12px ui-monospace, monospace; color:var(--mute); margin-top:12px; }
+  .st-applied, .st-fixed { color:var(--add); } .st-filed { color:var(--code); }
+  .st-stale { color:var(--rep); } .st-dropped { text-decoration:line-through; }
+  .none { color:var(--mute); }
+  .reply { font: 13px ui-monospace, monospace; background:var(--card); border:1px solid var(--line);
+           border-radius:8px; padding:10px 14px; color:var(--mute); }
+  .reply div + div { margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <!-- slot:header -->
+  <div class="meta"><!-- slot:meta --></div>
+</header>
+
+<h2>Friction</h2>
+<!-- slot:friction -->
+
+<h2>CLAUDE.md edits</h2>
+<!-- slot:edits -->
+
+<h2>Reply in the terminal</h2>
+<div class="reply">
+  <div>Friction: <code>1</code> fix here · <code>2</code> file an issue · <code>3</code> explain</div>
+  <div>Edits: <code>1</code> apply · <code>2</code> drop · <code>3</code> explain</div>
+  <div>Example: <code>C1-1, C2-1, F2-2</code></div>
+</div>
+</body>
+</html>
