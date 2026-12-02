@@ -54,10 +54,8 @@ Skills are named by what they do to an artifact: producers take the name of what
 
 | Skill | What it does | When to use |
 |---|---|---|
-| `/branch-from-issue` | Creates and checks out a branch from an issue number, in the **current** directory | Starting issue work, no isolation needed |
-| `/tree` | Creates a git worktree on its own branch at `../<repo>-worktrees/<branch>/`, with `docs/` copied in, and moves the session into it | Work you want in its own directory, e.g. several branches at once |
+| `/tree` | Creates a git worktree for an issue on its own branch at `../<repo>-worktrees/<branch>/`, with `docs/` copied in, moves the session into it, and prints the issue's number, title, two-sentence summary, and URL | Work you want in its own directory, e.g. several branches at once |
 | `/issue-from-context` (alias `/ifc`) | Creates a GitHub issue from conversation context. `--prefix <str>` prepends a title prefix; `--who <names>` assigns teammates by first name | Something worth tracking surfaced mid-conversation |
-| `/read-issue` | Fetches an issue and presents a structured digest | You want an issue summarized in-session |
 | `/triage-issue` | Investigates whether an issue is still present, fixed, or needs digging; writes to `docs/triage/` | Verifying a report still reproduces |
 | `/open-pr` | Commits in logical groups (tests included), pushes — the suite runs once, in CI, off that push — and creates a PR whose pre-merge checklist holds only what CI cannot run, or comments on the branch's open PR with what is new. Zero prompts; stops on a secret-looking file | Work is done and tests are written |
 | `/land` | Merges an open PR with zero prompts: runs the PR's pre-merge checklist, waits on CI, squash-merges, tears down the worktree's `/stack` and removes the worktree, syncs `main`, stamps the issue and links it in the report. Red halts | A PR is ready to merge |
@@ -114,9 +112,9 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 
 ## Typical flows
 
-**Feature development** (bracketed steps optional):
+**Feature development** (bracketed steps optional; the primary checkout stays on `main`):
 ```
-/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-deepen] → [/blueprint-walk] → /work → /test-plan → [/test-plan-walk] → /test-plan-run → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land
+/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-deepen] → [/blueprint-walk] → /tree <issue> → /work → /test-plan → [/test-plan-walk] → /test-plan-run → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land
 ```
 
 **Multi-feature initiative:**
@@ -124,12 +122,7 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 /initiative → /blueprint <workstream> → /work → /test-plan → /test-plan-run → /initiative <path>   # repeat per workstream
 ```
 
-**Worktree-isolated** (primary checkout stays on `main`):
-```
-/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-deepen] → [/blueprint-walk] → /tree <issue> → /work → /test-plan → [/test-plan-walk] → /test-plan-run → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land
-```
-
-`/tree` replaces `/branch-from-issue` when you want the branch in its own directory, and moves the session into it; `/land` tears down its `/stack` and removes the worktree on merge.
+`/tree` puts the issue's branch in its own worktree directory and moves the session into it; `/land` tears down its `/stack` and removes the worktree on merge.
 
 ## Structure
 

@@ -12,7 +12,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
 
 1. Run `git rev-parse --show-toplevel` for the repository root and `git branch --show-current` for `<branch>`. All git operations stay in this repository.
 2. **On `main` or `master`, stop** before anything else:
-   > "You're on the main branch. Check out a feature branch first with /tree or /branch-from-issue, then re-run /open-pr."
+   > "You're on the main branch. Create a feature branch first with /tree, then re-run /open-pr."
 3. **Secret guard.** List the files `/open-pr` would commit — modified, staged, and untracked-but-not-ignored, with deletions excluded:
    ```bash
    git diff --name-only --diff-filter=d HEAD

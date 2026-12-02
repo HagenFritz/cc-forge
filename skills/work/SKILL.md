@@ -44,7 +44,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    ```
 
    **If on the default branch**, STOP and tell the user:
-   > You're on `[default_branch]`. Create a feature branch before running `/work`. Use `/branch-from-issue <number>` to branch from a GitHub issue, or `git checkout -b <branch-name>`.
+   > You're on `[default_branch]`. Create a feature branch before running `/work`: run `/tree <number>` from the main checkout.
 
    **If on a feature branch**, ask: "Continue working on `[current_branch]`?" and proceed to step 3.
 
