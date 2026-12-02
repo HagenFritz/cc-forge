@@ -2,7 +2,7 @@
 name: reflect
 description: End-of-session friction retro and CLAUDE.md upkeep. Digests this session's transcript, has fresh readers list what went wrong with citations, has a reflector rank at most 3 blunt friction items and draft exact CLAUDE.md/AGENTS.md adds and cuts, then writes docs/reflections/, renders a local HTML report, and prints two tables to reply to. Use when the user says "reflect", "what tripped you up", "session retro", or invokes /reflect.
 user-invocable: true
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/digest.cjs *), Bash(printenv HOME), Bash(date +%F), Bash(git branch --show-current), Bash(git rev-parse --show-toplevel), Bash(git fetch origin main), Bash(git merge-base origin/main HEAD), Bash(git diff --stat *), Bash(git ls-files *), Bash(git remote get-url origin), Bash(wc -lw *), Bash(gh issue view *), Bash(gh issue comment *), Bash(gh pr view *), Read, Write, Edit, Agent, Glob, Grep
+allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/digest.cjs *), Bash(printenv HOME), Bash(printenv CLAUDE_CODE_SESSION_ID), Bash(date +%F), Bash(git branch --show-current), Bash(git rev-parse --show-toplevel), Bash(git fetch origin main), Bash(git merge-base origin/main HEAD), Bash(git diff --stat *), Bash(git ls-files *), Bash(git remote get-url origin), Bash(wc -lw *), Bash(gh issue view *), Bash(gh issue comment *), Bash(gh pr view *), Read, Write, Edit, Agent, Glob, Grep
 ---
 
 `/reflect` looks back at this session only, the session being the branch's feature. A bundled script digests the transcript; fresh readers turn it and the branch's workflow docs into cited events; the reflector ranks friction and drafts context-file edits; this context writes the doc, the HTML and the tables. It never commits, pushes or files anything on its own, and it changes no CLAUDE.md until a reply says so.
@@ -162,13 +162,11 @@ Never the friction text, a headline or a cause.
 
 ## 9. Print
 
-A clean session prints exactly one line and nothing else:
+Output is rendered markdown, never inside a code block. A clean session prints exactly one line and nothing else:
 
-```
 **/reflect** — `<branch>` · no friction, no edits · `docs/reflections/<file>.md`
-```
 
-Otherwise, as rendered markdown, never inside a code block:
+Otherwise:
 
 **/reflect** — `<branch>` · <N> friction · <M> CLAUDE.md edits
 
@@ -191,6 +189,32 @@ Reply with one or more, e.g. `C1-1, C2-1, F2-2`
 - A table with no rows is replaced by one line, `Friction: none.` or `Edits: none.`, and its action line is left out.
 - The action lines are inline text, never a markdown ordered list: a numbered list after a table renders as one merged list.
 - After printing, stop. Replies are handled in the section below.
+
+## Replies
+
+A reply is one or more comma-separated `<F|C><n>-<1|2|3>` tokens, e.g. `C1-1, C2-1, F2-2`. Replies may come turns later or after `/compact`, so every batch starts from disk.
+
+**Find the doc.** `printenv CLAUDE_CODE_SESSION_ID` and `git rev-parse --show-toplevel`; the doc is the newest `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` matches. `Read` it fresh for every batch; it is the only state. No doc: `reflect: no reflection for this session — run /reflect first`. A doc with no F and no C items rejects every reply in one line: `reflect: nothing to act on — this session was clean`.
+
+**Parse.** A token that is malformed or names an ID not in the doc is rejected in one line naming it; the rest of the batch still runs. Tokens run C items first, then F items, each in ID order. An item whose `**Status:**` is not `pending` is not acted on again: one line naming its status. `-3` works on any status.
+
+**F items** (`1` fix here · `2` file an issue · `3` explain):
+
+- **`-1` fix here.** Make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), uncommitted, and print the paths touched. → `fixed`. An item with a `**C ref:**` applies that C instead, as a C `-1` would: when it lands, the C → `applied` and the F → `fixed`; when the C is already `applied`, the F → `fixed`; when it is `dropped` or `stale`, or goes `stale` now, the F stays `pending` with one line naming the C's status. A global C is never applied through an F: the line names `C<n>-1` instead.
+- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and `Evidence`. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
+- **`-3` explain.** Print the item's `Reasoning` block verbatim.
+
+**C items** (`1` apply · `2` drop · `3` explain):
+
+- **`-1` apply.** Exact find-and-replace in the item's `**File:**`: `add` replaces `Before` with `After`; `cut` replaces `Before` with nothing; `create` writes a new file holding `After`. When `Before` is not found exactly once, or a `create` target already exists, → `stale` with one line saying so, and the batch continues. Otherwise → `applied`. A `**Global:** true` item is applied only on its own explicit `-1`.
+- **`-2` drop.** → `dropped`.
+- **`-3` explain.** Print the item's `Reasoning` block verbatim.
+
+**Rejected.** `-1` or `-2` on a `Fix in: you` item, and `-2` on a `Fix in: CLAUDE.md` item, are not acted on; one line names the actions that apply (`F2: you items take 3`; `F3: CLAUDE.md items take 1 or 3`).
+
+**After each batch.** `Edit` only the `**Status:**` line under each moved item's anchor. When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/open-pr`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
+
+**Silence.** An item never answered stays `pending`. An unanswered C reads as not applied; no reply is ever inferred.
 
 ## The wall
 
