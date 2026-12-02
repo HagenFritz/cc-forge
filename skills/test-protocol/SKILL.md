@@ -176,7 +176,9 @@ Proposes regression cases for adjacent behavior the change could break.
 tests. It is the only lens with full tools, and reading widely is its job.
 
 **May not:** propose cases for the intended new behavior. That is the spec lens's output,
-and duplicating it wastes the de-dupe budget rather than adding coverage.
+and duplicating it wastes the de-dupe budget rather than adding coverage. Its regression
+cases are `named risk` candidates, held to [the adjacent-risk test](#drop) and
+[the caps](#caps).
 
 **May receive:** the path of the branch's work doc, when [readers](../work-protocol/SKILL.md#readers)
 finds one. It reads only `## Tests to Revisit` and returns a **revise verdict** per entry —
@@ -191,6 +193,9 @@ is the lens's alone; see [the revise bucket](#the-revise-bucket).
 Proposes browser-drivable flows for the UI paths the diff touches.
 
 **May see:** the changed UI paths and the code around them (`Read, Glob, Grep, Bash`).
+
+Proposes one sweep per user flow, each labeled `**Flow:**`, per
+[browser sweeps](#browser-sweeps).
 
 **Returns an explicit empty result** on a diff with no UI surface. Empty is the expected
 outcome on a backend-only change; see [the lens-failure posture](#lens-failure-posture).
@@ -230,8 +235,8 @@ Every case carries exactly one tag, from a closed set:
 | `browser` | interaction and exact outcomes — click, type, navigate, drag, then assert what appears, including exact rendered strings — driven through Playwright or the Chrome tools | `/test-plan-run browser` |
 | `auto` | logic that needs no DOM — hooks, reducers, formatters, state transitions — as an automated test in the repo's runner | the writer, then the orchestrator's filters |
 
-A case that asserts anything about the UI is never `auto`: it is `browser`. **Tag first,
-then keep, then drop.**
+A case that asserts anything about the UI is never `auto`: it is `browser`. **Tag first**,
+then the rest in [the synthesis order](#synthesis-order).
 
 There is no `all` tag and no untagged case. A revise case is always `auto`; its
 `**Action:**` is a field, not a tag, and the set stays closed.
@@ -247,22 +252,28 @@ Every case block carries three fields the tag drives:
 
 `auto` is only available in a repo that has a test runner. In a repo with no test
 directory and no detectable runner, the synthesizer tags **zero** cases `auto`; every case
-is `browser`. (This repo is one of them.)
+is `browser`. (This repo is one of them.) A case neither mode can run — a check that needs
+a human's judgment rather than an exact outcome, or any case in a repo with no runner and
+no UI to drive — is dropped as `no way to run`.
 
 ## Keep and drop rules
 
-The synthesizer applies the keep, drop, and folding rules, and only these. They are the
-whole of R7. [The cut codes](#the-cut-codes) belong to the walk and the judge.
+The synthesizer applies the keep, drop, folding, sweep, and cap rules below, and only
+these, in [the synthesis order](#synthesis-order). [The cut codes](#the-cut-codes) belong
+to the walk and the judge.
 
 ### Keep
 
-A case is kept only if at least one holds, and its `**Keep rule:**` names the label of the
-first that does:
+A case is kept only under one of three labels, written as its `**Keep rule:**`:
 
-- `changed behavior` — it exercises a changed line or branch **through a public boundary,
-  with real collaborators**.
-- `new error path` — it asserts an **error path of new code**.
-- `invariant guard` — it is a **codebase-wide invariant** guard.
+- `requirement R<n>` — an `auto` case that asserts requirement `R<n>` from
+  [the requirement list](#spec-lens-input-ladder) **through a public boundary, with real
+  collaborators**. The `R<n>` is the case's `**Requirement:**` from the spec lens.
+- `named risk` — an `auto` blast-radius case that passes the adjacent-risk test below.
+- `user flow` — a `browser` case: one sweep of one user flow, per
+  [browser sweeps](#browser-sweeps).
+
+A case that fits no label is dropped under the reason that matches it below.
 
 ### Drop
 
@@ -277,15 +288,20 @@ holds:
 | `UI test in fake DOM` | asserts a UI behavior through jsdom or another simulated DOM that a real browser should own |
 | `tests untouched code` | asserts only behavior of code the diff did not touch — see the adjacent-risk test below |
 | `library already guarantees it` | asserts what a library or framework guarantees rather than what the change decided — a query-param bound the framework enforces, a type the schema library rejects |
+| `trivial code` | `auto` only: asserts a one-line branch, a passthrough, a refusal, a cap, a plain CRUD round trip, or an argparse or schema check |
+| `visible on first use` | `auto` only: catches a wrong default or a missing field that anyone would see the first time the feature is used in dev |
+| `covered by broader case` | same mode only: another case at a wider boundary already fails if this breaks; the note begins with that kept `T-NNN` or an existing `<path>::<test>` |
+| `over budget` | overflow past [the caps](#caps) |
+| `no way to run` | neither an `auto` test nor a browser drive can run it — a judgment-only UI check, or any case in a repo with no runner and no UI |
 | `still valid` | a revise proposal the blast-radius lens judged still valid |
 
 No drop reason re-judges a revise proposal; only `still valid` drops one.
 
-**The adjacent-risk test.** A blast-radius case that is not an invariant guard is kept only
-when its `**Why:**` names a changed line or branch and the call path by which the change
-reaches the asserted behavior — such a case exercises the change even when the assertion
-lands in code the diff left alone. "The change sits near X, so X still works" is
-`tests untouched code`: it re-proves behavior the existing suite already owns.
+**The adjacent-risk test.** A blast-radius case is a `named risk` only when its `**Why:**`
+names a changed line or branch and the call path by which the change reaches the asserted
+behavior — such a case exercises the change even when the assertion lands in code the diff
+left alone. "The change sits near X, so X still works" is `tests untouched code`: it
+re-proves behavior the existing suite already owns.
 
 ### Folding
 
@@ -299,9 +315,42 @@ per listed row, so a failure still names the row that broke.
   event" and "the timeline pages newest first" do not.
 - A row keeps every specific assertion its source case carried — folding never drops an
   assertion, it only removes the per-case test scaffolding.
-- Fold after the keep and drop rules, within one `**Mode:**`, and never a revise case.
+- Fold after the keep and drop rules, within one `**Mode:**`, and never a revise case. A
+  `requirement R<n>` case folds only with cases for the same `R<n>`.
 - Folding is not capping. It changes the unit from one test per behavior to one test per
-  shape; every surviving behavior is still asserted.
+  shape; every surviving behavior is still asserted. A folded case counts as one against
+  [the caps](#caps).
+- `browser` cases on one flow merge by [browser sweeps](#browser-sweeps), not by folding.
+
+### Browser sweeps
+
+All `browser` cases on one user flow merge into **one** case whose `**Steps:**` run the
+flow once and assert each check in turn, and whose `**Expected result:**` lists every
+check. A surface-lens case names its flow in its `**Flow:**` line; a `browser` case from
+another lens is assigned to a flow from its steps and the digest's routes, and one that
+fits no flow is a flow of its own. A merged case keeps every check its sources carried and
+takes the highest `**Viability:**` among them. This is not folding: the checks need not
+share a shape, only a flow.
+
+### Caps
+
+- **One `auto` case per requirement.** Among the `auto` cases left for one `R<n>`, keep
+  the widest boundary, as read from its steps against the digest; then the higher
+  `**Viability:**`; then the earlier proposal. Each other one drops as
+  `covered by broader case` when the kept case truly fails if it breaks, and as
+  `over budget` otherwise.
+- **At most two `named risk` cases**, ranked by `**Viability:**`, ties to the earlier
+  proposal. The rest drop as `over budget`.
+- **At most 10 `browser` cases**, one per flow, ranked by `**Viability:**`, ties to the
+  earlier proposal. The rest drop as `over budget`.
+
+The caps bind `T-NNN` cases only; the revise bucket has none. With `N` requirements, a
+document keeps at most `N + 2` `auto` cases.
+
+### Synthesis order
+
+Tag → keep and drop → fold → browser sweeps → caps → number. A Drop List note that names a
+kept case uses that case's final `T-NNN`.
 
 ### The Drop List
 
@@ -312,16 +361,15 @@ One table, one row per dropped case, under a `## Drop List` heading in the docum
 | `<the case title as proposed>` | `<tag>` | `<lens>` | `<level>` | `<reason from the table above>` | `<one line: what made it match>` |
 
 The reasons are spelled exactly as in the table above; [the cut codes](#the-cut-codes)
-reuse six of them byte for byte, so a cut and a synthesizer drop count together.
+reuse the shared ones byte for byte, so a cut and a synthesizer drop count together.
 
 **The Drop List is never empty in a real run** and never omitted. A run that drops nothing
 writes the heading with `_None — every proposed case was kept._` beneath it, so a reader
 can tell "nothing was dropped" from "the section was skipped."
 
-**Nothing is capped.** The synthesizer keeps every case that survives the keep rules, in
-every mode — `auto` included — and the revise bucket is uncapped too.
-[The judge](#the-judge) may then cut a kept case under its own rule, still with no count
-and no target. The tight [timeouts](#prerequisites) are what bound the run, not a count.
+**The synthesizer caps; the judge does not.** The synthesizer keeps what survives
+[the caps](#caps), and [the judge](#the-judge) may then cut a kept case under its own rule,
+with no count and no target.
 
 ### The cut codes
 
@@ -329,19 +377,21 @@ A cut takes a kept `T-NNN` case out after synthesis and carries exactly one code
 writers cut: `/test-plan-walk`, on [the `**Walk:**` line](#the-walk-line), and the judge,
 on [the `**Judge:**` line](#the-judge-line). The synthesizer never cuts; it drops.
 
-Six codes are [the drop reasons](#drop) `pins a constant`, `asserts a mock`,
-`duplicates existing`, `UI test in fake DOM`, `tests untouched code`, and
-`library already guarantees it`, spelled byte for byte. Three belong to cuts alone:
+The shared codes are [the drop reasons](#drop) `pins a constant`, `asserts a mock`,
+`duplicates existing`, `UI test in fake DOM`, `tests untouched code`,
+`library already guarantees it`, `trivial code`, `visible on first use`, and
+`covered by broader case`, spelled byte for byte, each with the mode scope the drop table
+gives it. Three belong to cuts alone:
 
 | Code | What it catches |
 |---|---|
-| `duplicates case` | another case in this plan covers it; the text names the `T-NNN` |
+| `duplicates case` | another case in this plan, in the same mode, covers it; the text names the `T-NNN` |
 | `implementation detail` | asserts how, not what; a refactor breaks it |
 | `not worth it` | real risk, too small for the test's cost |
 
-- **The walk** may use all nine.
-- **The judge** may use eight — never `not worth it`, which is a human's call.
-- **Neither** uses `still valid`; it drops only a revise proposal.
+- **The walk** may use every code.
+- **The judge** may use every code but `not worth it`, which is a human's call.
+- **Neither** uses `still valid`, `over budget`, or `no way to run`; those only drop.
 
 ## The revise bucket
 
@@ -366,7 +416,7 @@ Existing tests the change made stale. They are not new cases, so they live apart
   block; a `still valid` becomes a Drop List row with reason `still valid`.
 - **The keep and drop rules do not re-judge a revise verdict.** `tests untouched code` never
   applies — a revise target is by definition existing test code.
-- **Uncapped**, like every other mode.
+- **The revise bucket has no cap**; [the caps](#caps) bind only `T-NNN` cases.
 - Executed per [executing revise cases](#executing-revise-cases).
 
 ## The raw scratch contract
@@ -421,6 +471,7 @@ Collect every lens's output and dispatch a single synthesis task:
 ```
 Task forge:test-plan:test-synthesizer(
   - every lens's proposed cases, verbatim
+  - the requirement list, each R-ID with its text
   - the surface digest
   - the repo's test conventions, and whether a test directory and runner exist
   - the target slug (the branch name, unsanitized)
@@ -446,7 +497,8 @@ kept + dropped + merged  ≈  raw proposed
 ```
 
 Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` row is
-dropped. A case [folded](#folding) into another counts as merged.
+dropped. A case [folded](#folding) into another, or merged into a flow's
+[sweep](#browser-sweeps), counts as merged.
 
 A large shortfall means the payload overflowed the synthesizer's context and cases were
 silently lost. On a shortfall, report it; a caller that can split the dispatch into
@@ -505,7 +557,7 @@ handed.
 
 ### The judge's rule
 
-**A regression** is a concrete wrong version of the changed behavior, now or after a later
+**A regression** is a concrete wrong version of what the change does, now or after a later
 edit, that makes the case fail. **A case stays only if it catches a regression that no
 single other case and no single existing test catches.** There is no cap and no target
 count.
@@ -516,25 +568,28 @@ The judge follows this procedure, in this order:
    [folded](#folding) case is one unit — kept or cut whole.
 2. **Structural pass.** A case that, as the diff now shows it, matches `pins a constant`,
    `asserts a mock`, `UI test in fake DOM`, `tests untouched code`,
-   `library already guarantees it`, or `implementation detail` is cut under that code.
+   `library already guarantees it`, `trivial code`, `visible on first use`, or
+   `implementation detail` is cut under that code. `trivial code` and
+   `visible on first use` cut only an `auto` case.
 3. **Duplicate pass.** One mode at a time, over the cases still standing in that mode:
    lowest `**Viability:**` first, then highest `T` number first. Cut the case when
-   everything it catches is also caught by one named existing test
-   (`duplicates existing`) or by one named case still standing in the same mode
-   (`duplicates case`). Otherwise keep it, and name what it catches that no single other
-   case does.
+   everything it catches is also caught by one named existing test or by one named case
+   still standing in the same mode: `duplicates existing` or `duplicates case` when the
+   cover asserts the same thing at the same boundary, `covered by broader case` when the
+   cover runs at a wider boundary. Otherwise keep it, and name what it catches that no
+   single other case does.
 4. **No code, no cut.** A case no code fits is kept.
-5. **Re-point.** Every `duplicates case` cut names a case that is kept in the final set.
-   When Z was cut as a duplicate of Y and Y was later cut as a duplicate of X, Z names X.
-   When Y was instead cut as `duplicates existing`, Z is re-coded `duplicates existing`
-   and its text begins with Y's `<path>::<test>`.
+5. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that
+   names a `T-NNN`, names a case that is kept in the final set. When Z was cut naming Y
+   and Y was later cut naming X, Z names X. When Y was instead cut naming an existing
+   test, Z's text begins with Y's `<path>::<test>`, and a `duplicates case` Z is re-coded
+   `duplicates existing`.
 
 Bounds on the procedure:
 
 - **One cover per cut.** A case covered only jointly, by two or more others, is kept.
-- **Same mode only.** A case is never cut as a duplicate of a case in another mode.
-- **The `invariant guard` bar.** A case whose `**Keep rule:**` is `invariant guard` is
-  never cut as `tests untouched code`.
+- **Same mode only.** A case is never cut as `duplicates case` or
+  `covered by broader case` against a case in another mode.
 - **A `V-NNN` `delete` target never counts as an existing test.**
 - **With "no test directory"** the judge compares cases only with each other, and
   `duplicates existing` is unreachable.
@@ -567,10 +622,14 @@ rejects the whole return, and nothing is written.** A return is invalid when:
   document lacks or a `V-NNN`;
 - a verdict is neither `keep` nor `cut`, a `keep` carries a non-empty code field, a `cut` carries none, or
   a text is empty;
-- a `cut` carries a code outside the judge's eight, per [the cut codes](#the-cut-codes);
+- a `cut` carries a code outside the judge's codes, per [the cut codes](#the-cut-codes);
+- a `trivial code` or `visible on first use` cut lands on a case whose `**Mode:**` is not
+  `auto`;
 - a `duplicates case` text does not begin with a `T-NNN` that this same return keeps;
 - a `duplicates existing` text does not begin with the path of a test file that exists on
-  disk, resolved against the directory the judge was handed.
+  disk, resolved against the directory the judge was handed;
+- a `covered by broader case` text begins with neither a `T-NNN` that this same return
+  keeps nor the path of a test file that exists on disk, resolved the same way.
 
 ### Writing the verdicts
 
@@ -643,7 +702,7 @@ written. Either way each case's own `**Judge:**` line governs.
 **Mode:** `auto`
 **Source:** spec
 **Viability:** High
-**Keep rule:** changed behavior
+**Keep rule:** requirement R1
 **Why:** <one line: why this case is worth running>
 **Judge:** keep — <the regression this case alone catches>   <!-- added by the orchestrator after synthesis; never written by the synthesizer -->
 
@@ -795,7 +854,7 @@ line per [the case-block rule](#case-blocks), exactly one per judged `T-NNN` cas
 
 Grammar: `**Judge:** keep — <regression> | cut — <code> — <text>`, always one line. On
 `keep` the text names the regression this case alone catches. A `cut` makes the case
-[a cut case](#the-five-status-values), takes one of the judge's eight
+[a cut case](#the-five-status-values), takes one of the judge's
 [cut codes](#the-cut-codes), and uses the `**Walk:**` line's `cut — <code> — <text>`
 shape, so one count covers both writers.
 
@@ -805,6 +864,8 @@ shape, so one count covers both writers.
   survivor of any chain.
 - `duplicates existing` — begins with `<path>::<test>`, the path relative to the repo
   root.
+- `covered by broader case` — begins with the broader `T-NNN`, the final survivor of any
+  chain, or with the broader existing test's `<path>::<test>`.
 - every other code — names what in the diff made the case match.
 
 **A cut is restored by hand:** edit the line to `keep — <text>` or delete it. Nothing else
@@ -1198,8 +1259,9 @@ happened.
   runs the suite once, off `/open-pr`'s push.
 - **Breadth-first: every test reaches pass before any reruns.** The phase clock cuts only
   reruns; a test that never passed is discarded as `timeout`, never shipped.
-- **Nothing is capped.** Not `auto`, not the revise bucket; the judge cuts by rule, never
-  to a count.
+- **The synthesizer caps; the judge does not.** One `auto` case per requirement, two
+  `named risk` cases, and 10 `browser` cases, one per flow, per [the caps](#caps); the
+  revise bucket has no cap, and the judge cuts by rule, never to a count.
 - **The revise verdict is the blast-radius lens's.** The synthesizer formats it; the spec
   lens never sees the work doc.
 - **Every kept test names its case.** Without its `T-NNN`, receipts and resume cannot

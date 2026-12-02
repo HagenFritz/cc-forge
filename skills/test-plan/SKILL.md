@@ -121,7 +121,7 @@ Handle an empty or failed lens by [the spec's lens-failure posture](../test-prot
 
 ### 6. Persist and synthesize
 
-Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with the six values its `## Inputs` section names, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
+Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with the seven values its `## Inputs` section names, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
 
 The synthesizer is always-run infrastructure: never count it among the lenses and never list it in a roster.
 
