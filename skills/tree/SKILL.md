@@ -1,8 +1,8 @@
 ---
 name: tree
-description: Create a git worktree for an issue or task on its own branch, in a sibling directory, and move the current session into it
+description: Create a git worktree for an issue on its own branch, in a sibling directory, and move the current session into it
 user-invocable: true
-argument-hint: "[issue-number]"
+argument-hint: "<issue-number>"
 allowed-tools: Bash, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, EnterWorktree
 ---
 
@@ -10,7 +10,9 @@ Create a git worktree — a second working directory attached to the same repo, 
 
 The one exception: if the primary checkout already has the default branch checked out when this runs, step 2 fast-forwards it with `git pull` to keep it current — a benign mutation of already-`main` content, not a branch switch.
 
-Branch naming follows the exact convention as `/branch-from-issue`: `{prefix}/{issue-number}/{short-description}` (or `{prefix}/{short-description}` with no issue number). Worktree storage: `../{repo-name}-worktrees/{branch-name}/`, a sibling of the primary checkout.
+Branch naming convention: `{prefix}/{issue-number}/{short-description}`. Worktree storage: `../{repo-name}-worktrees/{branch-name}/`, a sibling of the primary checkout.
+
+If `$ARGUMENTS` is not a positive integer, print "Usage: /tree <issue-number>" and stop before any other step.
 
 ## Progress Tracking
 
@@ -36,9 +38,7 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
    - Additionally, if the current branch is already `{default-branch}` (`git rev-parse --abbrev-ref HEAD`), also run `git pull` — this refreshes the primary checkout's working files, a benefit the remote-tracking fetch alone doesn't provide. This is additive to the fetch above, not a substitute for it.
    - Sanity check: run `git worktree list` and check whether any entry other than the primary checkout has `{default-branch}` itself checked out (as opposed to its own feature branch). If so, warn the user this is anomalous — normal `/tree` usage never leaves a worktree parked on the default branch — but don't block on it.
 
-3. **Resolve branch context.** `$ARGUMENTS` may or may not contain an issue number.
-   - **If an issue number is provided:** detect `<owner>/<repo>` from `git remote get-url origin`, then run `gh issue view $ARGUMENTS --repo <owner>/<repo>` to get the issue title and description. **If this fails** (issue doesn't exist, wrong repo, no access), tell the user the issue number couldn't be resolved and ask whether to stop or proceed without an issue link (falling back to the no-argument path below) — never fabricate an issue title. Otherwise use the fetched title/description to determine the **prefix** and **short description**.
-   - **If no argument is provided:** derive the **prefix** and **short description** from conversation context (what the user is working on, recent discussion, file changes, etc.). The branch name will use the format `{prefix}/{short-description}` (no issue number segment). Skip step 10 (no issue comment to post).
+3. **Resolve branch context.** Detect `<owner>/<repo>` from `git remote get-url origin`, then run `gh issue view $ARGUMENTS --repo <owner>/<repo> --json number,title,body,comments,url`. This one fetch loads the issue into the session; do not print its body or comments. **If it fails** (issue doesn't exist, wrong repo, no access), tell the user the issue couldn't be fetched and stop — never fabricate an issue title. Otherwise use the fetched title and description to determine the **prefix** and **short description**.
 
 4. **Determine the prefix** based on the nature of the work:
    - `feat/` — new feature or enhancement
@@ -50,8 +50,7 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
    - `docs/` — documentation only
 
 5. **Construct the branch name:**
-   - With issue: `{prefix}/{issue-number}/{short-description}` (e.g. `feat/171/committed-actions`)
-   - Without issue: `{prefix}/{short-description}` (e.g. `feat/read-issue-auto-repo`)
+   - `{prefix}/{issue-number}/{short-description}` (e.g. `feat/171/committed-actions`)
    - The description must be 2–4 words, lowercase, hyphen-separated
    - The **worktree path** is `../{repo-name}-worktrees/{branch-name}` (relative to the primary checkout's parent directory)
 
@@ -82,7 +81,7 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
    - **On any copy failure** (permissions, disk full), do not silently continue: note exactly which subdirs are missing so step 11's output reflects it.
    - The copy is a snapshot: a doc created in the primary **after** this worktree does not appear here. That is fine for the expected flow — brainstorm in the primary, `/tree`, then plan and build in the worktree — and step 11 says so. On land, `/land` copies back only docs the worktree changed (newer than main's), so the untouched snapshot never overwrites main.
 
-10. **Post an issue-log stamp on the GitHub issue** (only if an issue number was provided). Compose the body below, write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
+10. **Post an issue-log stamp on the GitHub issue.** Compose the body below, write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
     ```markdown
     <!-- cc-forge-log v1: {"skill":"tree","event":"worktree-created","paths":["{absolute-worktree-path}"]} -->
 
@@ -117,8 +116,16 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
       claude
     ```
 
+    After that output, in every case, print the issue block from the step-3 fetch and nothing more about the issue:
+    ```
+    {issue-number}: {issue-title}
+    {summary of the issue in at most two plain-language sentences}
+    {issue-url}
+    ```
+
 ## Rules
 
+- An issue number is required — no number or an unfetchable issue stops the run before anything is created
 - Always detect the repository from the current git directory — never hardcode a repo
 - Must be run from the primary checkout, never from inside an existing worktree — from a worktree session, `EnterWorktree` can only target `.claude/worktrees/`, so the sibling path would be unreachable anyway
 - Always branch from the up-to-date default branch, never from arbitrary HEAD
