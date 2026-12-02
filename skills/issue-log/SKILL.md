@@ -84,6 +84,7 @@ Optional keys:
 | side-quest | `side-quest-filed` | 🧭 | What was found, tracking-issue link (`tracking`, `followup:true`) |
 | open-pr | `pr-created` | 🚀 | PR link (`pr`), one-line summary |
 | land | `pr-merged` | ✅ | 2-3 sentence summary of what landed + follow-ups (`pr`) |
+| reflect | `reflection-written` | 🪞 | Doc path, friction count, files the C items propose to change |
 | grind | `grind-started` | ⚙️ | Plan path, start time, session resume command, phase line (`phase` of `phases`), slice count (`slices`), one line per slice |
 | grind | `unit-complete` | 🔨 | Same shape as work's row: **Did** (always), **Solved** (only when a problem was solved); `branch` in the marker |
 | grind | `unit-blocked` | ⚠️ | **Blocked:** reason; optional `blocked_by`; `branch` in the marker |
@@ -109,7 +110,7 @@ are history only: a reader may render them, but never counts a `"skill":"grind"`
 
 Event names are these exact strings. New events join this table before any skill emits them.
 
-Document-producing skills (brainstorm, blueprint, blueprint-deepen, deep-review, side-quest, review-sweep, test-plan, and grind's `review-written` and `test-plan-written`) start the human body with a `**Doc:**` field holding the repo-relative doc path, and carry the same path in the marker's `paths`.
+Document-producing skills (brainstorm, blueprint, blueprint-deepen, deep-review, side-quest, review-sweep, test-plan, reflect, and grind's `review-written` and `test-plan-written`) start the human body with a `**Doc:**` field holding the repo-relative doc path, and carry the same path in the marker's `paths`.
 
 Grind's `unit-complete`/`unit-blocked` stamps are posted by its build subagent mid-build (grind blocks on that agent, so only the agent can stamp in real time). The subagent authenticates as the same `gh` login, so the reader contract's author check is unaffected; grind embeds the filled templates and encoding rules in the agent's brief rather than assuming it reads this spec.
 

@@ -12,7 +12,7 @@ The planning skill is `blueprint/` (with `blueprint-deepen/` as its second-pass 
 
 **Naming: producers versus consumers.** A skill's name is decided by whether it makes an artifact or acts on one that already exists.
 
-- **Producers are named for what they produce.** They create an artifact that did not exist before, so there is nothing for an `<artifact>-<action>` name to bind to. Current producers: `brainstorm/`, `blueprint/`, `work/`, `deep-review/`, `quick-review/`, `compact-prep/`, `test-plan/`, `compound/`, `deprecate/`, `initiative/`.
+- **Producers are named for what they produce.** They create an artifact that did not exist before, so there is nothing for an `<artifact>-<action>` name to bind to. Current producers: `brainstorm/`, `blueprint/`, `work/`, `deep-review/`, `quick-review/`, `compact-prep/`, `test-plan/`, `compound/`, `deprecate/`, `initiative/`, `reflect/`.
 - **Consumers are named `<artifact>-<action>`.** They act on an artifact that is already on disk, so the artifact leads and the verb follows. Current consumers: `brainstorm-walk/`, `blueprint-walk/`, `blueprint-deepen/`, `test-plan-walk/`, `test-plan-run/`, `review-walk/`, `review-sweep/`, `review-push/`.
 
 A skill that both authors an artifact and later resumes it — `initiative/` is the only current one — is named for the artifact it **authors**, since that is the mode that brings the doc into existence. The resume mode does not earn a second, consumer-shaped name.
@@ -28,6 +28,8 @@ The rule covers skills that read or write a `docs/` artifact. Skills whose objec
 `later/` is the first skill to shell out to an external CLI rather than a bundled script: it runs `attn items`, which must be on PATH, and its `allowed-tools` grants only `attn items *` and one exact `date` format string (a bare `date *` would also allow `date -f <file>`). It touches no `docs/` artifact, so it is outside the producer/consumer naming rule.
 
 `stand-up/` bundles `pull.cjs` (a read-only Node data pull that fails fast and writes its JSON to `--out <path>`) and `page.html` (the fixed page template). Its only persisted state is the page's URL in `~/.local/state/cc-forge-stand-up/artifact-url`. It reads `docs/` artifacts but never writes one, so it is outside the producer/consumer naming rule. It posts no issue stamps but is the reader `issue-log/` describes.
+
+`reflect/` bundles `digest.cjs` (invoked as `node ${CLAUDE_SKILL_DIR}/digest.cjs --out-dir <dir>`; it digests the session named by `CLAUDE_CODE_SESSION_ID`, plus its pre-cutoff subagent runs, into numbered chunk files, stops at the session's first `/reflect`, and prints the manifest path) and `template.html` (the fixed offline report template). It writes `docs/reflections/` (a doc and its sibling `.html`), so it is a producer, and posts the `reflection-written` stamp.
 
 `tf/` is the first skill to use `disallowed-tools`: it removes `Edit`, `Write`, and `NotebookEdit` for the turn that invokes it. `Bash` stays allowed and its read-only limit is a prose rule in the `SKILL.md`, because `disallowed-tools` removes whole tools and cannot split `Bash` into read-only and writing commands.
 
