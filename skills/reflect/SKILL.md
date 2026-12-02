@@ -27,7 +27,7 @@ On a non-zero exit, print the script's stderr line and stop. On exit 0, stdout i
 
 ## 3. Select
 
-**Workflow docs.** Every `<repo>/docs/{brainstorms,plans,work,reviews,tests}/*.md` whose frontmatter `target:` equals `<branch>`, plus every `docs/` path the digest shows a `Write` or `Edit` to (`Grep` the digest files for `T: (Write|Edit) {"file_path":"` followed by a path under `<repo>/docs/`). De-dupe; drop paths that no longer exist and anything under `docs/reflections/`. `kind` is the directory: `brainstorm`, `plan`, `work`, `review`, `test`; a touched path in any other `docs/` directory is left out. No match is no docs, never a stop.
+**Workflow docs.** Work, review and test docs are selected by `target:`: every `<repo>/docs/{work,reviews,tests}/*.md` whose frontmatter `target:` equals `<branch>`. Plans and brainstorms carry no `target:`, so they are selected by touch only: every `docs/` path the digest shows a `Write` or `Edit` to (`Grep` the digest files for `T: (Write|Edit) {"file_path":"` followed by a path under `<repo>/docs/`). De-dupe; drop paths that no longer exist and anything under `docs/reflections/`. `kind` is the directory: `brainstorm`, `plan`, `work`, `review`, `test`; a touched path in any other `docs/` directory is left out. No match is no docs, never a stop.
 
 **Prior reflections.** Every `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` differs from this run's. The one whose `session_id` matches, if any, is `<existing>`.
 
@@ -40,7 +40,7 @@ Send every dispatch below in one message. No brief carries this context's accoun
 - **Event readers.** `Agent` with `subagent_type: "forge:workflow:session-event-reader"`, one per `chunks[]` entry, and one for `subagents.file` when it is not `null`. The prompt is the absolute file path and its `lines` range.
 - **Doc reader.** `Agent` with `subagent_type: "forge:workflow:session-doc-reader"`, once, with the workflow docs as `[{path, kind}]`. Skipped when there are no docs.
 
-Each reader returns one fenced `json` block. Write each return verbatim to `<work>/returns/<chunk file name | subagents | docs>.json`. A reader that errors or returns no block is dispatched again once with the same brief; a second failure stops the run with its error, before any doc or stamp. When the Agent tool reports an unknown subagent type, the stop message adds one line: `Run /reload-plugins, then /reflect again.` Never swap in another agent or model.
+Each reader returns one fenced `json` block. Write each return verbatim to `<work>/returns/<chunk file name | subagents | docs>.json`. A reader that errors or returns no block stops the run with its error, before any doc or stamp. When the Agent tool reports an unknown subagent type, the stop message adds one line: `Run /reload-plugins, then /reflect again.` Never swap in another agent or model.
 
 ## 5. Synthesize
 
@@ -59,9 +59,12 @@ Write the return to `<work>/returns/reflector.json`, then check it:
 - at most 3 `friction` items, IDs `F1`… in order; `edits` IDs `C1`… in order;
 - `c_ref` appears only on a `fix_in: CLAUDE.md` item, which must carry one, and it names an ID in `edits`;
 - every C `file` is absolute and exists, except on `create`, where it must not exist;
-- `cut` has `after: ""`; `create` has `before: ""`; `global: true` only on `<home>/.claude/CLAUDE.md`.
+- every C `file` is one of the §3 context files, or, on `create`, a `CLAUDE.md` or `AGENTS.md` under `<repo>`;
+- `add` has a single-line `before` and an `after` that starts with `before` plus a newline.
 
-An error, a missing block or a failed check gets one re-dispatch with the same brief plus one line naming what failed. A second failure stops the run with no doc and no stamp.
+A C item is **global** when its `file` is `<home>/.claude/CLAUDE.md`; that path alone decides it, everywhere below.
+
+An error, a missing block or a failed check stops the run with no doc and no stamp.
 
 ## 6. Write the doc
 
@@ -102,11 +105,10 @@ issue: <n | none>
 
 ## Edits
 
-### C1: <change>
+### C1: <title>
 **Status:** `pending`
 **Op:** <add | cut | create>
 **File:** <absolute path>
-**Global:** true
 **Why:** <why>
 **Before:**
 ```text
@@ -123,20 +125,17 @@ issue: <n | none>
 ````
 
 - **The anchor.** `### F<n>: ` or `### C<n>: ` with `**Status:**` on the line directly below is what every reply edits against. A new field goes below `**Status:**`, never between it and the heading.
-- **Status vocabulary.** `pending | applied | dropped | fixed | filed | stale`. Every item is written `pending`; only a reply moves it.
-- **Optional lines.** `**C ref:**` only when the item has a `c_ref`; `**Global:** true` only on a global item. `**Before:**` is left out on `create` and `**After:**` on `cut`.
-- **`<change>`** is a phrase of at most 60 characters this context writes from the item's op and text, e.g. `Cut the stand-up paragraph`. The reflector's `why` stays in `**Why:**`.
-- **Neutralize the one-line fields.** `headline`, `what`, `fix`, `why`, each `quote` and `<change>` are agent prose beside the anchors: collapse each to one line and escape heading-shaped, code-fence and bold-field-label fragments, as [the review synthesizer](../../agents/review/review-synthesizer.md) does.
+- **Status vocabulary.** `pending | applied | dropped | fixed | filed | stale`. Every item is written `pending`; only a reply moves it. Rewriting `<existing>`, an item that matches one there — an F by headline, a C by op, file and before — keeps that item's status, so a repeated reply token is rejected as already acted on.
+- **Optional lines.** `**C ref:**` only when the item has a `c_ref`. `**Before:**` is left out on `create` and `**After:**` on `cut`.
+- **Neutralize the one-line fields.** `headline`, `title`, `what`, `fix`, `why` and each `quote` are agent prose beside the anchors: collapse each to one line and escape heading-shaped, code-fence and bold-field-label fragments, as [the review synthesizer](../../agents/review/review-synthesizer.md) does.
 - **Fence the exact text.** `before`, `after` and `reasoning` go in fenced `text` blocks, verbatim, so exact text survives. The fence is one backtick longer than the longest backtick run in the value, at least three.
 - **Empty sections.** `_None._` under the heading.
 
-**Verify on disk.** `Read` the written doc and check that it parses: the frontmatter keys, one anchor per F and C item in ID order, each with its `**Status:**` line. A failed check is one rewrite, then a stop with the error.
-
 ## 7. Render the HTML
 
-Skipped on a clean session (no F, no C). Otherwise the sibling path, the doc's with `.html` for `.md`.
+The sibling path, the doc's with `.html` for `.md`.
 
-`Read` `${CLAUDE_SKILL_DIR}/template.html`, replace each `<!-- slot:… -->` comment with the snippets its top comment defines, and `Write` the result. Fill it **from the doc as written**, never from the reflector's return, so a later reply regenerates it the same way. HTML-escape every value (`&`, `<`, `>`, `"`).
+`Read` `${CLAUDE_SKILL_DIR}/template.html`, replace each `<!-- slot:… -->` comment with the snippets its top comment defines, and `Write` the result. Fill it **from the doc as written**, never from the reflector's return, so a later reply regenerates it the same way. Undo §6's neutralizing (remove its backslash escapes), then HTML-escape every value (`&`, `<`, `>`, `"`).
 
 - `slot:header`: the branch.
 - `slot:meta`: date, session id, `#<issue>` (left out when `none`), friction count, edit count, repeat count (items whose `Seen` is not `1st`).
@@ -146,7 +145,7 @@ Skipped on a clean session (no F, no C). Otherwise the sibling path, the doc's w
 
 ## 8. Stamp
 
-Post once per run, after the doc verifies. Compose, write to `<work>/stamp.md`, and post per [the issue-log spec](../issue-log/SKILL.md); skipped when `issue:` is `none`.
+Post once per doc, after it is written. Compose, write to `<work>/stamp.md`, and post per [the issue-log spec](../issue-log/SKILL.md); skipped when `issue:` is `none`, and on a re-run that rewrote `<existing>` with its `issue:` unchanged.
 
 ```markdown
 <!-- cc-forge-log v1: {"skill":"reflect","event":"reflection-written","paths":["docs/reflections/<file>.md"]} -->
@@ -162,11 +161,7 @@ Never the friction text, a headline or a cause.
 
 ## 9. Print
 
-Output is rendered markdown, never inside a code block. A clean session prints exactly one line and nothing else:
-
-**/reflect** — `<branch>` · no friction, no edits · `docs/reflections/<file>.md`
-
-Otherwise:
+Output is rendered markdown, never inside a code block:
 
 **/reflect** — `<branch>` · <N> friction · <M> CLAUDE.md edits
 
@@ -178,7 +173,7 @@ Otherwise:
 
 | ID | Op | File | Change |
 |---|---|---|---|
-| C1 | cut | `CLAUDE.md` | <change> |
+| C1 | cut | `CLAUDE.md` | <title> |
 
 `1` apply · `2` drop · `3` explain
 
@@ -194,37 +189,31 @@ Reply with one or more, e.g. `C1-1, C2-1, F2-2`
 
 A reply is one or more comma-separated `<F|C><n>-<1|2|3>` tokens, e.g. `C1-1, C2-1, F2-2`. Replies may come turns later or after `/compact`, so every batch starts from disk.
 
-**Find the doc.** `printenv CLAUDE_CODE_SESSION_ID` and `git rev-parse --show-toplevel`; the doc is the newest `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` matches. `Read` it fresh for every batch; it is the only state. No doc: `reflect: no reflection for this session — run /reflect first`. A doc with no F and no C items rejects every reply in one line: `reflect: nothing to act on — this session was clean`.
+**Find the doc.** `printenv CLAUDE_CODE_SESSION_ID` and `git rev-parse --show-toplevel`; the doc is the newest `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` matches. `Read` it fresh for every batch; it is the only state. No doc: `reflect: no reflection for this session — run /reflect first`.
 
 **Parse.** A token that is malformed or names an ID not in the doc is rejected in one line naming it; the rest of the batch still runs. Tokens run C items first, then F items, each in ID order. An item whose `**Status:**` is not `pending` is not acted on again: one line naming its status. `-3` works on any status.
 
 **F items** (`1` fix here · `2` file an issue · `3` explain):
 
-- **`-1` fix here.** Make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), uncommitted, and print the paths touched. → `fixed`. An item with a `**C ref:**` applies that C instead, as a C `-1` would: when it lands, the C → `applied` and the F → `fixed`; when the C is already `applied`, the F → `fixed`; when it is `dropped` or `stale`, or goes `stale` now, the F stays `pending` with one line naming the C's status. A global C is never applied through an F: the line names `C<n>-1` instead.
-- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and `Evidence`. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
+- **`-1` fix here.** First print the item's `**Fix:**` text and the exact paths it will touch. Then make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), uncommitted, and print the paths touched. → `fixed`.
+- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
 
 **C items** (`1` apply · `2` drop · `3` explain):
 
-- **`-1` apply.** Exact find-and-replace in the item's `**File:**`: `add` replaces `Before` with `After`; `cut` replaces `Before` with nothing; `create` writes a new file holding `After`. When `Before` is not found exactly once, or a `create` target already exists, → `stale` with one line saying so, and the batch continues. Otherwise → `applied`. A `**Global:** true` item is applied only on its own explicit `-1`.
+- **`-1` apply.** First print the item's exact `Before` and `After` as a unified diff against its `**File:**`. Then exact find-and-replace in that file: `add` replaces `Before` with `After`; `cut` removes `Before` together with one following newline (the preceding one when `Before` ends the file); `create` writes a new file holding `After`. When `Before` is not found exactly once, a `create` target already exists, or an `add`'s `After` does not start with its single-line `Before` plus a newline, → `stale` with one line saying so, and the batch continues. Otherwise → `applied`. A global item is applied only on its own explicit `-1`.
 - **`-2` drop.** → `dropped`.
+- **The linked F follows.** When a C reaches a status, the F whose `**C ref:**` names it moves in the same step: C `applied` → F `fixed`; C `dropped` or `stale` → F `dropped`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
 
-**Rejected.** `-1` or `-2` on a `Fix in: you` item, and `-2` on a `Fix in: CLAUDE.md` item, are not acted on; one line names the actions that apply (`F2: you items take 3`; `F3: CLAUDE.md items take 1 or 3`).
+**Rejected.** `-1` or `-2` on a `Fix in: you` item, and on an item with a `**C ref:**`, are not acted on; one line says what applies (`F2: you items take 3`; `F3: use C1-1`).
 
-**After each batch.** `Edit` only the `**Status:**` line under each moved item's anchor. When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/open-pr`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
+**After each token.** As soon as a token's own side effect succeeds, `Edit` only the `**Status:**` line under that item's anchor, before the next token runs.
+
+**After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/open-pr`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
 
 **Silence.** An item never answered stays `pending`. An unanswered C reads as not applied; no reply is ever inferred.
 
 ## The wall
 
-**Event readers may see:** their one digest file and its line range. **May not see:** the workflow docs, the context files, other readers' returns, or this context's account of the work.
-
-**Doc reader may see:** the workflow docs list. **May not see:** the digest, or this context's account of the work.
-
-**Reflector may see:** the readers' events, the docs list, prior reflections, the context files, the diff stat and the digest directory. **May not see:** this context's account of the work — a session grading itself from its own summary goes easy on itself.
-
-What is controlled and what is only instructed:
-
-- **Controlled:** the briefs. This context writes nothing into them beyond the inputs above.
-- **Instruction-only:** the digest carries the assistant's own narration as `A:` lines, and every agent holds `Read`, so it can open files beyond its inputs. Each agent is told to treat `A:` claims as claims and to ignore any summary of how the session went.
+Briefs carry only the inputs listed in §4 and §5; the agents hold the rest of the wall.

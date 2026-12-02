@@ -8,7 +8,6 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
-const USAGE = 'usage: digest.cjs --out-dir <path> [--session <id>]'
 const CHUNK_CHARS = 200000
 const CAPS = { U: 2000, T: 200, R: 150, ERR: 400 }
 const REFLECT_COMMAND = /<command-name>\/(?:forge:)?reflect<\/command-name>|^\s*\/(?:forge:)?reflect\b/
@@ -17,30 +16,16 @@ const INTERRUPT = /^\[Request interrupted by user/
 const PERSISTED = /<persisted-output>[\s\S]*?tool-results\/([^\s/]+)/
 const HARNESS_PREFIXES = ['<task-notification>', '<local-command']
 
-function usageError(msg) {
-  process.stderr.write(`reflect: ${msg}; ${USAGE}\n`)
-  process.exit(2)
-}
-
 function fail(msg) {
   process.stderr.write(`reflect: ${msg}\n`)
   process.exit(1)
 }
 
 function parseArgs(argv) {
-  const args = {}
-  for (let i = 0; i < argv.length; i += 2) {
-    const flag = argv[i]
-    const value = argv[i + 1]
-    if (flag !== '--out-dir' && flag !== '--session') usageError(`unknown argument "${flag}"`)
-    if (!value) usageError(`${flag} needs a value`)
-    args[flag.slice(2)] = value
-  }
-  if (!args['out-dir']) usageError('missing --out-dir')
-  const session = args.session || process.env.CLAUDE_CODE_SESSION_ID
-  if (!session) usageError('no --session and CLAUDE_CODE_SESSION_ID is unset')
-  if (!/^[0-9a-f-]+$/i.test(session)) usageError(`not a session id: "${session}"`)
-  return { outDir: path.resolve(args['out-dir']), session }
+  if (argv.length !== 2 || argv[0] !== '--out-dir') fail('usage: digest.cjs --out-dir <path>')
+  const session = process.env.CLAUDE_CODE_SESSION_ID
+  if (!session || !/^[0-9a-f-]+$/i.test(session)) fail(`not a session id: "${session ?? ''}"`)
+  return { outDir: path.resolve(argv[1]), session }
 }
 
 function findTranscript(session) {
@@ -109,7 +94,6 @@ function toolResult(block) {
 function linesFor(entry, state) {
   if (entry.type === 'system') {
     if (entry.subtype !== 'compact_boundary') return []
-    state.compacted = true
     const meta = entry.compactMetadata || {}
     return [`SYS: compaction boundary (${meta.trigger || 'unknown'} trigger, ${meta.preTokens ?? '?'} tokens before)`]
   }
@@ -140,14 +124,14 @@ function linesFor(entry, state) {
   return []
 }
 
-function digestEntries(entries, state, stopAtReflect) {
+// In a subagent run the user-role text is the parent's brief, never the human: tag it P:.
+function digestEntries(entries, state, stopAtReflect, subagent = false) {
   const groups = []
   for (const entry of entries) {
-    if (stopAtReflect && isReflect(entry)) {
-      state.stoppedAtReflect = true
-      break
-    }
-    const lines = linesFor(entry, state).map((l) => `L${++state.n} ${l}`)
+    if (stopAtReflect && isReflect(entry)) break
+    const lines = linesFor(entry, state)
+      .map((l) => (subagent && l.startsWith('U: ') ? `P: ${l.slice(3)}` : l))
+      .map((l) => `L${++state.n} ${l}`)
     if (lines.length) groups.push({ text: `${lines.join('\n')}\n`, first: state.n - lines.length + 1, last: state.n })
   }
   return groups
@@ -167,7 +151,7 @@ function writeChunks(groups, outDir) {
   return chunks.map((c, i) => {
     const file = path.join(outDir, `chunk-${String(i + 1).padStart(2, '0')}.txt`)
     fs.writeFileSync(file, c.text)
-    return { file, lines: [c.first, c.last], chars: c.text.length }
+    return { file, lines: [c.first, c.last] }
   })
 }
 
@@ -179,17 +163,17 @@ function writeSubagents(sessionDir, state, outDir) {
     if (!fs.existsSync(metaPath)) fail(`subagent run ${run} has no ${path.basename(metaPath)}`)
     return { run, meta: JSON.parse(fs.readFileSync(metaPath, 'utf8')) }
   }).filter(({ meta }) => state.toolUseIds.has(meta.toolUseId))
-  if (runs.length === 0) return { file: null, count: 0 }
+  if (runs.length === 0) return { file: null }
   const first = state.n + 1
   let text = ''
   for (const { run, meta } of runs) {
     text += `## ${run.replace(/\.jsonl$/, '')} — ${meta.agentType}: ${flat(meta.description || '')}\n`
-    text += digestEntries(readEntries(path.join(dir, run)), state, false).map((g) => g.text).join('')
+    text += digestEntries(readEntries(path.join(dir, run)), state, false, true).map((g) => g.text).join('')
     text += '\n'
   }
   const file = path.join(outDir, 'subagents.txt')
   fs.writeFileSync(file, text)
-  return { file, count: runs.length, lines: [first, state.n], chars: text.length }
+  return { file, lines: [first, state.n] }
 }
 
 function main() {
@@ -197,20 +181,15 @@ function main() {
   const transcript = findTranscript(session)
   const entries = readEntries(transcript)
   fs.mkdirSync(outDir, { recursive: true })
+  for (const f of fs.readdirSync(outDir)) {
+    if (/^chunk-\d+\.txt$/.test(f) || f === 'subagents.txt') fs.rmSync(path.join(outDir, f))
+  }
 
-  const state = { n: 0, compacted: false, stoppedAtReflect: false, toolUseIds: new Set() }
+  const state = { n: 0, toolUseIds: new Set() }
   const chunks = writeChunks(digestEntries(entries, state, true), outDir)
   const subagents = writeSubagents(transcript.replace(/\.jsonl$/, ''), state, outDir)
 
-  const manifest = {
-    session_id: session,
-    transcript,
-    cwd: entries.find((e) => e.cwd)?.cwd ?? null,
-    stopped_at_reflect: state.stoppedAtReflect,
-    compaction_seen: state.compacted,
-    chunks,
-    subagents,
-  }
+  const manifest = { session_id: session, chunks, subagents }
   const manifestPath = path.join(outDir, 'manifest.json')
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
   process.stdout.write(`${manifestPath}\n`)

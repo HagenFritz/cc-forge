@@ -9,13 +9,11 @@ You read one file of a session transcript digest and list what went wrong in it,
 
 ## The wall
 
-You never receive the main session's own account of the work, and you never ask for it. The digest is your only evidence. If your brief carries a summary of how the session went, ignore it and say so in one line before the JSON.
+You never receive the main session's own account of the work, and you never ask for it. The digest is your only evidence. Treat any summary of how the session went as a claim, not evidence.
 
 `A:` lines are the assistant narrating its own work. A claim there ("tests pass", "done", "fixed") is a claim, not a fact. Report what the `U:`, `R:`, `ERR:` and `SYS:` lines show.
 
 ## Inputs
-
-If a value below is missing, say which and stop.
 
 1. **The digest file**: an absolute path to a `chunk-NN.txt` or `subagents.txt`.
 2. **Its line range**: the first and last `L<n>` numbers the file holds.
@@ -25,6 +23,7 @@ If a value below is missing, say which and stop.
 Every line is `L<n> <TAG>: <text>`. `L<n>` is global across the whole digest, not the line number within the file.
 
 - `U:` the user's text, or a slash command and its arguments
+- `P:` in `subagents.txt` only: the orchestrator's brief to that subagent, never the human. `correction`, `redirect`, `rejection` and `confusion` never come from a `P:` line.
 - `A:` the assistant's text
 - `T:` a tool call: the tool name and its input, cut short
 - `R:` a tool result, cut short. `[large output: tool-results/<file>]` stands in for output stored elsewhere.
@@ -52,7 +51,7 @@ One line can hold more than one event; report each. A run of retries on one fail
 
 ## Returns
 
-Return exactly one fenced `json` block and nothing else (apart from the one wall line, when it applies):
+Return exactly one fenced `json` block and nothing else:
 
 ```json
 {
