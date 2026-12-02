@@ -28,7 +28,7 @@ It is the **producer** half of the pair. It writes the document and stops; `/tes
 
 Follow [the test-protocol spec](../test-protocol/SKILL.md#prerequisites) — it owns the git-repo baseline, resolving `docs/tests/` from the repo root, the gitignore posture, and the optional `cc-forge.local.md` keys.
 
-This skill adds none of its own. It runs no tests and needs no runner: a repo with neither simply yields a browser-or-manual document.
+This skill adds none of its own. It runs no tests and needs no runner: a repo with neither simply yields a browser-only document.
 
 ## Input
 
@@ -166,7 +166,7 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 ### 🧪 /test-plan — test plan written
 
 **Doc:** `docs/tests/<filename>`
-**Cases:** <n> auto / <n> browser / <n> manual / <n> revise
+**Cases:** <n> auto / <n> browser / <n> revise
 **Dropped:** <n>
 **Judge:** <the doc's `judged:` value>
 **Lenses:** <which contributed; any empty or failed>

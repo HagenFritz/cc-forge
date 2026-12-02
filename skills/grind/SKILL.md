@@ -160,7 +160,7 @@ Stamp a verified doc, once the judge step has ended, per [the spec](../test-prot
 ### 🧪 /grind — test plan written
 
 **Doc:** `docs/tests/<filename>`
-**Cases:** <n> auto / <n> browser / <n> manual / <n> revise
+**Cases:** <n> auto / <n> browser / <n> revise
 **Dropped:** <n>
 **Judge:** <the doc's `judged:` value>
 **Lenses:** <which contributed; any empty or failed>

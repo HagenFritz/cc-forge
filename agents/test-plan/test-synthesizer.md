@@ -32,9 +32,9 @@ Sanitize the slug before using it in any filename: lowercase it, replace every c
 - **Collect** every proposed case from every lens.
 - **De-dupe.** Two cases are duplicates when they assert the same behavior at the same boundary, regardless of wording. Merge them into one case and count the merge — merged cases are reported separately so [the count check](../../skills/test-protocol/SKILL.md#the-count-check) closes.
 - **Attribute.** Every kept case carries `**Source:**` naming the lens that proposed it. A case merged from two lenses names both, comma-separated, using the dispatch names (`spec`, `blast-radius`, `surface`) that match the scratch filenames.
-- **Tag.** Assign exactly one `**Mode:**` per the spec's [tagging rules](../../skills/test-protocol/SKILL.md#tagging). Honor the surface lens's `**Suggested mode:**` as input, not as a verdict. When no test directory and no runner exist, tag **zero** cases `auto` — every case is `browser` or `manual`.
+- **Tag.** Assign exactly one `**Mode:**` per the spec's [tagging rules](../../skills/test-protocol/SKILL.md#tagging). When no test directory and no runner exist, tag **zero** cases `auto` — every case is `browser`.
 - **Score.** Assign exactly one `**Viability:**` from `Critical | High | Medium | Low | Negligible`, using the rubric below. A case at `Low` or `Negligible` is a drop candidate, not an automatic drop.
-- **Apply the keep and drop rules**, and only those, per [the spec](../../skills/test-protocol/SKILL.md#keep-and-drop-rules). Hold blast-radius proposals to [the spec's adjacent-risk test](../../skills/test-protocol/SKILL.md#drop). A UI-asserting case was already tagged `browser` or `manual`, so `UI test in fake DOM` drops only a case no real browser could drive meaningfully.
+- **Apply the keep and drop rules**, and only those, per [the spec](../../skills/test-protocol/SKILL.md#keep-and-drop-rules). Hold blast-radius proposals to [the spec's adjacent-risk test](../../skills/test-protocol/SKILL.md#drop). A UI-asserting case was already tagged `browser`, so `UI test in fake DOM` drops only a case no real browser could drive meaningfully.
 - **Write `**Keep rule:**`** as the label of the first keep rule that holds: `changed behavior`, `new error path`, or `invariant guard`.
 - **Write `**Why:**`** from the proposing lens's `Why`, neutralized per the copy rule below; a merged case takes the clearest one.
 - **Fold** per [the spec's folding rule](../../skills/test-protocol/SKILL.md#folding); count each folded-in case as merged.
@@ -107,7 +107,7 @@ and no `T-NNN` cases is valid.]
 _No run yet._
 ````
 
-Repeat the case block for every kept case, numbered sequentially. `**Mode:**` is one of `auto`, `browser`, `manual`; on a `V-NNN` block it is always `auto`, `**Action:**` is the lens's verdict (`delete` or `regression`), `**Target test:**` is the lens's target verbatim, `**Why:**` is the lens's one line, and `**Expected result:**` is `removed` for a delete. `**Source:**` is one or more of `spec`, `blast-radius`, `surface`. On a `T-NNN` case, `**Keep rule:**` is one of the three keep labels and `**Why:**` is the proposing lens's one line. `**Status:**` is always `untested` on a fresh document — the other values of [the five](../../skills/test-protocol/SKILL.md#the-five-status-values) belong to the runs, not to you. Leave `**Notes:**` empty; it is where a human's words land in `manual` mode.
+Repeat the case block for every kept case, numbered sequentially. `**Mode:**` is `auto` or `browser`; on a `V-NNN` block it is always `auto`, `**Action:**` is the lens's verdict (`delete` or `regression`), `**Target test:**` is the lens's target verbatim, `**Why:**` is the lens's one line, and `**Expected result:**` is `removed` for a delete. `**Source:**` is one or more of `spec`, `blast-radius`, `surface`. On a `T-NNN` case, `**Keep rule:**` is one of the three keep labels and `**Why:**` is the proposing lens's one line. `**Status:**` is always `untested` on a fresh document — the other values of [the five](../../skills/test-protocol/SKILL.md#the-five-status-values) belong to the runs, not to you. Leave `**Notes:**` empty; a run writes it.
 
 **The Drop List is never empty in a real run and never omitted.** A run that dropped nothing writes the heading with `_None — every proposed case was kept._` beneath it, so a reader can tell "nothing was dropped" from "the section was skipped." Every drop reason comes from the spec's fixed vocabulary, spelled byte for byte: `pins a constant`, `asserts a mock`, `duplicates existing`, `UI test in fake DOM`, `tests untouched code`, `library already guarantees it`, `still valid`. A dropped case's `Mode` column carries the tag it had when dropped; a `still valid` row's is `auto`.
 
@@ -119,7 +119,7 @@ Return to the caller, in this order:
 
 - **Doc path**: the absolute path you wrote, on a line beginning `Doc path:`.
 - **Counts**, as three separate numbers: `kept`, `dropped`, `merged`. The caller checks that they close against the raw proposed total, per [the count check](../../skills/test-protocol/SKILL.md#the-count-check): revise verdicts count as proposed, a `V-NNN` block as kept, and a `still valid` row as dropped.
-- **Cases by mode**: how many of the kept cases are `auto`, `browser`, and `manual`, and how many `V-NNN` blocks are `delete` and `regression`.
+- **Cases by mode**: how many of the kept cases are `auto` and `browser`, and how many `V-NNN` blocks are `delete` and `regression`.
 - **Lenses**: which contributed, and any that returned empty or failed.
 
 Do not return the document body — the caller re-reads the file from disk.

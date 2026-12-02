@@ -24,7 +24,7 @@ that acts on them.
 |---|---|---|
 | [`test-plan`](../test-plan/SKILL.md) | dispatches the three lenses, the synthesizer, and the judge, stops for review | `docs/tests/*.md` |
 | [`test-plan-walk`](../test-plan-walk/SKILL.md) | walks every `T-NNN` case the judge did not cut with a human, keep or cut, before any run | `**Walk:**` in that doc |
-| [`test-plan-run`](../test-plan-run/SKILL.md) | runs one scope (`auto`, `browser`, or `manual`) over an existing doc | `Status:`, `**Filter:**`, `## Receipts` in that doc; test files on disk |
+| [`test-plan-run`](../test-plan-run/SKILL.md) | runs one scope (`auto` or `browser`) over an existing doc | `Status:`, `**Filter:**`, `## Receipts` in that doc; test files on disk |
 | [`grind`](../grind/SKILL.md)'s test plan | dispatches the three lenses, the synthesizer, and the judge after its review and fixes, before the PR opens; writes no tests and commits nothing | `docs/tests/*.md` |
 
 This file is the single source of truth for every rule that applies to more than one of
@@ -35,7 +35,7 @@ restate a rule from this file inside a test skill**, not even paraphrased.
 
 Every rule here is written so each caller it applies to can execute it. A rule that only
 `/test-plan` could run does not belong in this file, and a rule that needs a user present —
-`manual` mode, the walk — names the caller it binds.
+the walk — names the caller it binds.
 
 Throughout, **the orchestrator** means whichever caller is running — it holds `Bash` and
 runs every test command; **lens** means one of the three proposing agents; **the judge**
@@ -97,7 +97,7 @@ test roster and it lives here, so grind can cite it rather than re-enumerate it.
 |---|---|---|
 | `forge:test-plan:spec-lens` | none (via `disallowedTools`) | proposes black-box behavior cases from the intent alone |
 | `forge:test-plan:blast-radius-lens` | full | proposes regression cases for adjacent behavior |
-| `forge:test-plan:surface-lens` | `Read, Glob, Grep, Bash` | proposes browser and manual cases from changed UI paths |
+| `forge:test-plan:surface-lens` | `Read, Glob, Grep, Bash` | proposes browser cases from changed UI paths |
 | `forge:test-plan:test-synthesizer` | `Read, Write, Glob, Grep` | de-dupes, tags, applies the keep and drop rules, formats the revise verdicts, writes the document |
 | `forge:test-plan:test-judge` | `Read, Glob, Grep, Bash` | compares the kept `T-NNN` cases with each other, the diff, and the existing tests; returns one keep-or-cut verdict per case; never writes |
 | `forge:test-plan:test-writer` | `Read, Write, Glob, Grep` | writes the `auto` tests and removes a within-file `delete`'s named test; never runs anything |
@@ -177,16 +177,12 @@ is the lens's alone; see [the revise bucket](#the-revise-bucket).
 
 ### Surface lens
 
-Proposes browser-drivable flows and manual UX checks for the UI paths the diff touches.
+Proposes browser-drivable flows for the UI paths the diff touches.
 
 **May see:** the changed UI paths and the code around them (`Read, Glob, Grep, Bash`).
 
 **Returns an explicit empty result** on a diff with no UI surface. Empty is the expected
 outcome on a backend-only change; see [the lens-failure posture](#lens-failure-posture).
-
-This is the rule behind R8: **the manual section exists only when the diff touches a UI
-surface.** A pure backend diff produces no manual cases, because the only lens that
-proposes them returned nothing.
 
 ## The surface digest
 
@@ -220,19 +216,18 @@ Every case carries exactly one tag, from a closed set:
 
 | Tag | Meaning | Who drives it |
 |---|---|---|
-| `manual` | a check that needs human judgment — appearance, layout, copy quality, empty-state clarity | `/test-plan-run manual` |
 | `browser` | interaction and exact outcomes — click, type, navigate, drag, then assert what appears, including exact rendered strings — driven through Playwright or the Chrome tools | `/test-plan-run browser` |
 | `auto` | logic that needs no DOM — hooks, reducers, formatters, state transitions — as an automated test in the repo's runner | the writer, then the orchestrator's filters |
 
-A case that asserts anything about the UI is never `auto`: it is `browser` when the outcome
-is exact and `manual` when it needs judgment. **Tag first, then keep, then drop.**
+A case that asserts anything about the UI is never `auto`: it is `browser`. **Tag first,
+then keep, then drop.**
 
 There is no `all` tag and no untagged case. A revise case is always `auto`; its
 `**Action:**` is a field, not a tag, and the set stays closed.
 
 Every case block carries three fields the tag drives:
 
-- `**Mode:**` — the tag itself: `auto`, `browser`, or `manual`.
+- `**Mode:**` — the tag itself: `auto` or `browser`.
 - `**Source:**` — the lens that proposed it: `spec`, `blast-radius`, or `surface`. A case
   merged from two lenses names both, comma-separated.
 - `**Viability:**` — the synthesizer's judgment of how much the case is worth:
@@ -241,7 +236,7 @@ Every case block carries three fields the tag drives:
 
 `auto` is only available in a repo that has a test runner. In a repo with no test
 directory and no detectable runner, the synthesizer tags **zero** cases `auto`; every case
-is `browser` or `manual`. (This repo is one of them.)
+is `browser`. (This repo is one of them.)
 
 ## Keep and drop rules
 
@@ -692,8 +687,8 @@ the same field-placement rule holds. Every anchor rule in this spec accepts
 - `untested` — no run has decided this case. The initial value for every case.
 - `pass` — the case was run and behaved as expected.
 - `fail` — the case was run and did not.
-- `blocked` — the environment to run it was unavailable. Belongs to `browser` and `manual`
-  modes, and to a revise case whose [gate](#the-gate) was inconclusive; a `T-NNN` `auto`
+- `blocked` — the environment to run it was unavailable. Belongs to `browser` mode, and
+  to a revise case whose [gate](#the-gate) was inconclusive; a `T-NNN` `auto`
   case is never `blocked`, because a missing runner stops the mode before any case is
   touched.
 - `skip` — deliberately not run this time.
@@ -749,11 +744,7 @@ nothing was touched (`Status: pass`); `regression` is a `regression` whose targe
 the gate, left untouched (`Status: fail`); `blocked — <reason>` is an inconclusive gate
 (`Status: blocked`). This is the same signature-line-under-
 `Status:` shape `/review-sweep` writes with `**Sweep:**` and `/grind` with `**Grind:**` —
-a case carrying no `**Filter:**` line was decided by a human in `manual` mode or by a
-browser run, not by the filters.
-
-**The `**Filter:**` slot is never used for a user's words.** A verdict from `manual` mode
-goes to `Status:` and the user's note to that case's `**Notes:**` field.
+a case carrying no `**Filter:**` line was decided by a browser run, not by the filters.
 
 ### The `**Walk:**` line
 
@@ -979,7 +970,7 @@ Scope `auto` detects the repo's test command with
 the writer is dispatched.
 
 The same absence upstream means `/test-plan` tags zero cases `auto` at all, so a repo with
-no runner produces a browser-or-manual document and `auto` has nothing to run.
+no runner produces a browser-only document and `auto` has nothing to run.
 
 ### No browser, no drive
 
@@ -1028,52 +1019,6 @@ parametrized test carries its one ID, with the rows as parameter ids. That is ho
 receipts map a runner's output back to cases, and how a re-run knows which cases already
 have a test on disk. A test with no case ID is not resumable.
 
-## Presenting a case
-
-`manual` mode only. It follows `/review-walk`'s post-#117 contract,
-and the rules below are the whole of it.
-
-**Invoking the mode is the confirmation.** There is no "proceed?" prompt, no "ready?"
-prompt, and no per-section gate.
-
-**One case per reply.** Never collapse several cases into one message, never offer a batch
-verdict, never skip a card because the answer looks obvious. The mode exists so each case
-is actually performed.
-
-The card:
-
-```
-### T-<NNN>: <title>
-Mode: manual  ·  Source: <lens>  ·  Viability: <level>
-Steps:
-1. <step>
-2. <step>
-Expected: <one sentence>
-
-1. pass
-2. fail
-3. blocked
-4. skip
-— or just tell me
-```
-
-- **Every summary line on the card follows [`/tldr`'s rules](../tldr/SKILL.md) with
-  N = 1.** Short common words, active voice, no hedging. Identifiers, error strings, and
-  file paths stay exact and are never paraphrased. One sentence is the ceiling, not a
-  target.
-- **The action line is plain text, never `AskUserQuestion`,** with a blank line above it.
-  The user answers with the number, the verb, either plus a qualifier, or something else
-  entirely.
-- **The catch-all is required.** A reply the four verbs do not cover is answered in as few
-  sentences as it needs, and then the action line is shown again — a self-loop that does
-  not advance the case.
-
-Then stop and wait.
-
-**Where the reply lands:** the verdict goes to the case's `Status:`; the user's own words
-go to that case's `**Notes:**` field, verbatim. **Never to the `**Filter:**` slot** — that
-slot is the orchestrator's signature and a human verdict has no filter behind it.
-
 ## The receipts
 
 `## Receipts` in the document and the receipts section of the completion report carry the
@@ -1112,7 +1057,6 @@ wording is the caller's own.
 |---|---|---|---|---|---|---|
 | auto | n | n | n | n | n | n |
 | browser | n | n | n | n | n | n |
-| manual | n | n | n | n | n | n |
 | revise | n | n | n | n | n | n |
 
 ### Receipts
@@ -1178,7 +1122,7 @@ carries `paths`. The body below the marker heading:
 
 ```markdown
 **Doc:** `docs/tests/<filename>`
-**Cases:** <n> auto / <n> browser / <n> manual / <n> revise
+**Cases:** <n> auto / <n> browser / <n> revise
 **Dropped:** <n>
 **Judge:** <cut <n> of <m> | not judged — <reason> | incomplete — <k> of <m> written>
 **Lenses:** <which contributed; any empty or failed>
@@ -1194,7 +1138,7 @@ The body below the marker heading, and nothing else belongs in it:
 
 ```markdown
 **Doc:** `docs/tests/<filename>`
-**Scope:** <auto | browser | manual>
+**Scope:** <auto | browser>
 **Result:** <n> pass / <n> fail / <n> blocked / <n> skip
 **Revised:** <n> deleted / <n> still valid / <n> regression
 **Receipts:** `<command>` → exit <code>, <n> passed
