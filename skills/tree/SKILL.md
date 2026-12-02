@@ -3,7 +3,7 @@ name: tree
 description: Create a git worktree for an issue on its own branch, in a sibling directory, and move the current session into it
 user-invocable: true
 argument-hint: "<issue-number>"
-allowed-tools: Bash, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, EnterWorktree
+allowed-tools: Bash, Write, AskUserQuestion, TaskCreate, TaskUpdate, TaskList, EnterWorktree
 ---
 
 Create a git worktree — a second working directory attached to the same repo, checked out to its own new branch — so this piece of work can be developed without checking out a different branch in the primary checkout (which stays on `main`). One worktree per branch. When the branch is merged, `/land` removes the worktree.
@@ -125,7 +125,7 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
 
 ## Rules
 
-- An issue number is required — no number or an unfetchable issue stops the run before anything is created
+- An issue number is required — no number or an unfetchable issue stops the run before any worktree or branch is created
 - Always detect the repository from the current git directory — never hardcode a repo
 - Must be run from the primary checkout, never from inside an existing worktree — from a worktree session, `EnterWorktree` can only target `.claude/worktrees/`, so the sibling path would be unreachable anyway
 - Always branch from the up-to-date default branch, never from arbitrary HEAD
