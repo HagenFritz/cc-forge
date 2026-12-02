@@ -74,6 +74,7 @@ GitHub skills shell out to `gh`; have it installed and authenticated.
 |---|---|---|
 | `/side-quest` | Files a `follow-up` tracking issue for out-of-scope work and stamps the originating issue | Something worth tracking but out of scope right now |
 | `/stand-up` | Recaps your work since the previous weekday at 10:00 on one living Artifact page, with each PR's prod status, then prints a four-line stand-up note | Before stand-up; `--since <date>` for a longer window |
+| `/reflect` | End-of-session retro: names at most 3 blunt friction items with citations and proposes CLAUDE.md/AGENTS.md adds and cuts under a size budget, in `docs/reflections/` plus a local HTML report. Nothing applied or filed until you reply `<ID>-<n>` | Near the end of a session, before `/land` |
 
 ### Response mode
 
@@ -107,7 +108,7 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 |---|---|---|
 | `research/` | best-practices-researcher, framework-docs-researcher, git-history-analyzer, issue-intelligence-analyst, learnings-researcher, repo-research-analyst, stand-up-doc-reader, stand-up-email-reader | External docs, git archaeology, issue analysis, institutional learnings, repo conventions, and `/stand-up`'s cited-fact readers |
 | `review/` | adversarial-reviewer, architecture-strategist, code-simplicity-reviewer, correctness-auditor, data-integrity-guardian, pattern-recognition-specialist, performance-oracle-{python,typescript}, python-reviewer, reliability-engineer, security-sentinel-{python,typescript}, typescript-reviewer | Review specialists across correctness, security, performance, architecture, reliability, simplicity, and language idioms |
-| `workflow/` | lint, scope-observer, spec-flow-analyzer | Linting, per-unit scope observation, and spec/flow analysis |
+| `workflow/` | lint, scope-observer, session-doc-reader, session-event-reader, session-reflector, spec-flow-analyzer | Linting, per-unit scope observation, spec/flow analysis, and `/reflect`'s session readers and reflector |
 | `test-plan/` | blast-radius-lens, spec-lens, surface-lens, test-judge, test-synthesizer, test-writer | Three lenses propose test cases from different views of a change, a synthesizer filters and writes the plan, a judge returns a keep-or-cut verdict on each kept case, and a writer turns the `auto` cases into tests |
 
 ## Typical flows
@@ -132,7 +133,7 @@ agents/          Subagents grouped by category (research/review/workflow/test)
 hooks/           Hook scripts + hooks.json (auto-wired when the plugin loads; currently empty)
 dashboard/       Live terminal dashboard for monitoring sessions (run as `ccdash`, not plugin-loaded)
 .claude-plugin/  Plugin manifest (makes the symlinked clone load as forge@skills-dir)
-docs/            Plans, brainstorms, reviews, tests, initiatives generated at runtime
+docs/            Plans, brainstorms, reviews, tests, reflections, initiatives generated at runtime
 ```
 
 ## Credits

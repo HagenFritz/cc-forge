@@ -12,6 +12,8 @@ Models are pinned per agent using **bare family aliases** (`opus`, `sonnet`, `ha
 | `workflow/lint` | `haiku` — mechanical, fast |
 | `research/stand-up-doc-reader`, `research/stand-up-email-reader` | `haiku` — extract at most 10 cited facts each; `/stand-up` drops any fact whose source it did not hand over, so the judgment stays in the main context |
 | `workflow/scope-observer` | `sonnet` — compares one unit's diff to its plan fields after every unit; flags and never acts, so the judgment cost stays small |
+| `workflow/session-event-reader`, `workflow/session-doc-reader` | `sonnet` — list cited friction events from one digest file or a branch's docs; never rank or judge, so the judgment stays with the reflector |
+| `workflow/session-reflector` | `opus` — ranks at most 3 friction items and drafts exact CLAUDE.md/AGENTS.md edits that land in the user's context files |
 | `research/learnings-researcher` | `sonnet` + `effort: high` — deterministic grep-filter-read pipeline |
 | `research/git-history-analyzer` | `sonnet` + `effort: high` — runs prescribed git incantations and summarizes; callers supply the commands |
 | `research/repo-research-analyst`, `research/framework-docs-researcher`, `research/best-practices-researcher`, `workflow/spec-flow-analyzer` | `opus` + `effort: high` — `/blueprint`'s research fan-out, whose output gates downstream planning decisions |
@@ -25,7 +27,7 @@ No agent uses `inherit`; every model is pinned so a run's cost and quality don't
 
 Pins are plain frontmatter — edit them if your org's model allowlist differs. Note a pin also applies when *other* skills dispatch the same agent, and it overrides (even downgrades) whatever model the main session runs. `effort` accepts `low`/`medium`/`high`/`xhigh`/`max` and overrides the session effort level.
 
-`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Eight agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
+`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Eleven agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
 
 | Agent | `tools:` | Why |
 |---|---|---|
@@ -37,6 +39,8 @@ Pins are plain frontmatter — edit them if your org's model allowlist differs. 
 | `workflow/scope-observer` | `Read, Glob, Grep, Bash` | reads the diff and the plan; **no `Write` or `Edit`**, so a deviation card is all it can produce — it never fixes, reverts, or gates |
 | `research/stand-up-doc-reader` | `Read` | reads the docs and PR bodies it is handed; no `Write`, `Edit`, or `Bash`, so a cited fact is all it can produce |
 | `research/stand-up-email-reader` | `mcp__compass-devtools-dev__Outlook_List_Emails, mcp__compass-devtools-dev__Outlook_Get_Email_Details` | lists and opens sent mail; **no draft tools**, so it can never draft, send, or change a message |
+| `workflow/session-event-reader`, `workflow/session-doc-reader` | `Read` | read the digest file or docs they are handed; no `Write`, `Edit`, or `Bash`, so a cited event is all they can produce |
+| `workflow/session-reflector` | `Read, Glob, Grep` | reads events and the context files it proposes to change; **no `Write` or `Edit`**, so `/reflect` applies an edit only on a reply |
 
 `test-plan/spec-lens` is the one agent that must reach **no file tools at all** — it proposes test cases from the stated intent, so seeing the repo would defeat it. `tools:` cannot express that, so the shape is `disallowedTools:`:
 
@@ -106,6 +110,9 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | `spec-flow-analyzer` | User-flow completeness, edge-case/gap discovery in a spec or plan | blueprint, blueprint-deepen |
 | `lint` | Detects and runs the project's linter/formatter/type-checker on changed files | work |
 | `scope-observer` | Audits each unit's diff against its plan unit, blind to the worker's account; returns `D1`/`D2`/`D3` deviation cards and checks `Verification` lines at wrap-up | work, grind |
+| `session-event-reader` | Lists every cited friction event in one file of a session transcript digest | reflect |
+| `session-doc-reader` | Lists the friction a branch's workflow docs record, cited to path and line | reflect |
+| `session-reflector` | Ranks at most 3 friction items and drafts exact CLAUDE.md/AGENTS.md adds and cuts under a size budget; writes nothing | reflect |
 
 ## How `/deep-review` selects reviewers
 
