@@ -72,7 +72,6 @@ Optional keys:
 | blueprint-deepen | `plan-deepened` | 🔬 | Plan path, sections-deepened count, short summary, questions resolved, major restructures |
 | blueprint-walk | `blueprint-walk-complete` | 🚶 | Summary line + counts of units accepted, modified, retired, skipped; terms added to the glossary |
 | tree | `worktree-created` | 🌳 | Branch, worktree path (also in `paths`) |
-| branch-from-issue | `branch-created` | 🌱 | Branch |
 | work | `unit-complete` | 🔨 | **Did** (always), **Solved** (only when a problem was solved) |
 | work | `unit-blocked` | ⚠️ | **Blocked:** reason; optional `blocked_by` |
 | deep-review | `review-written` | 🔍 | Severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 roll-up) |
@@ -127,7 +126,7 @@ Precedence, evaluated top-down; first hit wins:
 2. Branch name: split on `/`, second segment if a positive integer (`feat/57/issue-log-stamps` → 57)
 3. PR body: any GitHub closing-keyword reference (`close`/`fix`/`resolve` and their variants, followed by `#N`), or a `Related to #N` line. **Read-only** — skills parse these, never write a closing keyword into a body (see [open-pr's pr-template.md](../open-pr/pr-template.md): `Related to #N` is the only issue line a skill writes).
 4. Doc frontmatter (`issue:` in side-quest docs)
-5. Issue established in session context (e.g. via `/read-issue`, `/triage-issue`) — last resort: a number derived from the branch or PR always outranks a remembered one, so a stale earlier issue never wins over the branch you're on.
+5. Issue established in session context (e.g. via `/triage-issue`) — last resort: a number derived from the branch or PR always outranks a remembered one, so a stale earlier issue never wins over the branch you're on.
 
 Before posting, verify the resolved issue exists (`gh issue view <n>`); if it errors, treat the number as unresolved — this guards against coincidentally-numeric branch segments (`feat/2026/year-name`).
 
