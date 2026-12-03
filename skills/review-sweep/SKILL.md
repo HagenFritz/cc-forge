@@ -25,9 +25,8 @@ that are cheap and certain: it reads the cited code, applies the small fixes, cl
 reviewer's misreads, the problems another finding already fixed, and the ones tracked elsewhere,
 recommends won't-fix where it judges a real problem should not be fixed, and leaves every remaining finding `open` with a
 one-line reason a human can act on. It is the
-unattended sibling of `/review-walk` — same doc, same `Status:` vocabulary, no questions — and the
-conservative inverse of `/grind`'s accept-by-default triage: here, **surfacing is the default and
-implementing is the exception.**
+unattended sibling of `/review-walk` — same doc, same `Status:` vocabulary, no questions. Here,
+**surfacing is the default and implementing is the exception.**
 
 It produces no findings, re-reviews nothing, runs no tests, and never touches git history. Every
 edit lands in the working tree, uncommitted, for the user to read — verifying them is the user's
@@ -42,8 +41,7 @@ Typical flow: `/deep-review` → `/review-sweep` → `/review-walk` over what th
 2. **Every finding ends in exactly one state:** `done`, `wont-fix`, or `open` with a
    `**Sweep:**` reason. No finding may be left `in-progress` when the loop ends.
 3. **Read the code before any verdict.** A reviewer working from a diff misjudges context the
-   surrounding file makes obvious — the same rule `/grind`'s triage runs under (see
-   [grind's triage](../grind/SKILL.md#5-triage-and-fix)). Only evidence becomes `wont-fix` — the
+   surrounding file makes obvious. Only evidence becomes `wont-fix` — the
    code does not have the problem, another finding's fix removed it, or the finding names where
    it is tracked; uncertainty surfaces.
 4. **When in doubt, surface.** Doubt about an edit or a close leaves the finding `open`, and a
@@ -114,13 +112,8 @@ a skill that edits code unattended has no safe way to proceed on a broken premis
    Report these at the top of the run, and count them as **surfaced this run** — the `Sweep:` line
    is this run's, so the already-swept skip passes over them without counting them already swept.
 
-   `/grind` also leaves `in-progress` on an accepted finding its fix agent did not address,
-   signed `**Grind:** accepted — not fixed: <reason>`. A grind doc targets grind's run branch, so
-   a sweep run in the grind worktree passes the `target:` check in step 2 and handles those lines
-   as interrupted — they surface as `open`, left for a human as grind intended.
-
-5. **Unsigned terminal findings.** Any finding at `Status: done` carrying none of a `**Sweep:**`,
-   `**Grind:**`, or `**Applied:**` line is unattributable — the signature convention reads it as the user's,
+5. **Unsigned terminal findings.** Any finding at `Status: done` carrying neither a `**Sweep:**`
+   nor an `**Applied:**` line is unattributable — the signature convention reads it as the user's,
    and no later run can tell whether a fix actually landed. Never edit it and never re-open it:
    the prior-decision skip passes over it, which is correct. Report it at the top of the
    run as an anomaly with its id, so the user can check the working tree against the doc.
@@ -212,9 +205,7 @@ pointing at a workflow file is sensitive on the strength of its target, not its 
 
 Line numbers in the field are **hints only**. Earlier fixes in this run shift them.
 
-**This file is where the sensitive-path rule is defined.** It is **sweep-only**: `/grind` also edits unattended, through its own fix-agent dispatch, and honors no
-equivalent check — a known gap, stated here rather than left implicit, and a candidate for a
-follow-up that gives grind the same guard.
+**This file is where the sensitive-path rule is defined.**
 
 A cited path is **sensitive** when any of these hold, matched against the repo-relative path,
 case-insensitively:
@@ -480,7 +471,7 @@ as the user's verdict, and nothing later can tell it was the sweep's.
 [`/review-walk`'s](../review-walk/SKILL.md#skip-reason-format), which owns what each one means and
 the evidence an unattended close must show (3c). One field, one code set, whoever wrote it, which
 is what makes counting them across a pile of review docs meaningful. Tell the writer apart by the
-adjacent `**Sweep:**` or `**Grind:**` signature, never by the code.
+adjacent `**Sweep:**` signature, never by the code.
 
 Nothing else earns a `wont-fix` from the sweep. `not-worth-it`, `accepted-risk`, `pre-existing`, and
 `by-design` never close a finding, at any tier: the sweep writes them only as a recommendation
