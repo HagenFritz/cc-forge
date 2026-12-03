@@ -71,11 +71,13 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 2. **The target-match gate.** Apply [the spec's gate](../test-protocol/SKILL.md#the-target-match-gate) to the document's `target:` against the current branch. A mismatch **stops here**, naming both values — before the writer, before an edit, and without switching branches.
 
-3. **Count the mode's cases.** Parse every `### T-<NNN>:` and `### V-<NNN>:` block and its `**Mode:**` field. Every step below skips [cut cases](../test-protocol/SKILL.md#the-five-status-values), so the count excludes them and a mode left with only cut cases has zero; zero cases carrying this scope's tag exits the mode per [the spec](../test-protocol/SKILL.md#zero-cases-in-a-mode-is-success); on the no-argument path the run continues to the other mode rather than ending.
+3. **Scope-specific:**
+   - `auto` → detect the repo's test command with [`/land`'s ladder](../land/SKILL.md). Nothing detected and the mode has `auto` cases (counted as in sub-step 4) → **stop** per [no runner, no writer](../test-protocol/SKILL.md#no-runner-no-writer), naming what was looked for; the writer is not dispatched. Nothing detected and no `auto` cases → skip the pre-run silently and go to sub-step 4, which exits the mode.
 
-4. **Scope-specific, in the same pass:**
-   - `auto` → detect the repo's test command with [`/land`'s ladder](../land/SKILL.md). Nothing detected → **stop** per [no runner, no writer](../test-protocol/SKILL.md#no-runner-no-writer), naming what was looked for. The writer is not dispatched.
-   - `browser` → check whether Playwright or the Chrome tools are available this session. Neither → mark the mode's cases `blocked` and report it, per [no browser, no drive](../test-protocol/SKILL.md#no-browser-no-drive). This degrades; it never fails the run.
+     A runner detected → run [the pre-run](../test-protocol/SKILL.md#the-pre-run). Build its file set from the document's `V-NNN` targets and its `still valid` and `invalid target` Drop List rows, and from the `## Tests to Revisit` paths of the work doc found by [the work-protocol readers rule](../work-protocol/SKILL.md#readers) — no matching work doc means no paths from it. Derive the live-service markers the way auto step 2 does, so the pre-run can classify, and step 2 reuses them. Each file's command and exit code go into this run's receipts; the classified results fill its `Uncovered stale tests` field.
+   - `browser` → check whether Playwright or the Chrome tools are available this session. Neither → mark the mode's cases `blocked` and report it, per [no browser, no drive](../test-protocol/SKILL.md#no-browser-no-drive). This degrades; it never fails the run. A `browser` run never pre-runs.
+
+4. **Count the mode's cases.** Parse every `### T-<NNN>:` and `### V-<NNN>:` block and its `**Mode:**` field. Every step below skips [cut cases](../test-protocol/SKILL.md#the-five-status-values), so the count excludes them and a mode left with only cut cases has zero; zero cases carrying this scope's tag exits the mode per [the spec](../test-protocol/SKILL.md#zero-cases-in-a-mode-is-success) — an `auto` exit after the pre-run still appends its receipts, reports, and stamps; on the no-argument path the run continues to the other mode rather than ending.
 
 ### 3. Run the scope
 
@@ -83,7 +85,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 1. **Regenerate the surface digest** from the current tree, the way `/test-plan` builds it — [its step 3](../test-plan/SKILL.md) owns the per-language extraction, and [the spec](../test-protocol/SKILL.md#the-surface-digest) owns what each file class contributes. Differs from the one the document was written against → emit the one-line drift warning and continue.
 
-2. **Re-derive the repo's test conventions** — test directories, runner, live-service markers, existing fixture names — the way `/test-plan` step 4 does. The document does not carry the markers, so they are derived here, not read.
+2. **Re-derive the repo's test conventions** — test directories, runner, live-service markers, existing fixture names — the way `/test-plan` step 4 does. The document does not carry the markers, so they are derived here, not read; when the pre-run already derived them, reuse them.
 
 3. **Select the cases to write.** Apply [the spec's re-run semantics](../test-protocol/SKILL.md#what-a-re-run-does) against the case IDs on disk: grep the test directories for each `auto` case's `T-NNN` ID. A `T-NNN` case whose ID is already in a test file is **re-verified**, never rewritten, whatever its `Status:`; only the cases with no test on disk go to the writer. A `V-NNN` case is selected by the same section's revise lines; an `update` at `**Filter:** updated` is selected for its one-run re-verify only and never reaches the writer. Every case already covered → dispatch no writer and go straight to the filters.
 
@@ -139,16 +141,16 @@ Counts come from **real runner output**, parsed from what the command printed. A
 
 ### 5. Report
 
-Emit [the spec's completion report](../test-protocol/SKILL.md#the-completion-report) with `Test run complete` as the heading, filled from the document as re-read after this run's writes:
+Emit [the spec's completion report](../test-protocol/SKILL.md#the-completion-report) with `Test run complete` as the heading — or, while any uncovered stale test stands, the spec's `⚠️` heading with the uncovered count — filled from the document as re-read after this run's writes:
 
 - **Cases** — the table, counting no [cut case](../test-protocol/SKILL.md#the-five-status-values), from the document's `### T-<NNN>:` blocks and their current `Status:` values, with the `revise` row from its `### V-<NNN>:` blocks.
-- **Receipts** — this invocation's block, the same fields just appended. Never the sentence "tests pass" on its own.
+- **Receipts** — this invocation's block, the same fields just appended, `Uncovered stale tests` included. Never the sentence "tests pass" on its own.
 - **Dropped** — the discarded tests: the case ID and the filter that discarded it, plus the document's `## Drop List` rows.
 - **Lenses** — from the document's `lenses:` frontmatter. This run dispatched none; it reports what the document records.
 
 Add, below the table, any line this run owes the reader and the spec's sections do not hold: every `discarded — slow` and `discarded — timeout` case ID, per [the spec's time limits](../test-protocol/SKILL.md#time-limits), the digest drift warning, a live-service disagreement, the writer's "cases not written" lines, and a "the code under test may be wrong" sentence carried from a fix round.
 
-Close with [the spec's next-steps block](../test-protocol/SKILL.md#the-next-steps-block), which ends this skill at `/open-pr`.
+Close with [the spec's next-steps block](../test-protocol/SKILL.md#the-next-steps-block), which names each uncovered stale test and its two ways out, then ends this skill at `/open-pr`.
 
 ### 6. Stamp the linked issue
 
@@ -167,6 +169,7 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 **Revised:** <n> deleted / <n> updated / <n> still valid / <n> regression / <n> blocked
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
+**Uncovered:** <n> uncovered stale tests
 ```
 
 ```bash
@@ -178,7 +181,7 @@ A no-argument run that covered two modes stamps **once per mode**, each with its
 ## What this skill never does
 
 - **It never rewrites a test on disk**; the only changes to one are a within-file revise `delete` or a `redundant` removing its named test, per [the spec](../test-protocol/SKILL.md#delete), and an `update` correcting the stale check in its named test, per [update](../test-protocol/SKILL.md#update). There is no `--rewrite` flag and no prompt that offers one. Deleting the file by hand is how a human asks for a rewrite.
-- **It never runs the suite.** Only this run's new or re-verified tests and the gate's single targets, per the spec — CI runs the suite once, off `/open-pr`'s push.
+- **It never runs the suite.** Only this run's new or re-verified tests, the gate's single targets, and the pre-run's touched test files, per the spec — CI runs the suite once, off `/open-pr`'s push.
 - **It never commits, pushes, or stashes.** The tests land in the working tree and stay there.
 - **It never dispatches a lens or the synthesizer.** A document that does not exist is `/test-plan`'s problem; this skill consumes one that does.
 - **It never calls `AskUserQuestion`.** Every question is a plain-text numbered list with a free-text catch-all.

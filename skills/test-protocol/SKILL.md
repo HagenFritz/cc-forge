@@ -1019,7 +1019,8 @@ never on a test that has not yet been seen to pass.
 
 **Only the new tests are run — never the suite.** Running the suite here would duplicate
 the CI run that `/open-pr`'s push triggers, which is the whole reason the suite was taken out
-of `/work`.
+of `/work`. The one exception is [the pre-run](#the-pre-run), which runs the touched test
+files once — still never the suite.
 
 ### Classifying a collect failure, and the one fix round
 
@@ -1100,7 +1101,8 @@ one case's change. Cases in different files have no order between them. This hol
 
 Before anything else happens to a `delete`, `regression`, or `update` case, the orchestrator runs
 its **original target** once on the current tree: the one test, or the whole file for a whole-file
-`delete` — never the suite.
+`delete` — never the suite. [The pre-run](#the-pre-run) is the only other run of an
+existing test, and it too runs files, never the suite.
 
 - **Passes** → `Status: pass`, `**Filter:** still valid`. Nothing is deleted.
 - **Fails** — a clean test failure, or a collection error from a removed module → the
@@ -1177,6 +1179,36 @@ file is capped at `test_timeout`.
 
 A done removal records `Status: pass`, `**Filter:** deleted`.
 
+### The pre-run
+
+A stale test the plan never named still fails in CI. So before anything is written, an
+`auto` run runs each touched test file once. A `browser`-only run never pre-runs.
+
+- **Which files.** Every file named by a `V-NNN` `**Target test:**`, by the target that
+  begins the Note of a `still valid` or `invalid target` Drop List row, and by each
+  `## Tests to Revisit` path in the branch's work doc, found by
+  [the work-protocol readers rule](../work-protocol/SKILL.md#readers). A path that is gone
+  is skipped. Each file runs whole, once.
+- **When.** After the runner is detected, before
+  [the zero-case exit](#zero-cases-in-a-mode-is-success), so a document with no `auto` case
+  is still checked. No runner, or an empty file set → no pre-run.
+- **Clock.** Like [redundant](#redundant), the pre-run runs outside the filter phase's
+  clock; each file's one run is capped at `test_run_timeout`.
+
+Each failing test is classified the way [the gate](#the-gate) splits its outcomes:
+
+- **Stale** — a clean test failure, or a collection error from a removed module.
+- **Inconclusive** — an environment error, a timeout, or a failure in a test that carries
+  a [live-service](#live-service-tests) marker. Listed, never counted as uncovered.
+
+A failing test is **covered** when any `V-NNN` block targets it, whatever its action or
+its `**Filter:**` line — `updated` included. A whole-file target covers every test in the
+file. A stale test no `V-NNN` covers is an **uncovered stale test**.
+
+Nothing is written into the cases or the Drop List. The findings land only in
+[the receipts'](#the-receipts) `Uncovered stale tests` field, recomputed on every `auto`
+run, and drive [the completion report's](#the-completion-report) heading and next steps.
+
 ## Preflights
 
 Both run before any agent is dispatched or any file is written.
@@ -1200,8 +1232,8 @@ know.
 
 ### Zero cases in a mode is success
 
-Each mode counts its tag first. Zero cases → report "no `<tag>` cases in this document"
-and exit that mode cleanly. On the no-argument path the run continues to the other mode.
+Each mode counts its tag first — `auto` after [the pre-run](#the-pre-run). Zero cases →
+report "no `<tag>` cases in this document" and exit that mode cleanly. On the no-argument path the run continues to the other mode.
 Zero is never an error.
 
 ## Resume
@@ -1265,6 +1297,9 @@ Per run:
   `blocked` counts every `blocked — <reason>` line.
 - **Discarded** — per discarded test: the case ID and the filter that discarded it; every
   `discarded — timeout` case is named.
+- **Uncovered stale tests** — `auto` runs only, from [the pre-run](#the-pre-run): each
+  pre-run command with its exit code, then each uncovered stale test as `<file>::<test>`,
+  then each inconclusive one as `<file>::<test> — inconclusive: <reason>`, or `none`.
 
 The block is appended, never rewritten. An earlier run's receipts stay exactly as written.
 
@@ -1309,6 +1344,10 @@ that fed the spec lens — `plan` or `brainstorm`>
 A producer run reports empty `Receipts` — nothing has been run yet — and never omits the
 heading.
 
+**While any uncovered stale test stands**, a consumer run's heading is
+`## ⚠️ Test run complete — <n> uncovered stale tests` instead, `<n>` read from this run's
+`Uncovered stale tests` field. Inconclusive tests never change the heading.
+
 **The `Cases` table counts survivors**: no [cut case](#the-five-status-values) is in any
 of its numbers.
 
@@ -1323,7 +1362,9 @@ Each caller ends at a different place, and each states only its own:
 
 - `/test-plan` → "review the document, walk it with `/test-plan-walk` if you want, then
   `/test-plan-run`."
-- `/test-plan-run` → `/open-pr`.
+- `/test-plan-run` → `/open-pr`. While any uncovered stale test stands, first name each
+  one as `<file>::<test>`, then the two ways out: fix or delete it by hand, or re-run
+  `/test-plan` so the blast-radius lens can propose a revise case for it.
 
 A caller may **append** its own follow-on offer after this block; it never rewrites the
 line above it.
@@ -1369,7 +1410,11 @@ The body below the marker heading, and nothing else belongs in it:
 **Revised:** <n> deleted / <n> updated / <n> still valid / <n> regression / <n> blocked
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
+**Uncovered:** <n> uncovered stale tests
 ```
+
+`**Uncovered:**` counts [the pre-run's](#the-pre-run) uncovered stale tests; a `browser`
+stamp carries `0`.
 
 Both terminal outcomes stamp — including a run that wrote nothing, ran nothing, or found
 zero cases in its mode. A stop before the preflight passes posts no stamp, because no run
@@ -1414,8 +1459,11 @@ happened.
   valid` and untouched.
   A `redundant` skips the gate and is deleted only when its cover stands, per
   [redundant](#redundant).
-- **Only the new tests are run, never the suite.** The gate runs one original target. CI
+- **Only the new tests are run, never the suite.** The gate runs one original target, and
+  [the pre-run](#the-pre-run), the one exception, runs each touched test file once. CI
   runs the suite once, off `/open-pr`'s push.
+- **An uncovered stale test never reads as green.** While any stands, the report heading
+  says so, per [the completion report](#the-completion-report).
 - **Breadth-first: every test reaches pass before any reruns.** The phase clock cuts only
   reruns; a test that never passed is discarded as `timeout`, never shipped.
 - **The revise verdict is the blast-radius lens's.** The synthesizer formats it; the spec
