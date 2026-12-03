@@ -96,7 +96,7 @@ own agent list, there is exactly one test roster.
 | `forge:test-plan:surface-lens` | `Read, Glob, Grep, Bash` | proposes browser cases from changed UI paths |
 | `forge:test-plan:test-synthesizer` | `Read, Write, Glob, Grep` | de-dupes, tags, applies the keep and drop rules, formats the revise verdicts, writes the document |
 | `forge:test-plan:test-judge` | `Read, Glob, Grep, Bash` | compares the kept `T-NNN` cases with each other, the diff, and the existing tests; returns one keep-or-cut verdict per case; never writes |
-| `forge:test-plan:test-writer` | `Read, Write, Glob, Grep` | writes the `auto` tests and removes a within-file `delete`'s or `redundant`'s named test; never runs anything |
+| `forge:test-plan:test-writer` | `Read, Write, Glob, Grep` | writes the `auto` tests, removes a within-file `delete`'s or `redundant`'s named test, and corrects an `update`'s stale check; never runs anything |
 
 **The synthesizer, the judge, and the writer are always-run infrastructure** — never list
 any of them in a caller's lens roster and never count any among the lenses whose output is
@@ -829,8 +829,9 @@ the same field-placement rule holds. Every anchor rule in this spec accepts
 - `pass` — the case was run and behaved as expected.
 - `fail` — the case was run and did not.
 - `blocked` — the environment to run it was unavailable. Belongs to `browser` mode, to a
-  revise case whose [gate](#the-gate) was inconclusive, and to a `redundant` case whose
-  cover is missing, per [redundant](#redundant); a `T-NNN` `auto`
+  revise case whose [gate](#the-gate) was inconclusive, to a `redundant` case whose
+  cover is missing, per [redundant](#redundant), and to an `update` that did not pass,
+  edited outside its target, or weakened its assertions, per [update](#update); a `T-NNN` `auto`
   case is never `blocked`, because a missing runner stops the mode before any case is
   touched.
 - `skip` — deliberately not run this time.
@@ -869,24 +870,32 @@ The orchestrator's signature on every case whose test it decided, written **dire
 **Filter:** deleted
 ```
 
+```markdown
+**Status:** `pass`
+**Filter:** updated
+```
+
 The first is the happy path and the most common line in any document: a test that collected,
 passed, and passed its full reruns is `kept`, and it carries the line like every other
 decided case. `kept` takes no detail — there is nothing to qualify.
 
 Grammar: `**Filter:** <outcome>[ — <detail>]`, always one line. The outcomes are
-`discarded`, `reruns incomplete`, `kept`, `deleted`, `still valid`, `regression`, and
-`blocked`. A test discarded
+`discarded`, `reruns incomplete`, `kept`, `deleted`, `updated`, `still valid`,
+`regression`, and `blocked`. A test discarded
 before it ever ran, for reaching outside the repository, carries `discarded — forbidden
 operation` and names the pattern that matched; one discarded for coming back from its fix
 round with fewer assertions carries `discarded — assertions weakened`; one that never
 reached pass before [the phase clock](#time-limits) expired carries `discarded —
-timeout`, and one whose single run passed `test_timeout` carries `discarded — slow`. The last four belong to revise cases, per [the gate](#the-gate) and
-[redundant](#redundant): `deleted` is a `delete` or a `redundant` carried out
-(`Status: pass`); `still valid` is a target that passed the gate, so nothing was touched
+timeout`, and one whose single run passed `test_timeout` carries `discarded — slow`. The last five belong to revise cases, per [the gate](#the-gate),
+[update](#update), and [redundant](#redundant): `deleted` is a `delete` or a `redundant`
+carried out (`Status: pass`); `updated` is an `update` carried out (`Status: pass`);
+`still valid` is a target that passed the gate, so nothing was touched
 (`Status: pass`); `regression` is a `regression` whose target failed the gate, left
 untouched (`Status: fail`); `blocked — <reason>` is an inconclusive gate, a remaining file
-that does not collect, or a `redundant` whose cover is missing, `blocked — cover missing`
-(`Status: blocked`). This is the same signature-line-under-
+that does not collect, a `redundant` whose cover is missing, `blocked — cover missing`,
+or an `update` restored as `blocked — update did not pass`, `blocked — edited outside
+target`, or `blocked — assertions weakened` (`Status: blocked`); a re-verified `updated` test that fails is `blocked — updated
+test fails` (`Status: fail`), per [what a re-run does](#what-a-re-run-does). This is the same signature-line-under-
 `Status:` shape `/review-sweep` writes with `**Sweep:**` —
 a case carrying no `**Filter:**` line was decided by a browser run, not by the filters.
 
@@ -1072,21 +1081,30 @@ report line — over-running a test costs time, under-running one lets a flake t
 
 ## Executing revise cases
 
-`V-NNN` cases run in `auto` mode alongside the `T-NNN` cases. None is ever rewritten, and
-none passes through the assurance filters — there is no new test to filter. `delete` and
-`regression` cases run before the writer, so a new test written into a stale file never
-meets the gate; `redundant` cases run after the filter outcomes are recorded, per
-[redundant](#redundant).
+`V-NNN` cases run in `auto` mode alongside the `T-NNN` cases. None is ever rewritten — the
+one narrow edit is an [update](#update), which changes only the stale check in its target
+test — and none passes through the assurance filters: there is no new test to filter.
+`delete`, `regression`, and `update` cases run before the writing dispatch, so a new test
+written into a stale file never meets the gate; `redundant` cases run after the filter
+outcomes are recorded, per [redundant](#redundant).
+
+**Per file.** The revise cases whose targets share a file run one at a time, in `V`
+order. Each snapshots the file as it then stands, and the next starts only once the one
+before it is recorded, so a restore never undoes a sibling case already recorded. Revise
+cases therefore reach the writer in **revise dispatches**, apart from the `T-NNN` writing
+dispatch: each carries only `V-NNN` cases, at most one per file, so every file holds only
+one case's change. Cases in different files have no order between them. This holds for [delete](#delete), [update](#update), and
+[redundant](#redundant) alike.
 
 ### The gate
 
-Before anything else happens to a `delete` or `regression` case, the orchestrator runs
+Before anything else happens to a `delete`, `regression`, or `update` case, the orchestrator runs
 its **original target** once on the current tree: the one test, or the whole file for a whole-file
 `delete` — never the suite.
 
 - **Passes** → `Status: pass`, `**Filter:** still valid`. Nothing is deleted.
 - **Fails** — a clean test failure, or a collection error from a removed module → the
-  action proceeds: [delete](#delete) or [regression](#regression).
+  action proceeds: [delete](#delete), [regression](#regression), or [update](#update).
 - **Anything else** — no tests collected, a bad test ID, an environment error, a timeout →
   nothing is touched; `Status: blocked`, `**Filter:** blocked — <reason>`.
 
@@ -1097,14 +1115,45 @@ its **original target** once on the current tree: the one test, or the whole fil
   deleted and the case is `blocked`. The orchestrator deletes it and confirms the path is
   gone, as for a [discard](#classifying-a-collect-failure-and-the-one-fix-round).
 - **One test within a file** → the orchestrator copies the file to
-  `docs/tests/.raw/<sanitized-slug>/revise/`, keeping its repo-relative path; the writer
-  removes the named test and nothing else; the orchestrator confirms the rest of the file
+  `docs/tests/.raw/<sanitized-slug>/revise/`, keeping its repo-relative path; the writer,
+  in a revise dispatch per [per file](#executing-revise-cases), removes the named test and
+  nothing else; the orchestrator confirms the rest of the file
   still collects. If it does not, the writer restores the file from that snapshot — never
   `git checkout`, never a whole-file delete — and the case records `Status: blocked`,
   `**Filter:** blocked — remaining file does not collect`. The snapshot is scratch,
   deleted once every revise outcome is recorded.
 
 A done delete records `Status: pass`, `**Filter:** deleted`.
+
+### Update
+
+The edit corrects one stale expectation; it never widens or rewrites the test.
+
+1. **The gate.** Its failure output is kept for the brief.
+2. **Snapshot** the file as it stands to `docs/tests/.raw/<sanitized-slug>/revise/`, as for
+   [delete](#delete).
+3. **Brief the writer** in a revise dispatch, per [per file](#executing-revise-cases), with
+   the `V-NNN` ID, the `**Target test:**`, the `**Why:**` — the intended change and the new
+   expectation — and the gate's failure output **trimmed** to the assertion message, the
+   expected and actual values, and the failing line in the test file. Every traceback line
+   from an implementation file is left out, so the writer's wall holds.
+4. **Check the edit** against the snapshot before running anything:
+   - **Diff.** The orchestrator diffs the file against the snapshot. Any change outside the
+     target test → the writer restores the file from the snapshot; `Status: blocked`,
+     `**Filter:** blocked — edited outside target`. No retry.
+   - **Assertion count.** Count the assertions inside the target test only, in the repo's
+     idiom, as in [the fix round](#classifying-a-collect-failure-and-the-one-fix-round) —
+     never the whole file, which may hold sibling revise cases. Fewer than the snapshot's
+     → restore; `Status: blocked`, `**Filter:** blocked — assertions weakened`. No retry.
+5. **Run the target once**, capped at `test_timeout`.
+   - **Passes** → `Status: pass`, `**Filter:** updated`.
+   - **Fails** → **one retry round**: the writer gets the new failure output, trimmed the
+     same way, for a second stale check in the same test; step 4 checks the edit again
+     against the same snapshot, and the target runs once more. A second failure → restore;
+     `Status: blocked`, `**Filter:** blocked — update did not pass`.
+
+Every restore is the writer's, from the snapshot — never `git checkout`. The snapshot is
+scratch, deleted with [delete's](#delete).
 
 ### Regression
 
@@ -1120,8 +1169,9 @@ still on disk, or a `T-NNN` case that is not [cut](#the-five-status-values) and 
 `**Filter:** blocked — cover missing`.
 
 The removal is [delete's](#delete) one-test-within-a-file path, snapshot and restore
-included, except that every `redundant` removal goes to the writer in one delete-only
-dispatch after the filters, carrying only the `redundant` targets and no case to write.
+included, except that every `redundant` removal goes to the writer in delete-only revise
+dispatches after the filters, carrying only `redundant` targets, at most one per file, and
+no case to write.
 The step is not bound by `test_run_timeout`; its one collection check of each remaining
 file is capped at `test_timeout`.
 
@@ -1174,10 +1224,15 @@ Zero is never an error.
   The file on disk always wins.
 - **A `V-NNN` `delete` or `redundant` whose target is already gone** re-checks collection
   of the remaining file, if any, and nothing more. Any other `redundant` re-checks its
-  cover per [redundant](#redundant); any other `V-NNN` case goes through
-  [the gate](#the-gate) again.
-- **There is no rewrite path.** No flag, no argument, no prompt rewrites a test file that
-  exists. Deleting the file by hand is how a human asks for a rewrite.
+  cover per [redundant](#redundant).
+- **An `update` at `**Filter:** updated` is only re-verified**: one run of its target,
+  capped at `test_timeout`. Passes → its lines are left alone. Fails → `Status: fail`,
+  `**Filter:** blocked — updated test fails`, and it never goes back to the writer.
+- **Any other `V-NNN` case goes through [the gate](#the-gate) again** — an `update` left
+  `blocked` by an earlier attempt included, since its file was restored.
+- **`update` is the only edit path**, and it reaches only the named check in its target,
+  per [update](#update). No flag, no argument, no prompt rewrites a test file that exists.
+  Deleting the file by hand is how a human asks for a rewrite.
 
 Case IDs are what tie a test on disk to its case, which is why
 [every written test names its case](#every-test-names-its-case).
@@ -1203,10 +1258,11 @@ Per run:
   exit code.
 - **Reruns** — per test: `T-NNN: <n>/<N>`, or `live-service: 1 run` for a
   test that ran once by [the live-service rule](#live-service-tests).
-- **Revised** — per revise case: `V-NNN: deleted`, `V-NNN: still valid`, `V-NNN:
-  regression`, or `V-NNN: blocked — <reason>`, with the gate command, or the collection
-  check for a `redundant`; then the totals `<n> deleted / <n> still valid / <n> regression
-  / <n> blocked`, where `deleted` counts both delete kinds.
+- **Revised** — per revise case: `V-NNN: deleted`, `V-NNN: updated`, `V-NNN: still valid`,
+  `V-NNN: regression`, or `V-NNN: blocked — <reason>`, with the gate command, or the
+  collection check for a `redundant`; then the totals `<n> deleted / <n> updated / <n> still
+  valid / <n> regression / <n> blocked`, where `deleted` counts both delete kinds and
+  `blocked` counts every `blocked — <reason>` line.
 - **Discarded** — per discarded test: the case ID and the filter that discarded it; every
   `discarded — timeout` case is named.
 
@@ -1310,7 +1366,7 @@ The body below the marker heading, and nothing else belongs in it:
 **Doc:** `docs/tests/<filename>`
 **Scope:** <auto | browser>
 **Result:** <n> pass / <n> fail / <n> blocked / <n> skip
-**Revised:** <n> deleted / <n> still valid / <n> regression / <n> blocked
+**Revised:** <n> deleted / <n> updated / <n> still valid / <n> regression / <n> blocked
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
 ```
@@ -1350,10 +1406,12 @@ happened.
   anchors the consumers need, and is this run's rather than an earlier one's.
 - **Check `target:` before any write.** A document from another branch is never acted on.
 - **A test on disk is never rewritten.** A re-run re-verifies what exists and writes only
-  what is missing. The one exception: a within-file `delete` or a `redundant` removes one
-  named test.
-- **Every `delete` and `regression` passes [the gate](#the-gate) first.** Only a failing
-  target is deleted or recorded `regression`; a passing one is `still valid` and untouched.
+  what is missing. The two exceptions: a within-file `delete` or a `redundant` removes one
+  named test, and an `update` corrects the stale check in one named test, per
+  [update](#update).
+- **Every `delete`, `regression`, and `update` passes [the gate](#the-gate) first.** Only a
+  failing target is deleted, updated, or recorded `regression`; a passing one is `still
+  valid` and untouched.
   A `redundant` skips the gate and is deleted only when its cover stands, per
   [redundant](#redundant).
 - **Only the new tests are run, never the suite.** The gate runs one original target. CI
