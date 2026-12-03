@@ -151,7 +151,6 @@ Collect:
 - Technology stack and versions (used in section 1.2 to make sharper external research decisions)
 - Architectural patterns and conventions to follow
 - Implementation patterns, relevant files, and modules, each finding with its file path
-- Callers of the code the change will touch, each with its file path
 - AGENTS.md and CLAUDE.md guidance that materially affects the plan, read from both files alike
 - Institutional learnings from `docs/solutions/`
 
@@ -211,8 +210,8 @@ Summarize:
 
 Before structuring the plan, check it against the code itself, not the research summaries:
 
-- **Claims.** List the claims the plan will make about existing code, schema, or behavior. Read the file behind each one in full. Keep each claim the code confirms, with its path. Turn the rest into Deferred to Implementation questions, or drop them.
-- **Callers.** For every type, prop, signature, or exported name the change is expected to alter, grep for every caller, including those in other modules and layers. Each caller goes into the Files of the unit that makes the change.
+- **Claims.** List the claims the plan will make about existing code, schema, or behavior. Read the file behind each one in full. Keep each claim the code confirms, with its path. Turn the rest into `Deferred to Implementation` questions, or drop them. When the code contradicts a claim the origin document or the intended approach rests on, tell the user before continuing.
+- **Callers.** For every type, prop, signature, or exported name the change is expected to alter, grep for every caller outside test files, including those in other modules and layers. Each non-test caller goes into the Files of the unit that makes the change.
 
 #### 1.5 Flow and Edge-Case Analysis (Conditional)
 
@@ -234,7 +233,7 @@ Build a planning question list from:
 
 For each question, decide whether it should be:
 - **Resolved during planning** - the answer is knowable from repo context, documentation, or user choice
-- **Deferred to implementation** - the answer depends on code changes, runtime behavior, or execution-time discovery
+- **`Deferred to Implementation`** - the answer depends on code changes, runtime behavior, or execution-time discovery
 
 Ask the user only when the answer materially affects architecture, scope, sequencing, or risk and cannot be responsibly inferred. Use the platform's blocking question tool when available (see Interaction Method).
 
@@ -305,18 +304,18 @@ For each unit, include:
 - **Goal** - what this unit accomplishes
 - **Requirements** - which requirements or success criteria it advances
 - **Dependencies** - what must exist first
-- **Files** - exact file paths to create or modify, plus the callers of every type, prop, or signature the unit changes, as found in 1.4b — list each one
+- **Files** - exact file paths to create or modify, including the callers 1.4b found
 - **Approach** - key decisions, data flow, component boundaries, or integration notes
 - **Technical design** - optional pseudo-code or diagram when the unit's approach is non-obvious and prose alone would leave it ambiguous. Frame explicitly as directional guidance, not implementation specification
 - **Patterns to follow** - existing code or conventions to mirror
-- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each grep on whole words (`grep -w`) and limit it to the unit's own Files. No test path appears in Files or Verification. Behavioral outcomes do not belong here — they belong to the test plan, which never reads this field
+- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each symbol grep on whole words (`grep -w`), and limit every grep to the unit's own Files. A grep names only symbols or strings the plan already pins: existing names, or new names other code depends on. Check created or removed files with `ls` or `git`. When the unit deletes or moves a file, check that it is gone with a grep over the callers listed in Files instead. No test path appears in Files or Verification; callers that are tests are not listed, since `/work`'s stale-tests return and the test plan handle them. Behavioral outcomes do not belong here — they belong to the test plan, which never reads this field
 
 #### 3.6 Keep Planning-Time and Implementation-Time Unknowns Separate
 
 If something is important but not knowable yet, record it explicitly under `Deferred to Implementation` rather than pretending to resolve it in the plan.
 
 Examples:
-- Names of new methods or helpers that no other code depends on
+- Names of new code that 4.3 says not to pin
 - Final SQL or query details after touching real code
 - Runtime behavior that depends on seeing the code actually run
 - Refactors that may become unnecessary once implementation starts
@@ -439,7 +438,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 **Files:**
 - Create: `path/to/new_file`
 - Modify: `path/to/existing_file`
-- Modify: `path/to/caller` (caller of [changed type, prop, or signature], per 1.4b)
+- Modify: `path/to/caller` (caller, per 1.4b)
 
 **Approach:**
 - [Key design or sequencing decision]
@@ -450,7 +449,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 - [Existing file, class, or pattern]
 
 **Verification:**
-- [Read-only conformance check: a file, symbol, string, or config value that should be present or gone — a whole-word grep (`grep -w`) over this unit's own Files, never a test path]
+- [Read-only conformance check, per 3.5: for example a whole-word grep (`grep -w`) for a pinned symbol over this unit's own Files, or `ls` for a created file. Never a test path]
 
 ## System-Wide Impact
 
@@ -507,15 +506,15 @@ For larger `Deep` plans, extend the core template only when useful with sections
 #### 4.3 Planning Rules
 
 - Prefer path plus class/component/pattern references over brittle line numbers
-- Name the file each claim about existing code, schema, or behavior was read from, per 1.4b. Do not state a claim not confirmed by reading — put it under Deferred to Implementation
+- Name the file each claim about existing code, schema, or behavior was read from, per 1.4b. Do not state a claim not confirmed by reading — put it under `Deferred to Implementation`. A claim added after 1.4b gets the same file read before it stays
 - Keep implementation units checkable with `- [ ]` syntax for progress tracking
-- Do not include implementation code — no imports, exact method signatures unless other code depends on them, or framework-specific syntax
+- Do not include implementation code — no imports, framework-specific syntax, or names, parameters, or placement within a file for new code unless other code depends on them
 - Pseudo-code sketches and DSL grammars are allowed in the High-Level Technical Design section and per-unit technical design fields when they communicate design direction. Frame them explicitly as directional guidance, not implementation specification
 - Mermaid diagrams are encouraged when they clarify relationships or flows that prose alone would make hard to follow — ERDs for data model changes, sequence diagrams for multi-service interactions, state diagrams for lifecycle transitions, flowcharts for complex branching logic
 - Do not include git commands or commit messages, except read-only checks under `Verification`
 - Do not expand implementation units into micro-step `RED/GREEN/REFACTOR` instructions
 - Do not pretend an execution-time question is settled just to make the plan look complete
-- Plan the work to land as one PR. Propose a split only when one PR is not workable, and say why
+- Plan the work to land as one PR. When one PR is not workable, ask the user before writing the plan, saying why, and plan only what they approve
 
 ### Phase 5: Final Review, Write File, and Handoff
 
@@ -527,9 +526,9 @@ Before finalizing, check:
 - Every major decision is grounded in the origin document or research
 - Each implementation unit is concrete, dependency-ordered, and implementation-ready
 - Units agree with Key Technical Decisions, names match across units, and no unit depends on something a later unit builds
-- Approach describes new code by its intent, per 4.3, and pins a name, parameter, or code location only when other code depends on it
+- Approach describes new code by its intent, per 4.3
 - Every claim about existing code names its file, per 1.4b; Files lists the callers found in 1.4b; Verification lines follow the 3.5 rules
-- Deferred items are explicit and not hidden as fake certainty
+- `Deferred to Implementation` items are explicit and not hidden as fake certainty
 - If a High-Level Technical Design section is included, it uses the right medium for the work, carries the non-prescriptive framing, and does not contain implementation code, per 4.3
 - Per-unit technical design fields, if present, are concise and directional rather than copy-paste-ready
 
@@ -549,15 +548,9 @@ Use the Write tool to save the complete plan to:
 docs/plans/YYYY-MM-DD-NNN-<type>-<descriptive-name>-plan.md
 ```
 
-Confirm:
-
-```text
-Plan written to docs/plans/[filename]
-```
-
 #### 5.2b Stamp the Origin Issue
 
-Post the plan-written stamp once, at the first point an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md) — immediately after writing the plan file, or (when nothing resolves yet) right after 5.3's Create Issue step creates one; skipped when neither happens. Compose the body below, write it to a temp file with the Write tool, and post:
+Post the plan-written stamp once, immediately after writing the plan file, when an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md); skip it when none resolves. Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
 <!-- cc-forge-log v1: {"skill":"blueprint","event":"plan-written","paths":["docs/plans/<plan-filename>"]} -->
@@ -575,38 +568,32 @@ gh issue comment <issue-number> --repo <owner>/<repo> --body-file <temp-file>
 
 Enumerate every implementation unit, in plan order.
 
-#### 5.3 Post-Generation Options
+#### 5.3 Report and Next Step
 
-After writing the plan file, present the options using the platform's blocking question tool when available (see Interaction Method). Otherwise present numbered options in chat and wait for the user's reply before proceeding.
+Print this block verbatim, filled in, and nothing else before the question below:
 
-**Question:** "Plan ready at `docs/plans/YYYY-MM-DD-NNN-<type>-<name>-plan.md`. What would you like to do next?"
-
-**Options:**
-1. **Open plan in editor** - Open the plan file for review
-2. **Run `/blueprint-deepen`** - Stress-test weak sections with targeted research when the plan needs more confidence
-3. **Start `/work`** - Begin implementing this plan in the current environment, then `/test-plan` once the units have landed
-4. **Create Issue** - Create a GitHub issue from the plan
-
-Based on selection:
-- **Open plan in editor** → Open `docs/plans/<plan_filename>.md` using the current platform's file-open or editor mechanism (e.g., `open` on macOS, `xdg-open` on Linux, or the IDE's file-open API)
-- **`/blueprint-deepen`** → Call `/blueprint-deepen` with the plan path
-- **`/work`** → Call `/work` with the plan path
-- **Create Issue** → Follow the Issue Creation section below
-- **Other** → Accept free text for revisions and loop back to options
-
-If running with ultrathink enabled, or the platform's reasoning/effort level is set to max or extra-high, automatically run `/blueprint-deepen` only when the plan is `Standard` or `Deep`, high-risk, or still shows meaningful confidence gaps in decisions, sequencing, system-wide impact, risks, or verification.
-
-## Issue Creation
-
-When the user selects "Create Issue", create it with `gh`:
-
-```bash
-gh issue create --title "<type>: <title>" --body-file <plan_path>
+```text
+Plan written: <absolute path of the plan file>
+Units (<N>):
+1. <unit name> — <one-line goal>
+2. <unit name> — <one-line goal>
+Deferred to implementation: <count of `Deferred to Implementation` items>
+Issue stamp: posted on #<n> | skipped (no issue)
 ```
 
-After issue creation:
-- Display the issue URL
-- If the plan stamp was not posted in 5.2b (no issue was resolvable then), post it now on the just-created issue using the stamp block in 5.2b — never twice
-- Ask whether to proceed to `/work`
+Then ask, using the platform's blocking question tool when available (see Interaction Method):
+
+**Question:** "What would you like to do next?"
+
+**Options:**
+1. **Walk the plan with `/blueprint-walk`** - Step through each unit and accept, modify, or remove it before building
+2. **Run `/blueprint-deepen`** - Stress-test weak sections with targeted research
+3. **Start `/work`** - Begin implementing this plan in this session
+
+Based on selection:
+- **`/blueprint-walk`** → Call `/blueprint-walk` with the plan path
+- **`/blueprint-deepen`** → Call `/blueprint-deepen` with the plan path
+- **`/work`** → Call `/work` with the plan path
+- **Other** → Treat the reply as revision notes, update the plan, then print the block again and ask again
 
 NEVER CODE! Research, decide, and write the plan.
