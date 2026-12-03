@@ -58,7 +58,7 @@ Parse every finding's `Status:` line:
 1. If any finding is `Status: in-progress`, **resume there** — a previous walk was
    interrupted mid-fix. Say so in one line.
 
-   **An `in-progress` finding carrying a `**Sweep:**` or `**Grind:**` line was left by an
+   **An `in-progress` finding carrying a `**Sweep:**` line was left by an
    unattended run, not by a walk** — a half-applied edit may already be in the working tree.
    Say so on the card, show what that run claimed it was doing, and let the user look at the
    tree first. Never write `**Applied:**` over it on a later Implement: that field records
@@ -80,7 +80,7 @@ is now, then make one call. Its inputs:
 
 - the finding's fields;
 - the cited code as it is now;
-- the finding's `Sweep:` or `Grind:` line, a sweep recommendation included;
+- the finding's `Sweep:` line, a sweep recommendation included;
 - every verdict already recorded on other findings in this doc, so a finding an earlier fix
   made moot gets a fresh call.
 
@@ -105,7 +105,7 @@ Category: <category>  ·  Confidence: <high | medium | low — <rationale>>
 Files:
 - <path>
 - <path>
-Sweep: <reason>            ← only when the doc carries a Sweep: or Grind: line
+Sweep: <reason>            ← only when the doc carries a Sweep: line
 Problem: <one sentence>
 Concept: <one sentence>
 Fix: <one sentence — why this fix>
@@ -129,8 +129,8 @@ Rules per line:
 - **Files** — always a hyphenated list, one path per line, even for a single file. Union of
   the doc's `File(s):` and any other path the `Fix:` names as something to change. Tangential
   files count; the list is every file this finding touches.
-- **Sweep / Grind** — one sentence, only when present: why the unattended run left this
-  for a human, rewritten from the doc's `Sweep:` or `Grind:` line rather than pasted. A
+- **Sweep** — one sentence, only when present: why the sweep left this
+  for a human, rewritten from the doc's `Sweep:` line rather than pasted. A
   sweep recommendation ([the sweep's vocabulary](../review-sweep/SKILL.md#the-sweep-line))
   reads as what the sweep recommended: won't-fix, the code, and the sweep's reason. The
   walk's own Recommendation may differ from it.
@@ -211,7 +211,7 @@ The review doc is the durable progress store. Every advancing action mutates the
    otherwise follow the doc's `Fix:`. Do not invent scope. If the fix is unclear, ask in one
    line of text before editing.
 3. Set `Status: done` and append an `Applied:` line directly below it, or below the
-   finding's `Sweep:` or `Grind:` line when it has one (**Edit anchoring rule**):
+   finding's `Sweep:` line when it has one (**Edit anchoring rule**):
 
    ```
      **Status:** `done`
@@ -241,16 +241,12 @@ walk. There is no defer-reason question.
    the issue. If the user cancels inside `/issue-from-context`, reset `Status:` to `open`
    and re-show the action line — a cancelled issue is not a deferral.
 3. On success, set `Status: deferred` and append the tracking line directly below it, or
-   below the finding's `Sweep:` or `Grind:` line when it has one (**Edit anchoring rule**):
+   below the finding's `Sweep:` line when it has one (**Edit anchoring rule**):
 
    ```
      **Status:** `deferred`
      **Tracking:** <owner>/<repo>#<n>
    ```
-
-   No `Defer reason:` line — the issue is the reason. (`/grind` still writes
-   `Defer reason:` in the shape defined under **Skip reason format**; it is unattended and files
-   nothing, so its reason is the only record. The walk's is the issue.)
 4. Do not modify code. One line to the user with the issue URL, then the next card.
 
 ### Won't fix
@@ -292,7 +288,7 @@ won't-fix reply records that code and the Recommendation's reason, written per
 or code overrides it, as on any card.
 
 Then set `Status: wont-fix` and append the reason directly below it, or below the
-finding's `Sweep:` or `Grind:` line when it has one (**Edit anchoring rule**):
+finding's `Sweep:` line when it has one (**Edit anchoring rule**):
 
 ```
   **Status:** `wont-fix`
@@ -321,18 +317,14 @@ finding.
 ### Skip reason format
 
 `Skip reason:` is `<code> — <free text>`, one line, directly under `Status:` or under a
-`Sweep:` or `Grind:` line that sits there (`/grind`'s `Defer reason:` borrows the same shape).
+`Sweep:` line that sits there.
 
-**These code lists are the whole convention, not just this walk's.** Every writer of
-`Skip reason:` or `Defer reason:` draws from them, and each writer's own skill lists the
-codes it writes. One field, one vocabulary, whoever wrote it, so the codes stay countable
-across a pile of review docs. Adding or renaming a code here changes it for every writer;
-tell the writers apart by the `**Sweep:**` or `**Grind:**` signature line, never by the
-code.
+**These code lists are shared by every writer of `Skip reason:`** — this walk and
+`/review-sweep` — so the codes stay countable across review docs. Adding or renaming a code
+here changes it for every writer; tell the writers apart by the `**Sweep:**` signature line,
+never by the code.
 
 - **Skip reason codes** — the won't-fix list above.
-- **Defer reason codes** — the walk writes none (it records a `Tracking:` line instead);
-  `/grind` is their only writer and [defines them](../grind/SKILL.md#5-triage-and-fix).
 - **The code** is the one the user's number names. Then ` — ` and the user's note, kept
   **verbatim**, if they added one; if none, the line is the code alone. Never rewrite,
   shorten, or "improve" what they typed, and never invent a note they did not give. The one
@@ -355,7 +347,7 @@ code.
 #### Evidence standards
 
 What `/review-sweep` and this walk's Recommendation must show to use a code. They never bind
-the user's own verdict in the walk, and they do not bind `/grind`. Without the evidence, the
+the user's own verdict in the walk. Without the evidence, the
 code is not used.
 
 - **misread** — the cited code was read and does not have the problem; the reason says what
@@ -389,8 +381,8 @@ line between them included in `old_string`).
 ```
 
 The verdict line the walk adds — `Applied:`, `Tracking:`, or `Skip reason:` — goes directly
-below `Status:`, except when the finding carries a `**Sweep:**` or `**Grind:**` line: then it
-goes below that line, which stays directly under `Status:`. Unattended runs read that pair,
+below `Status:`, except when the finding carries a `**Sweep:**` line: then it
+goes below that line, which stays directly under `Status:`. `/review-sweep` reads that pair,
 so the walk never splits it. Write the status change and the verdict line in one `Edit`,
 with the signature line included in `old_string` when the finding has one.
 

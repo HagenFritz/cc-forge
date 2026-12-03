@@ -61,7 +61,7 @@ If the plan frontmatter includes an `origin:` path:
 Determine the plan depth from the document:
 - **Lightweight** - small, bounded, low ambiguity, usually 2-4 implementation units
 - **Standard** - moderate complexity, some technical decisions, usually 3-6 units
-- **Deep** - cross-cutting, high-risk, or strategically important work, usually 4-8 units or phased delivery
+- **Deep** - cross-cutting, high-risk, or strategically important work, usually 4-8 units
 
 Also build a risk profile. Treat these as high-risk signals:
 - Authentication, authorization, or security-sensitive behavior
@@ -100,7 +100,7 @@ Map the plan into the current template. Look for these sections, or their neares
 - `Risks & Dependencies`
 - `Documentation / Operational Notes`
 - `Sources & References`
-- Optional deep-plan sections such as `Alternative Approaches Considered`, `Success Metrics`, `Phased Delivery`, `Risk Analysis & Mitigation`, and `Operational / Rollout Notes`
+- Optional deep-plan sections such as `Alternative Approaches Considered`, `Success Metrics`, `Risk Analysis & Mitigation`, and `Operational / Rollout Notes`
 
 If the plan was written manually or uses different headings:
 - Map sections by intent rather than exact heading names
@@ -340,7 +340,7 @@ If artifact-backed mode was used:
 Allowed changes:
 - Clarify or strengthen decision rationale
 - Tighten requirements trace or origin fidelity
-- Reorder or split implementation units when sequencing is weak — and when the plan has `Phased Delivery`, keep each `### Phase N`'s `**Units:**` line in sync, so every non-retired unit sits in exactly one phase
+- Reorder or split implementation units when sequencing is weak
 - Add missing pattern references, file paths, or verification conformance checks
 - Expand system-wide impact, risks, or rollout treatment where justified
 - Reclassify open questions between `Resolved During Planning` and `Deferred to Implementation` when evidence supports the change

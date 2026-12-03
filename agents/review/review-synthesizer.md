@@ -1,6 +1,6 @@
 ---
 name: review-synthesizer
-description: "Synthesizes the findings from all review agents into a prioritized review document and writes it to docs/reviews/. Use as the final synthesis step of /deep-review, /quick-review, or /grind's review phase, after every review agent has reported. Distinct from the review specialists: it does not review code — it consolidates their findings into the document."
+description: "Synthesizes the findings from all review agents into a prioritized review document and writes it to docs/reviews/. Use as the final synthesis step of /deep-review or /quick-review, after every review agent has reported. Distinct from the review specialists: it does not review code — it consolidates their findings into the document."
 model: opus
 tools: Read, Write, Glob, Grep
 ---

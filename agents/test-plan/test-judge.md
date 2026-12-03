@@ -1,6 +1,6 @@
 ---
 name: test-judge
-description: "Compares a verified test plan's kept T-NNN cases with each other, the branch diff, and the repo's existing tests, and returns one keep-or-cut verdict per case, each cut under a coded reason with its evidence. Never writes a file — the orchestrator writes the verdicts. Use as the judge step of /test-plan or /grind's test plan, after the synthesizer's document verifies."
+description: "Compares a verified test plan's kept T-NNN cases with each other, the branch diff, and the repo's existing tests, and returns one keep-or-cut verdict per case, each cut under a coded reason with its evidence. Never writes a file — the orchestrator writes the verdicts. Use as the judge step of /test-plan, after the synthesizer's document verifies."
 model: opus
 effort: high
 tools: Read, Glob, Grep, Bash

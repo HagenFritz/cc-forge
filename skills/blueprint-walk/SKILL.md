@@ -100,7 +100,7 @@ where to start:
    > "Walk already complete. All N units are accepted / modified / retired / skipped."
 
 The `**Reviewed:**` field is the *only* review-state store. Never use the
-`- [ ]` / `- [x]` checkbox for it — `/work` and `/grind` own the checkbox to mean
+`- [ ]` / `- [x]` checkbox for it — `/work` owns the checkbox to mean
 *built*, and the two must not collide.
 
 ## Step 4: Walk the Units
@@ -111,11 +111,11 @@ For each non-terminal unit, in plan order:
 
 Show the unit's heading (`Unit N: <name>`) and every field present in the doc,
 **exactly as written**: `**Goal:**`, `**Requirements:**`, `**Dependencies:**`,
-`**Files:**`, `**Approach:**`, `**Execution note:**`, `**Technical design:**`,
+`**Files:**`, `**Approach:**`, `**Technical design:**`,
 `**Patterns to follow:**`, `**Verification:**`.
 
 Several of those are optional. **An absent field is the normal case** — Lightweight
-plans routinely omit `Execution note` and `Technical design`. Show
+plans routinely omit `Technical design`. Show
 what is there; never fabricate a missing field, and never fill one in from inference.
 If the current `**Reviewed:**` state is present, show it too.
 
@@ -438,8 +438,7 @@ through `/blueprint`.
 - **Never renumber, reorder, or delete units**, and never add one. Ordinals are
   load-bearing: other units cite them, and `/work` composes issue-stamp keys from unit
   headings.
-- **Never fabricate a missing field.** An absent `**Execution note:**` or
-  `**Technical design:**` is normal. Render what exists; never infer the rest.
+- **Never fabricate a missing field.** An absent `**Technical design:**` is normal. Render what exists; never infer the rest.
 - **Never modify or retire without the before/after confirm.** Both actions destroy plan
   text that is not in git. The user sees old and new, labeled, and says apply.
 - **Never edit another unit's `**Dependencies:**`** when retiring. Dependency fallout is

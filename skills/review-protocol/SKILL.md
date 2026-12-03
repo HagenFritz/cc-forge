@@ -20,9 +20,6 @@ review document that the downstream consumers read:
 | [`deep-review`](../deep-review/SKILL.md) | configurable, plus conditional agents | `docs/reviews/*.md` |
 | [`quick-review`](../quick-review/SKILL.md) | fixed, small | `docs/reviews/*.md` |
 
-`/grind`'s review step cites this spec's sections without being a row: it is one step of a
-build, not a review skill, and where it cites a section it stands as the invoking skill.
-
 This file is the single source of truth for every rule that applies to both of them.
 Review skills embed only their own depth-specific prose — which agents run, how they are
 selected and dispatched, how much thinking each phase gets, what happens after the
