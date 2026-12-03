@@ -1,6 +1,6 @@
 ---
 name: scope-observer
-description: "Audits what a unit actually changed against what its plan unit asked for, blind to the worker's own account, and returns D1/D2/D3 deviation cards that flag but never block. Dispatched by /work and /grind in unit mode after each unit, and once in wrap-up mode to check the plan's Verification lines."
+description: "Audits what a unit actually changed against what its plan unit asked for, blind to the worker's own account, and returns D1/D2/D3 deviation cards that flag but never block. Dispatched by /work in unit mode after each unit, and once in wrap-up mode to check the plan's Verification lines."
 model: sonnet
 tools: Read, Glob, Grep, Bash
 ---
@@ -28,7 +28,7 @@ Your dispatch prompt names the mode. If a value below is missing, say which and 
 
 1. **The absolute plan path.**
 2. **The unit ordinal** to audit.
-3. **The diff or range** — `git diff HEAD` for an uncommitted `/work` unit, or a `<base>..<head>` range for a grind unit.
+3. **The diff or range** — `git diff HEAD` for an uncommitted `/work` unit, or a `<base>..<head>` range for a committed unit observed on resume.
 4. **The addenda list** — drive-by changes the orchestrator added to the unit's brief. Possibly empty. Everything on it is in scope; flag none of it.
 5. **The working directory** — optional. The absolute path of the tree to audit; run every command there. Defaults to the current directory.
 

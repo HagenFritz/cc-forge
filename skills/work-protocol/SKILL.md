@@ -1,8 +1,8 @@
 ---
 name: work-protocol
 description: >
-  Shared specification for the work document — the durable record /work and /grind write
-  while they build, and that the test skills read one section of. Owns the rules every
+  Shared specification for the work document — the durable record /work writes
+  while it builds, and that the test skills read one section of. Owns the rules every
   writer and reader obeys identically: the filename and frontmatter, the four sections and
   their formats, the D-card, the severity rubric and Status vocabulary, the scope-observer
   dispatch contract and its visibility wall, the observed-unit marker and resume, the
@@ -14,14 +14,13 @@ disable-model-invocation: true
 
 # Work Protocol Specification (v1)
 
-Two callers write one work document while they build; three callers read one section of
+`/work` writes one work document while it builds; the test callers read one section of
 it.
 
 | Caller | Does | With the doc |
 |---|---|---|
 | [`work`](../work/SKILL.md) | builds a plan unit by unit, confirm-gated | writes it, one per run; acts on deviations when the user replies |
-| [`grind`](../grind/SKILL.md) | builds one phase slice by slice, unattended | writes it, one per run; leaves every deviation `open` |
-| [`test-plan`](../test-plan/SKILL.md), [`test-plan-run`](../test-plan-run/SKILL.md), grind's test plan | produce and run the test plan | read `## Tests to Revisit` only, per [readers](#readers) |
+| [`test-plan`](../test-plan/SKILL.md), [`test-plan-run`](../test-plan-run/SKILL.md) | produce and run the test plan | read `## Tests to Revisit` only, per [readers](#readers) |
 
 This file is the single source of truth for every rule that applies to more than one of
 them. Callers embed only their own prose — where in their loop each step fires, their own
@@ -29,11 +28,7 @@ brief and return contract wording, and their own terminal wording — and refere
 spec for everything below. **Never restate a rule from this file inside a caller**, not
 even paraphrased.
 
-Every rule here is written so both writers can execute it: `/work`'s orchestrator, which
-dispatches one worker per unit and commits after each, and grind, where each slice's build
-agent commits every unit itself. A rule only one of them could run does not belong here.
-
-Throughout, **the orchestrator** means whichever writer is running — it holds `Bash`, runs
+Throughout, **the orchestrator** means `/work`'s main session — it holds `Bash`, runs
 every command, and is the **sole writer of the doc**; **the observer** means
 `forge:workflow:scope-observer`; **a card** means one `D<severity>-<n>` block.
 
@@ -41,10 +36,9 @@ every command, and is the **sole writer of the doc**; **the observer** means
 
 - **Deviations never leave the doc.** They never enter a PR body, are never stamped on the
   issue, and add no event to [the issue-log registry](../issue-log/SKILL.md). The work doc
-  is a local artifact; the stamps `/work` and `/grind` already post are unchanged.
+  is a local artifact; the stamps `/work` already posts are unchanged.
 - **The observer flags and never blocks.** It never gates a commit, reverts, edits, or
-  re-dispatches. Acting on a card is a human reply in `/work` and nothing at all in
-  `/grind`.
+  re-dispatches. Acting on a card is a human reply in `/work`.
 - **No "Unverified" section and no unchecked-line count.** A `Verification` line the
   observer cannot check statically is skipped silently — behavior is the test plan's
   domain, not this doc's.
@@ -62,7 +56,7 @@ every command, and is the **sole writer of the doc**; **the observer** means
 
 ## The document
 
-One file per run, `/work`'s or grind's, at:
+One file per run at:
 
 ```
 docs/work/YYYY-MM-DD-NNN-<slug>-work.md
@@ -94,17 +88,15 @@ status: in-progress   # in-progress | complete
 
 ### Lifecycle
 
-- **Created once the run is approved to start** — `/work` at the end of its Phase 1, grind
-  at run start, before its first slice — with frontmatter, empty sections, and
-  `## Decisions` seeded from any resolved `Deferred to Implementation` questions. A blocked
-  first unit or a kill still leaves a doc.
+- **Created once the run is approved to start** — at the end of `/work`'s Phase 1 — with
+  frontmatter, empty sections, and `## Decisions` seeded from any resolved `Deferred to
+  Implementation` questions. A blocked first unit or a kill still leaves a doc.
 - **Updated after every unit's commit**: `## Changes` rewritten, `## Tests to Revisit`
   merged, `## Decisions` rewritten, new cards appended, and the unit's
   [observed marker](#the-observed-marker) written. The doc is written incrementally, never
   only at the end, so a compaction or a kill loses at most one unit's record — and resume
   rebuilds that from git.
-- **Closed at wrap-up**: wrap-up cards written, then `status: complete`. Grind has one
-  wrap-up, after its last slice.
+- **Closed at wrap-up**: wrap-up cards written, then `status: complete`.
 
 ### Sections
 
@@ -159,7 +151,7 @@ contract; the orchestrator records them. One entry per test:
 
 The run's digest: resolved `Deferred to Implementation` questions and the patterns and
 constraints the run established. Bullets, **rewritten wholesale** from the orchestrator's
-digest (in grind, every slice's returned decisions merged in slice order) on every update,
+digest on every update,
 so the doc always holds the consolidated digest rather than a log of every revision of it.
 None: `_None recorded._`
 
@@ -225,8 +217,7 @@ each severity continues at its highest existing `n` + 1.
 
 `open | kept | reverted | fixed`
 
-- `open` — nobody has acted. The initial value for every card, and the only value grind
-  ever writes.
+- `open` — nobody has acted. The initial value for every card.
 - `kept` — the user accepted the deviation as built.
 - `reverted` — the deviating hunks were removed by a dispatched revert.
 - `fixed` — **`missing` and `changed` cards only**: a dispatched fix did what the unit
@@ -265,7 +256,7 @@ Audits one unit's diff against that unit's plan fields.
 | Caller | When | The diff |
 |---|---|---|
 | `/work` | after the orchestrator's conformance review, **before** the unit's commit | the uncommitted working tree: `git diff HEAD` plus the untracked files `git status --porcelain` lists, which `git diff` never shows |
-| grind | after each slice's build agent returns, once for each of its units | that unit's commit range, `git diff <base>..<head>`, from the build agent's return verified against `git log` |
+| `/work` (resume) | on resume, for a committed unit with no [observed marker](#the-observed-marker), before any new work | that unit's commit range, `git diff <base>..<head>` |
 
 **Inputs:** the absolute plan path, the unit ordinal, the diff or range, the
 orchestrator's addenda list (empty when there are none), and optionally the working
@@ -278,8 +269,7 @@ orchestrator's words, not the worker's return, so passing them does not breach t
 ### `wrap-up` mode
 
 Runs once, after the last unit, over every unit the run committed — units reported blocked
-and units the plan marks `retired` are not checked. Grind's pass is bounded to the units of
-the phase being built.
+and units the plan marks `retired` are not checked.
 
 **Inputs:** the absolute plan path, the unit ordinals to check, and optionally the working
 directory, as in [`unit` mode](#unit-mode). It checks each unit's `Verification`
@@ -304,7 +294,7 @@ an instructed wall is weaker than it looks:
   worker is never dispatched until the observer returns, so it never sees half-finished
   edits either.
 - **Instruction-only, everywhere else.** Earlier units' `Reason:` lines and the digest sit
-  in `docs/work/`, and grind's build agent wrote its own commit messages. The observer is
+  in `docs/work/`, and earlier units' commit messages are in git. The observer is
   told to read git only through `git diff` and `git show --format=` (no messages), never
   `git log` messages, and never to open `docs/work/`. It holds the tools to do otherwise.
 
@@ -340,9 +330,7 @@ committed unit with no marker, which resume repairs.
 
 - **Which doc.** An existing doc whose `target:` matches the current branch and whose
   `plan:` matches the plan being run is continued, never replaced; with several, the
-  newest by the filename convention. `base:` is kept as written. A later grind phase runs
-  on its own `-p<n>` branch, so it never matches the earlier phase's doc even though
-  `plan:` is identical — that is intended, not a bug to fix.
+  newest by the filename convention. `base:` is kept as written.
 - **Committed but unobserved units go first.** Each committed unit with no marker is
   observed in `unit` mode against its commit range, then recorded, before any new work.
 - **Numbering continues** per severity at the highest existing `n` + 1.
@@ -350,7 +338,7 @@ committed unit with no marker, which resume repairs.
 
 ## Reply verbs
 
-`/work` only; grind leaves every card `open`. The user replies with a verb and a card ID
+The user replies with a verb and a card ID
 (`revert D2-1`, `keep D3-2`, `fix D1-1`).
 
 | Category | Verbs | Result |
@@ -388,19 +376,17 @@ branch.
 - **`/work`** ends with the change table — which may truncate in the terminal — followed
   by exactly: `N deviations — see <doc path>.`, the absolute doc path in backticks, `N`
   the number of cards in the doc.
-- **grind**'s terminal report and email carry the same line, exactly; its push
-  notification carries the count only.
 
 No other surface — PR body, stamp, PR comment — mentions deviations.
 
 ## Rules every work doc inherits
 
-- **The orchestrator is the sole writer.** The observer returns cards; workers and build
-  agents return reports; only the orchestrator writes the doc.
+- **The orchestrator is the sole writer.** The observer returns cards; workers return
+  reports; only the orchestrator writes the doc.
 - **The observer flags, never blocks.** A failure records `observer failed` and the unit
   commits anyway.
 - **The observer never sees the worker's return.** Controlled through the brief for the
-  current `/work` unit; instruction-only for earlier `Reason:` lines, the digest, and grind's commit
+  current `/work` unit; instruction-only for earlier `Reason:` lines, the digest, and earlier units' commit
   messages — and the spec says so rather than pretending otherwise.
 - **Write after every unit's commit, never only at the end.** Changes, Decisions, Tests to
   Revisit, cards, and the marker, in one update.
@@ -410,6 +396,6 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **`Reason:` is the orchestrator's**, from the worker's report or `none given`.
 - **Deviations stay in the doc.** Never a PR body, never a stamp, never a new issue-log
   event.
-- **Only a user reply moves a card off `open`**, and only in `/work`.
+- **Only a user reply moves a card off `open`.**
 - **Readers match `target:` and read one section.** No match means no doc, never a stop;
   only the blast-radius lens reads it, and never the spec lens.
