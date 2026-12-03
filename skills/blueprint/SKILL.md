@@ -14,7 +14,7 @@ This workflow produces a durable implementation plan. It does **not** implement 
 
 ## Interaction Method
 
-Use the platform's question tool when available. When asking the user a question, prefer the platform's blocking question tool if one exists (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
+Use the platform's question tool when available. When asking the user a question, prefer the platform's blocking question tool if one exists (`AskUserQuestion` in Claude Code). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
 
 Ask one question at a time. Prefer a concise single-select choice when natural options exist.
 
@@ -34,7 +34,6 @@ Do not proceed until you have a clear planning input.
 4. **Right-size the artifact** - Small work gets a compact plan. Large work gets more structure. The philosophy stays the same at every depth.
 5. **Separate planning from execution discovery** - Resolve planning-time questions here. Explicitly defer execution-time unknowns to implementation.
 6. **Keep the plan portable** - The plan should work as a living document, review artifact, or issue body without embedding tool-specific executor instructions.
-7. **Carry execution posture lightly when it matters** - If the request or repo context clearly calls for external delegation, reflect that in the plan as a lightweight signal. Do not turn the plan into step-by-step execution choreography.
 
 ## Plan Quality Bar
 
@@ -155,17 +154,6 @@ Collect:
 - Callers of the code the change will touch, each with its file path
 - AGENTS.md and CLAUDE.md guidance that materially affects the plan, read from both files alike
 - Institutional learnings from `docs/solutions/`
-
-#### 1.1b Detect Execution Posture Signals
-
-Decide whether the plan should carry a lightweight execution posture signal.
-
-Look for signals such as:
-- The user asks for external delegation, says "use codex", "delegate mode", or mentions token conservation -- add `Execution target: external-delegate` to implementation units that are pure code writing
-
-When the signal is clear, carry it forward silently in the relevant implementation units.
-
-Ask the user only if the posture would materially change sequencing or risk and cannot be responsibly inferred.
 
 #### 1.2 Decide on External Research
 
@@ -319,13 +307,9 @@ For each unit, include:
 - **Dependencies** - what must exist first
 - **Files** - exact file paths to create or modify, plus the callers of every type, prop, or signature the unit changes, as found in 1.4b — list each one
 - **Approach** - key decisions, data flow, component boundaries, or integration notes
-- **Execution note** - optional, only when the unit benefits from external delegation
 - **Technical design** - optional pseudo-code or diagram when the unit's approach is non-obvious and prose alone would leave it ambiguous. Frame explicitly as directional guidance, not implementation specification
 - **Patterns to follow** - existing code or conventions to mirror
 - **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each grep on whole words (`grep -w`) and limit it to the unit's own Files. No test path appears in Files or Verification. Behavioral outcomes do not belong here — they belong to the test plan, which never reads this field
-
-Use `Execution note` sparingly. Its only use is:
-- `Execution note: Execution target: external-delegate`
 
 #### 3.6 Keep Planning-Time and Implementation-Time Unknowns Separate
 
@@ -356,7 +340,6 @@ Use one planning philosophy across all depths. Change the amount of detail, not 
 **Deep**
 - Use the full core template plus optional analysis sections where warranted
 - Usually 4-8 implementation units
-- Group units into phases when that improves clarity
 - Include alternatives considered, documentation impacts, and deeper risk treatment when warranted
 
 #### 4.1b Optional Deep Plan Extensions
@@ -366,7 +349,6 @@ For sufficiently large, risky, or cross-cutting work, add the sections that genu
 - **Success Metrics**
 - **Dependencies / Prerequisites**
 - **Risk Analysis & Mitigation**
-- **Phased Delivery** — each phase is one PR's worth of work, every non-retired unit belongs to exactly one phase via its `**Units:**` line, and `/grind` builds one phase per run
 - **Documentation Plan**
 - **Operational / Rollout Notes**
 - **Future Considerations** only when they materially affect current design
@@ -462,8 +444,6 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 **Approach:**
 - [Key design or sequencing decision]
 
-**Execution note:** [Optional `Execution target: external-delegate` signal]
-
 **Technical design:** *(optional -- pseudo-code or diagram when the unit's approach is non-obvious. Directional guidance, not implementation specification.)*
 
 **Patterns to follow:**
@@ -515,16 +495,6 @@ For larger `Deep` plans, extend the core template only when useful with sections
 
 - [Risk]: [Mitigation]
 
-## Phased Delivery
-
-### Phase 1
-**Units:** [Unit ordinals, e.g. 1, 2]
-- [What lands first and why]
-
-### Phase 2
-**Units:** [Unit ordinals, e.g. 3, 4]
-- [What follows and why]
-
 ## Documentation Plan
 
 - [Docs or runbooks to update]
@@ -545,6 +515,7 @@ For larger `Deep` plans, extend the core template only when useful with sections
 - Do not include git commands or commit messages
 - Do not expand implementation units into micro-step `RED/GREEN/REFACTOR` instructions
 - Do not pretend an execution-time question is settled just to make the plan look complete
+- Plan the work to land as one PR. Propose a split only when one PR is not workable, and say why
 
 ### Phase 5: Final Review, Write File, and Handoff
 
@@ -558,7 +529,6 @@ Before finalizing, check:
 - Units agree with Key Technical Decisions, names match across units, and no unit depends on something a later unit builds
 - Approach describes new code by its intent, per 4.3, and pins a name, parameter, or code location only when other code depends on it
 - Every claim about existing code names its file, per 1.4b; Files lists the callers found in 1.4b; Verification lines follow the 3.5 rules
-- If external delegation was explicit or strongly implied, the relevant units carry it forward with a lightweight `Execution note`
 - Deferred items are explicit and not hidden as fake certainty
 - If a High-Level Technical Design section is included, it uses the right medium for the work, carries the non-prescriptive framing, and does not contain implementation code (no imports, exact signatures, or framework-specific syntax)
 - Per-unit technical design fields, if present, are concise and directional rather than copy-paste-ready
@@ -585,11 +555,11 @@ Confirm:
 Plan written to docs/plans/[filename]
 ```
 
-**Pipeline mode:** If invoked from an automated workflow such as LFG, SLFG, or any `disable-model-invocation` context, skip interactive questions. Make the needed choices automatically and proceed to writing the plan.
+**Pipeline mode:** If invoked from an automated workflow, skip interactive questions. Make the needed choices automatically and proceed to writing the plan.
 
 #### 5.2b Stamp the Origin Issue
 
-Post the plan-written stamp once, at the first point an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md) — immediately after writing the plan file, or (when nothing resolves yet) right after 5.3's Create Issue step creates one; skipped when neither happens. GitHub tracker only — when the tracker is Linear, skip with a one-line note. Compose the body below, write it to a temp file with the Write tool, and post:
+Post the plan-written stamp once, at the first point an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md) — immediately after writing the plan file, or (when nothing resolves yet) right after 5.3's Create Issue step creates one; skipped when neither happens. Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
 <!-- cc-forge-log v1: {"skill":"blueprint","event":"plan-written","paths":["docs/plans/<plan-filename>"]} -->
@@ -616,26 +586,13 @@ After writing the plan file, present the options using the platform's blocking q
 **Options:**
 1. **Open plan in editor** - Open the plan file for review
 2. **Run `/blueprint-deepen`** - Stress-test weak sections with targeted research when the plan needs more confidence
-3. **Share to Proof** - Upload the plan for collaborative review and sharing
-4. **Start `/work`** - Begin implementing this plan in the current environment, then `/test-plan` once the units have landed
-5. **Start `/work` in another session** - Begin implementing in a separate agent session when the current platform supports it
-6. **Create Issue** - Create an issue in the configured tracker
+3. **Start `/work`** - Begin implementing this plan in the current environment, then `/test-plan` once the units have landed
+4. **Create Issue** - Create a GitHub issue from the plan
 
 Based on selection:
 - **Open plan in editor** → Open `docs/plans/<plan_filename>.md` using the current platform's file-open or editor mechanism (e.g., `open` on macOS, `xdg-open` on Linux, or the IDE's file-open API)
 - **`/blueprint-deepen`** → Call `/blueprint-deepen` with the plan path
-- **Share to Proof** → Upload the plan:
-  ```bash
-  CONTENT=$(cat docs/plans/<plan_filename>.md)
-  TITLE="Plan: <plan title from frontmatter>"
-  RESPONSE=$(curl -s -X POST https://www.proofeditor.ai/share/markdown \
-    -H "Content-Type: application/json" \
-    -d "$(jq -n --arg title "$TITLE" --arg markdown "$CONTENT" --arg by "ai:compound" '{title: $title, markdown: $markdown, by: $by}')")
-  PROOF_URL=$(echo "$RESPONSE" | jq -r '.tokenUrl')
-  ```
-  Display `View & collaborate in Proof: <PROOF_URL>` if successful, then return to the options
 - **`/work`** → Call `/work` with the plan path
-- **`/work` in another session** → If the current platform supports launching a separate agent session, start `/work` with the plan path there. Otherwise, explain the limitation briefly and offer to run `/work` in the current session instead.
 - **Create Issue** → Follow the Issue Creation section below
 - **Other** → Accept free text for revisions and loop back to options
 
@@ -643,28 +600,15 @@ If running with ultrathink enabled, or the platform's reasoning/effort level is 
 
 ## Issue Creation
 
-When the user selects "Create Issue", detect their project tracker from `AGENTS.md` or, if needed for compatibility, `CLAUDE.md`:
+When the user selects "Create Issue", create it with `gh`:
 
-1. Look for `project_tracker: github` or `project_tracker: linear`
-2. If GitHub:
-
-   ```bash
-   gh issue create --title "<type>: <title>" --body-file <plan_path>
-   ```
-
-3. If Linear:
-
-   ```bash
-   linear issue create --title "<title>" --description "$(cat <plan_path>)"
-   ```
-
-4. If no tracker is configured:
-   - Ask which tracker they use using the platform's blocking question tool when available (see Interaction Method)
-   - Suggest adding the tracker to `AGENTS.md` for future runs
+```bash
+gh issue create --title "<type>: <title>" --body-file <plan_path>
+```
 
 After issue creation:
 - Display the issue URL
-- If the plan stamp was not posted in 5.2b (no issue was resolvable then) and the tracker is GitHub, post it now on the just-created issue using the stamp block in 5.2b — never twice, and never for Linear issues
+- If the plan stamp was not posted in 5.2b (no issue was resolvable then), post it now on the just-created issue using the stamp block in 5.2b — never twice
 - Ask whether to proceed to `/work`
 
 NEVER CODE! Research, decide, and write the plan.
