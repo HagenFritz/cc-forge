@@ -309,12 +309,12 @@ For each unit, include:
 - **Goal** - what this unit accomplishes
 - **Requirements** - which requirements or success criteria it advances
 - **Dependencies** - what must exist first
-- **Files** - exact file paths to create or modify
+- **Files** - exact file paths to create or modify, plus the callers of every type, prop, or signature the unit changes — grep for every caller, including those in other modules and layers, and list each one
 - **Approach** - key decisions, data flow, component boundaries, or integration notes
 - **Execution note** - optional, only when the unit benefits from external delegation
 - **Technical design** - optional pseudo-code or diagram when the unit's approach is non-obvious and prose alone would leave it ambiguous. Frame explicitly as directional guidance, not implementation specification
 - **Patterns to follow** - existing code or conventions to mirror
-- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Behavioral outcomes do not belong here — they belong to the test plan, which never reads this field
+- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each grep on whole words (`grep -w`) and limit it to the unit's own Files. No test path appears in Files or Verification. Behavioral outcomes do not belong here — they belong to the test plan, which never reads this field
 
 Use `Execution note` sparingly. Its only use is:
 - `Execution note: Execution target: external-delegate`
@@ -528,6 +528,7 @@ For larger `Deep` plans, extend the core template only when useful with sections
 #### 4.3 Planning Rules
 
 - Prefer path plus class/component/pattern references over brittle line numbers
+- Name the file each claim about existing code, schema, or behavior was read from. Do not state a claim not confirmed by reading — put it under Deferred to Implementation
 - Keep implementation units checkable with `- [ ]` syntax for progress tracking
 - Do not include implementation code — no imports, exact method signatures, or framework-specific syntax
 - Pseudo-code sketches and DSL grammars are allowed in the High-Level Technical Design section and per-unit technical design fields when they communicate design direction. Frame them explicitly as directional guidance, not implementation specification
