@@ -373,7 +373,8 @@ branch.
 
 - **A mismatch or no doc means no work doc is passed** — never a stop, never a warning
   that halts. The lens simply runs without one.
-- **Only the blast-radius lens receives it, and only for `## Tests to Revisit`.** The spec
+- **Only the blast-radius lens receives it, and only for `## Tests to Revisit`.**
+  `/test-plan-run`'s pre-run also reads that section's paths, and nothing else. The spec
   lens never does. What the lens does with the entries is
   [`test-protocol`](../test-protocol/SKILL.md)'s.
 
