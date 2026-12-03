@@ -182,8 +182,7 @@ and reading widely is its job.
 
 **May not:** propose cases for the intended new behavior. That is the spec lens's output,
 and duplicating it wastes the de-dupe budget rather than adding coverage. Its regression
-cases are `named risk` candidates, held to [the adjacent-risk test](#drop) and
-[the caps](#caps).
+cases are `named risk` candidates, held to [the adjacent-risk test](#drop).
 
 **May receive:** the path of the branch's work doc, when [readers](../work-protocol/SKILL.md#readers)
 finds one. It reads only `## Tests to Revisit` and returns a **revise verdict** per entry —
@@ -269,9 +268,10 @@ no UI to drive — is dropped as `no way to run`.
 
 ## Keep and drop rules
 
-The synthesizer applies the keep, drop, folding, sweep, and cap rules below, and only
-these, in [the synthesis order](#synthesis-order). [The cut codes](#the-cut-codes) belong
-to the walk and the judge.
+The synthesizer applies the keep, drop, folding, and sweep rules below, and only these, in
+[the synthesis order](#synthesis-order). It keeps every case that survives them, with no
+count limit: [the judge](#the-judge) owns the budget. [The cut codes](#the-cut-codes)
+belong to the walk and the judge.
 
 ### Keep
 
@@ -303,7 +303,6 @@ holds:
 | `library already guarantees it` | asserts what a library or framework guarantees rather than what the change decided — a query-param bound the framework enforces, a type the schema library rejects |
 | `trivial code` | `auto` only: asserts a one-line branch, a passthrough, a refusal, a cap, a plain CRUD round trip, or an argparse or schema check |
 | `visible on first use` | `auto` only: catches a wrong default or a missing field that anyone would see the first time the feature is used in dev |
-| `over budget` | overflow past [the caps](#caps) |
 | `no way to run` | neither an `auto` test nor a browser drive can run it — a judgment-only UI check, or any case in a repo with no runner and no UI |
 | `still valid` | a revise proposal the blast-radius lens judged still valid, or a `redundant` one whose cover does not resolve, per [the revise bucket](#the-revise-bucket) |
 
@@ -329,9 +328,9 @@ per listed row, so a failure still names the row that broke.
   assertion, it only removes the per-case test scaffolding.
 - Fold after the keep and drop rules, within one `**Mode:**`, and never a revise case. A
   `requirement R<n>` case folds only with cases for the same `R<n>`.
-- Folding is not capping. It changes the unit from one test per behavior to one test per
-  shape; every surviving behavior is still asserted. A folded case counts as one against
-  [the caps](#caps).
+- Folding never removes a behavior. It changes the unit from one test per behavior to one
+  test per shape; every surviving behavior is still asserted. A folded case counts as one
+  case for the judge's budget.
 - `browser` cases on one flow merge by [browser sweeps](#browser-sweeps), not by folding.
 
 ### Browser sweeps
@@ -344,21 +343,9 @@ fits no flow is a flow of its own. A merged case keeps every check its sources c
 takes the highest `**Viability:**` among them. This is not folding: the checks need not
 share a shape, only a flow.
 
-### Caps
-
-- **One `auto` case per requirement.** Among the `auto` cases left for one `R<n>`, keep
-  the higher `**Viability:**`, ties to the earlier proposal. The rest drop as
-  `over budget`.
-- **At most two `named risk` cases**, ranked by `**Viability:**`, ties to the earlier
-  proposal. The rest drop as `over budget`.
-- **At most 10 `browser` cases**, one per flow, ranked by `**Viability:**`, ties to the
-  earlier proposal. The rest drop as `over budget`.
-
-The caps bind `T-NNN` cases only; the revise bucket has none.
-
 ### Synthesis order
 
-Tag → keep and drop → fold → browser sweeps → caps → number → resolve revise covers. A Drop
+Tag → keep and drop → fold → browser sweeps → number → resolve revise covers. A Drop
 List note that names a kept case uses that case's final `T-NNN`.
 
 ### The Drop List
@@ -376,9 +363,9 @@ reuse the shared ones byte for byte, so a cut and a synthesizer drop count toget
 writes the heading with `_None — every proposed case was kept._` beneath it, so a reader
 can tell "nothing was dropped" from "the section was skipped."
 
-**The synthesizer caps; the judge does not.** The synthesizer keeps what survives
-[the caps](#caps), and [the judge](#the-judge) may then cut a kept case under its own rule,
-with no count and no target.
+**The judge budgets; the synthesizer does not.** The synthesizer keeps every case that
+survives the keep and drop rules, with no count limit, and [the judge](#the-judge) then
+cuts to a per-mode budget under [its rule](#the-judges-rule).
 
 ### The cut codes
 
@@ -389,7 +376,7 @@ on [the `**Judge:**` line](#the-judge-line). The synthesizer never cuts; it drop
 The shared codes are [the drop reasons](#drop) `pins a constant`, `asserts a mock`,
 `duplicates existing`, `UI test in fake DOM`, `tests untouched code`,
 `library already guarantees it`, `trivial code`, and `visible on first use`, spelled byte
-for byte, each with the mode scope the drop table gives it. Four belong to cuts alone:
+for byte, each with the mode scope the drop table gives it. Six belong to cuts alone:
 
 | Code | What it catches |
 |---|---|
@@ -397,10 +384,13 @@ for byte, each with the mode scope the drop table gives it. Four belong to cuts 
 | `duplicates case` | another case in this plan, in the same mode, covers it; the text names the `T-NNN` |
 | `implementation detail` | asserts how, not what; a refactor breaks it |
 | `not worth it` | real risk, too small for the test's cost |
+| `cosmetic` | judge only: the only regression it catches is cosmetic — severity 3; the text begins `S3 · <the cosmetic regression>` |
+| `over budget` | judge only: a severity-2 case past its mode's budget; the text begins `S2 · <the regression given up>` |
 
-- **The walk** may use every code.
+- **The walk** may use every code but `cosmetic` and `over budget`, which belong to the
+  judge's severity and budget passes.
 - **The judge** may use every code but `not worth it`, which is a human's call.
-- **Neither** uses `still valid`, `over budget`, or `no way to run`; those only drop.
+- **Neither** uses `still valid` or `no way to run`; those only drop.
 
 ## The revise bucket
 
@@ -437,7 +427,6 @@ Existing tests the change made stale. They are not new cases, so they live apart
   `V-NNN` block's target, drops the verdict as `still valid`.
 - **The keep and drop rules do not re-judge a revise verdict.** `tests untouched code` never
   applies — a revise target is by definition existing test code.
-- **The revise bucket has no cap**; [the caps](#caps) bind only `T-NNN` cases.
 - Executed per [executing revise cases](#executing-revise-cases).
 
 ## The raw scratch contract
@@ -582,27 +571,49 @@ handed.
 
 **A regression** is a concrete wrong version of what the change does, now or after a later
 edit, that makes the case fail. **A case stays only if it catches a regression that no
-single other case and no single existing test catches.** There is no cap and no target
-count.
+single other case and no single existing test catches, the regression is not cosmetic, and
+the case fits its mode's budget.**
+
+**Severity** is the worst regression a case catches:
+
+- **S1** — silent or irreversible: data is lost or wrong and nobody notices in dev.
+- **S2** — wrong, but visible the first time the feature is used.
+- **S3** — cosmetic.
+
+**The budget** is per mode: 8 `auto` cases and 10 `browser` cases. It is fixed here and
+not configurable.
 
 The judge follows this procedure, in this order:
 
-1. **List.** For every `T-NNN` case, list the regressions it catches. A
-   [folded](#folding) case is one unit — kept or cut whole.
+1. **List.** For every `T-NNN` case, list the regressions it catches, the changed code
+   path it exercises — a named line, branch, or function in the diff — and its severity.
+   A [folded](#folding) case is one unit — kept or cut whole, with the highest severity
+   among its rows.
 2. **Structural pass.** A case that, as the diff now shows it, matches `pins a constant`,
    `asserts a mock`, `UI test in fake DOM`, `tests untouched code`,
    `library already guarantees it`, `trivial code`, `visible on first use`, or
    `implementation detail` is cut under that code. `trivial code` and
    `visible on first use` cut only an `auto` case.
-3. **Duplicate pass.** One mode at a time, over the cases still standing in that mode:
+3. **Severity pass.** Cut every case still standing whose severity is S3, as `cosmetic`.
+   Severity is a property of one case, so this pass runs before the duplicate pass and no
+   duplicate cut can name an S3 case as its cover.
+4. **Duplicate pass.** One mode at a time, over the cases still standing in that mode:
    lowest `**Viability:**` first, then highest `T` number first. Cut the case when
    everything it catches is also caught by one named existing test or by one named case
    still standing in the same mode: `duplicates existing` or `duplicates case` when the
    cover asserts the same thing at the same boundary, `covered by broader case` when the
    cover runs at a wider boundary. Otherwise keep it, and name what it catches that no
-   single other case does.
-4. **No code, no cut.** A case no code fits is kept.
-5. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that
+   single other case does. Duplicate cuts apply to S1 cases too.
+5. **Budget pass.** One mode at a time, over the cases still standing in that mode:
+   - **Always kept, even past the budget:** every S1 case, and every **named cover** — a
+     case that another case's `duplicates case` or `covered by broader case` cut names.
+     A named cover takes the highest severity among itself and the cases cut in its
+     favor.
+   - **S2 cases fill the remaining slots**, up to the budget less the cases always kept,
+     by highest `**Viability:**` first, ties to the lower `T` number.
+   - **The rest are cut `over budget`.** A folded case counts as one.
+6. **No code, no cut.** A case no code fits is kept.
+7. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that
    names a `T-NNN`, names a case that is kept in the final set. When Z was cut naming Y
    and Y was later cut naming X, Z names X. When Y was instead cut naming an existing
    test, Z's text begins with Y's `<path>::<test>`, and a `duplicates case` Z is re-coded
@@ -613,7 +624,11 @@ Bounds on the procedure:
 - **One cover per cut.** A case covered only jointly, by two or more others, is kept.
 - **Same mode only.** A case is never cut as `duplicates case` or
   `covered by broader case` against a case in another mode.
-- **A `V-NNN` `delete` or `redundant` target never counts as an existing test.**
+- **Any `V-NNN` target never counts as an existing test**, whatever its `**Action:**`: a
+  `delete` or `redundant` target is about to go, an `update` target is about to change,
+  and a `regression` target is red.
+- **The budget never cuts an S1 case or a named cover.** A mode may end over its budget
+  only by those.
 - **With "no test directory"** the judge compares cases only with each other, and
   `duplicates existing` is unreachable.
 - **An all-cut result stands.** There is no floor.
@@ -623,10 +638,12 @@ Bounds on the procedure:
 One line per `T-NNN` case, in document order, then one closing line:
 
 ```
-T-001 | keep | | a sort key missing from the allow-list returns 200 instead of 422
+T-001 | keep | | S1 · parse_sort() allow-list check · a sort key missing from the allow-list returns 200 instead of 422
 T-002 | cut | duplicates case | T-001 rejects the same unknown sort field through the same endpoint
 T-003 | cut | duplicates existing | tests/test_sort.py::test_default_order already asserts the default order
-Judged: 3 cases, cut 2
+T-004 | cut | cosmetic | S3 · the sort label's casing changes
+T-005 | cut | over budget | S2 · an empty archive list renders no empty-state message
+Judged: 5 cases, cut 4
 ```
 
 Four fields, split on the first three `|` with the whitespace around each field trimmed:
@@ -634,6 +651,15 @@ case ID | verdict (`keep` or `cut`) | code
 (empty on `keep`) | text. The text is one line, written verbatim as the `<regression>` or
 `<text>` of [the `**Judge:**` line](#the-judge-line), evidence included. The closing line
 is `Judged: <m> cases, cut <n>`.
+
+Three texts carry a severity prefix, joined by ` · ` (space, middle dot, space):
+
+- `keep` — `S<n> · <code path> · <regression>`, where `<n>` is `1` or `2`.
+- `cosmetic` — `S3 · <the cosmetic regression>`.
+- `over budget` — `S2 · <the regression given up>`.
+
+The prefix serves the return check and the human reader; no consumer parses it, and a cut
+restored by hand needs none.
 
 ### Checking the return
 
@@ -652,7 +678,13 @@ rejects the whole return, and nothing is written.** A return is invalid when:
 - a `duplicates existing` text does not begin with the path of a test file that exists on
   disk, resolved against the directory the judge was handed;
 - a `covered by broader case` text begins with neither a `T-NNN` that this same return
-  keeps nor the path of a test file that exists on disk, resolved the same way.
+  keeps nor the path of a test file that exists on disk, resolved the same way;
+- a `keep` text begins with neither `S1 · ` nor `S2 · `;
+- a `cosmetic` text does not begin with `S3 · `;
+- an `over budget` text does not begin with `S2 · `;
+- a mode keeps more S2 cases than its budget allows after the S1 cases and named covers:
+  it keeps more cases than [its budget](#the-judges-rule) while one of its `keep` lines
+  begins `S2 · ` and is named by no `duplicates case` or `covered by broader case` text.
 
 ### Writing the verdicts
 
@@ -727,7 +759,7 @@ written. Either way each case's own `**Judge:**` line governs.
 **Viability:** High
 **Keep rule:** requirement R1
 **Why:** <one line: why this case is worth running>
-**Judge:** keep — <the regression this case alone catches>   <!-- added by the orchestrator after synthesis; never written by the synthesizer -->
+**Judge:** keep — S<n> · <code path> · <the regression this case alone catches>   <!-- added by the orchestrator after synthesis; never written by the synthesizer -->
 
 **Steps:**
 1. <what to do>
@@ -874,13 +906,15 @@ The judge's verdict, written by the orchestrator directly after the case's `**Wh
 line per [the case-block rule](#case-blocks), exactly one per judged `T-NNN` case:
 
 ```markdown
-**Judge:** keep — a sort key missing from the allow-list returns 200 instead of 422
+**Judge:** keep — S1 · parse_sort() allow-list check · a sort key missing from the allow-list returns 200 instead of 422
 **Judge:** cut — duplicates case — T-004 rejects the same unknown sort field through the same endpoint
 **Judge:** cut — duplicates existing — tests/test_sort.py::test_default_order already asserts the default order
+**Judge:** cut — over budget — S2 · an empty archive list renders no empty-state message
 ```
 
 Grammar: `**Judge:** keep — <regression> | cut — <code> — <text>`, always one line. On
-`keep` the text names the regression this case alone catches. A `cut` makes the case
+`keep` the text begins with the case's severity and code path, then names the regression
+this case alone catches, per [the judge's return](#the-judges-return). A `cut` makes the case
 [a cut case](#the-five-status-values), takes one of the judge's
 [cut codes](#the-cut-codes), and uses the `**Walk:**` line's `cut — <code> — <text>`
 shape, so one count covers both writers.
@@ -893,6 +927,8 @@ shape, so one count covers both writers.
   root.
 - `covered by broader case` — begins with the broader `T-NNN`, the final survivor of any
   chain, or with the broader existing test's `<path>::<test>`.
+- `cosmetic` — begins `S3 · `, then the cosmetic regression.
+- `over budget` — begins `S2 · `, then the regression given up.
 - every other code — names what in the diff made the case match.
 
 **A cut is restored by hand:** edit the line to `keep — <text>` or delete it. Nothing else

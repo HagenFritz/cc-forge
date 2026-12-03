@@ -26,7 +26,7 @@ Your dispatch prompt provides, first, the absolute path of the test-protocol spe
 ## What you do not propose
 
 - **Cases for the intended new behavior.** That is the spec lens's output. Duplicating it wastes the de-dupe budget rather than adding coverage, and the spec lens writes it better because it is not anchored on the implementation.
-- Cases the spec's "Keep and drop rules" section would drop. Each regression case you propose is a `named risk` candidate held to the adjacent-risk test in the spec's "Drop" section and to the spec's "Caps" section — propose your strongest few, not every one. None of this applies to a revise proposal, whose target is by definition existing test code.
+- Cases the spec's "Keep and drop rules" section would drop. Each regression case you propose is a `named risk` candidate held to the adjacent-risk test in the spec's "Drop" section. None of this applies to a revise proposal, whose target is by definition existing test code.
 
 ## Return shape
 
