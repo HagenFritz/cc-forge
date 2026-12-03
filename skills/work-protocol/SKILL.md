@@ -28,8 +28,8 @@ brief and return contract wording, and their own terminal wording — and refere
 spec for everything below. **Never restate a rule from this file inside a caller**, not
 even paraphrased.
 
-Throughout, **the orchestrator** means `/work`'s main session — it holds `Bash`, runs
-every command, and is the **sole writer of the doc**; **the observer** means
+Throughout, **the orchestrator** means `/work`'s main session — it holds `Bash` and runs
+every command; **the observer** means
 `forge:workflow:scope-observer`; **a card** means one `D<severity>-<n>` block.
 
 ## Scope and non-goals

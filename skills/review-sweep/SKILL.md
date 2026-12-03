@@ -467,11 +467,7 @@ otherwise the line has two plausible splits and neither reader nor script can te
 same rule 3f sets for `done`, for the same reason: a `wont-fix` caught without its signature reads
 as the user's verdict, and nothing later can tell it was the sweep's.
 
-**`Skip reason:` carries one vocabulary across every writer.** Its codes are
-[`/review-walk`'s](../review-walk/SKILL.md#skip-reason-format), which owns what each one means and
-the evidence an unattended close must show (3c). One field, one code set, whoever wrote it, which
-is what makes counting them across a pile of review docs meaningful. Tell the writer apart by the
-adjacent `**Sweep:**` signature, never by the code.
+Its codes are `/review-walk`'s, per [skip-reason format](../review-walk/SKILL.md#skip-reason-format).
 
 Nothing else earns a `wont-fix` from the sweep. `not-worth-it`, `accepted-risk`, `pre-existing`, and
 `by-design` never close a finding, at any tier: the sweep writes them only as a recommendation

@@ -86,9 +86,8 @@ means `forge:test-plan:test-judge`; **the writer** means `forge:test-plan:test-w
 
 ## The roster
 
-The roster is **fixed and identical for every caller.** Unlike the review family, where
-each review owns its own agent list because rosters vary by depth, there is exactly one
-test roster and it lives here, so a caller cites it rather than re-enumerating it.
+The roster is fixed and lives here. Unlike the review family, where each review owns its
+own agent list, there is exactly one test roster.
 
 | Agent | Tools | Role |
 |---|---|---|
@@ -1223,7 +1222,7 @@ that spec's writer-fills-its-own-template convention.
 
 ### `test-plan-written`
 
-One writer: `/test-plan`. Posted once the document has passed every verification check — the same gate
+Posted once the document has passed every verification check — the same gate
 that deleted the scratch — and [the judge](#the-judge) step has ended, whatever its
 outcome. A **fallback-produced document posts no stamp**; the stamp attests to a verified
 document.
@@ -1244,7 +1243,7 @@ carries `paths`. The body below the marker heading:
 
 ### `tests-run`
 
-One writer: `/test-plan-run`. Its marker additionally carries `scope` (the mode it ran).
+Its marker additionally carries `scope` (the mode it ran).
 The body below the marker heading, and nothing else belongs in it:
 
 ```markdown

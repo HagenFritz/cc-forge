@@ -319,12 +319,10 @@ finding.
 `Skip reason:` is `<code> — <free text>`, one line, directly under `Status:` or under a
 `Sweep:` line that sits there.
 
-**These code lists are the whole convention, not just this walk's.** Every writer of
-`Skip reason:` — this walk and `/review-sweep` — draws from them, and each writer's own skill lists the
-codes it writes. One field, one vocabulary, whoever wrote it, so the codes stay countable
-across a pile of review docs. Adding or renaming a code here changes it for every writer;
-tell the writers apart by the `**Sweep:**` signature line, never by the
-code.
+**These code lists are shared by every writer of `Skip reason:`** — this walk and
+`/review-sweep` — so the codes stay countable across review docs. Adding or renaming a code
+here changes it for every writer; tell the writers apart by the `**Sweep:**` signature line,
+never by the code.
 
 - **Skip reason codes** — the won't-fix list above.
 - **The code** is the one the user's number names. Then ` — ` and the user's note, kept
