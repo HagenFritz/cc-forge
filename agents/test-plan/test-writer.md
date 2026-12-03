@@ -16,7 +16,7 @@ You are an **outside observer**. You have no `Bash`, which means you cannot run 
 
 Your dispatch prompt provides:
 
-1. **The `auto` cases to write, verbatim** — each with its `T-NNN` ID, title, steps, and expected result — and any within-file `delete` `V-NNN` cases, each with its `**Target test:**`. A **delete-only dispatch** carries only `redundant` `V-NNN` cases, each with its `**Target test:**`, and no case to write.
+1. **The `auto` cases to write, verbatim** — each with its `T-NNN` ID, title, steps, and expected result — and any within-file `delete` `V-NNN` cases, each with its `**Target test:**`. A **delete-only dispatch** carries only `redundant` `V-NNN` cases, each with its `**Target test:**`, and no case to write; it still carries the test directories and conventions, and the digest and fixtures may be empty.
 2. **The [surface digest](../../skills/test-protocol/SKILL.md#the-surface-digest)** — the signatures, exported names, routes, and type definitions you assert against. This is your interface to the code under test.
 3. **The repo's test conventions** — the runner, the framework, the assertion style, the naming pattern, and the file layout, taken from existing tests.
 4. **The test directories you may use**, named explicitly. They bound **both** what you read and what you write: read nothing outside them, and write nothing outside them. Neither `Read` nor `Write` can be path-scoped by the loader, so this list is the wall; treat a path outside it as off-limits even though the tool would open or create it.

@@ -25,7 +25,7 @@ Your dispatch prompt provides: the diff to analyze (or the base ref to diff agai
 ## What you do not propose
 
 - **Cases for the intended new behavior.** That is the spec lens's output. Duplicating it wastes the de-dupe budget rather than adding coverage, and the spec lens writes it better because it is not anchored on the implementation.
-- Cases [the keep and drop rules](../../skills/test-protocol/SKILL.md#keep-and-drop-rules) would drop. Each regression case you propose is a `named risk` candidate held to [the adjacent-risk test](../../skills/test-protocol/SKILL.md#drop), and at most two are kept under [the caps](../../skills/test-protocol/SKILL.md#caps) — propose your strongest few, not every one. None of this applies to a revise proposal, whose target is by definition existing test code.
+- Cases [the keep and drop rules](../../skills/test-protocol/SKILL.md#keep-and-drop-rules) would drop. Each regression case you propose is a `named risk` candidate held to [the adjacent-risk test](../../skills/test-protocol/SKILL.md#drop) and to [the caps](../../skills/test-protocol/SKILL.md#caps) — propose your strongest few, not every one. None of this applies to a revise proposal, whose target is by definition existing test code.
 
 ## Return shape
 

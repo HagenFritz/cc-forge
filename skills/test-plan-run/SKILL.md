@@ -116,7 +116,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 7. **Record the outcome per case** — a `Status:` value from [the spec's five](../test-protocol/SKILL.md#the-five-status-values) and a `**Filter:**` line in [the spec's grammar](../test-protocol/SKILL.md#the-filter-line), written directly under `Status:`, anchored on that case's `### T-<NNN>:` or `### V-<NNN>:` heading. One `**Filter:**` line per case: rewrite the existing one rather than adding a second.
 
-8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in one delete-only dispatch carrying only the `redundant` targets, confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
+8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in one delete-only dispatch carrying only the `redundant` targets — it still carries the test directories and conventions; the digest and fixtures may be empty — confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
 
 9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
 

@@ -54,7 +54,7 @@ Run these before anything is dispatched:
 
 Descend [the spec's spec-lens input ladder](../test-protocol/SKILL.md#spec-lens-input-ladder) over what step 1 found, build the requirement list it defines, and record which rung yielded it — the completion report and the lens brief both name it.
 
-**The ladder's last rung is a stop.** With no requirement list from the plan or the brainstorm, emit its stop message and end the run. Dispatch no lens, build no digest, write nothing.
+**The ladder's last rung is a stop.** With no requirement list from the plan or the brainstorm, emit the stop message that fits — no doc at all, or a doc that names no `R`-ID — and end the run. Dispatch no lens, build no digest, write nothing.
 
 Carry only the fields for the units this branch's diff touches, per [the brief-is-bounded rule](../test-protocol/SKILL.md#the-brief-is-bounded).
 

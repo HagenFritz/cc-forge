@@ -208,7 +208,7 @@ note is the user's words, verbatim, collapsed to one line. Next card.
 
 The picker and its numbers are the walk's. The codes and what each catches are
 [the spec's cut codes](../test-protocol/SKILL.md#the-cut-codes), spelled byte for byte.
-Codes 1–9 are [the Drop List reasons](../test-protocol/SKILL.md#drop): a cut with one
+Codes 1–8 are [the Drop List reasons](../test-protocol/SKILL.md#drop): a cut with one
 means the synthesizer had the rule and missed it.
 
 ### Explain

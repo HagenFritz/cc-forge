@@ -143,7 +143,9 @@ that yields a requirement list:
 
 1. **`plan`** — the plan's `Goal` and `Requirements` fields for the touched units.
 2. **`brainstorm`** — the brainstorm's `Requirements` and `Success Criteria` sections.
-3. **Stop**: "no plan or requirements doc." No lens is dispatched.
+3. **Stop**: "no plan or requirements doc." when neither exists, or "no `R`-ID requirement
+   list from the plan or the brainstorm (a doc exists but names none)." when one does. No
+   lens is dispatched.
 
 **The requirement list** is the orchestrator's, built once from the rung that yielded it
 and passed to the spec lens and the blast-radius lens. Each entry is an `R`-ID and its text;
@@ -280,7 +282,9 @@ A case is kept only under one of three labels, written as its `**Keep rule:**`:
 - `user flow` — a `browser` case: one sweep of one user flow, per
   [browser sweeps](#browser-sweeps).
 
-A case that fits no label is dropped under the reason that matches it below.
+A case that fits no label is dropped under the reason that matches it below. A case that
+names no list `R`-ID, or fails the public-boundary test, is dropped as `no way to run`,
+with the note naming the missing or unlisted ID.
 
 ### Drop
 
@@ -297,7 +301,6 @@ holds:
 | `library already guarantees it` | asserts what a library or framework guarantees rather than what the change decided — a query-param bound the framework enforces, a type the schema library rejects |
 | `trivial code` | `auto` only: asserts a one-line branch, a passthrough, a refusal, a cap, a plain CRUD round trip, or an argparse or schema check |
 | `visible on first use` | `auto` only: catches a wrong default or a missing field that anyone would see the first time the feature is used in dev |
-| `covered by broader case` | same mode only: another case at a wider boundary already fails if this breaks; the note begins with that kept `T-NNN` or an existing `<path>::<test>` |
 | `over budget` | overflow past [the caps](#caps) |
 | `no way to run` | neither an `auto` test nor a browser drive can run it — a judgment-only UI check, or any case in a repo with no runner and no UI |
 | `still valid` | a revise proposal the blast-radius lens judged still valid, or a `redundant` one whose cover does not resolve, per [the revise bucket](#the-revise-bucket) |
@@ -342,17 +345,14 @@ share a shape, only a flow.
 ### Caps
 
 - **One `auto` case per requirement.** Among the `auto` cases left for one `R<n>`, keep
-  the widest boundary, as read from its steps against the digest; then the higher
-  `**Viability:**`; then the earlier proposal. Each other one drops as
-  `covered by broader case` when the kept case truly fails if it breaks, and as
-  `over budget` otherwise.
+  the higher `**Viability:**`, ties to the earlier proposal. The rest drop as
+  `over budget`.
 - **At most two `named risk` cases**, ranked by `**Viability:**`, ties to the earlier
   proposal. The rest drop as `over budget`.
 - **At most 10 `browser` cases**, one per flow, ranked by `**Viability:**`, ties to the
   earlier proposal. The rest drop as `over budget`.
 
-The caps bind `T-NNN` cases only; the revise bucket has none. With `N` requirements, a
-document keeps at most `N + 2` `auto` cases.
+The caps bind `T-NNN` cases only; the revise bucket has none.
 
 ### Synthesis order
 
@@ -386,12 +386,12 @@ on [the `**Judge:**` line](#the-judge-line). The synthesizer never cuts; it drop
 
 The shared codes are [the drop reasons](#drop) `pins a constant`, `asserts a mock`,
 `duplicates existing`, `UI test in fake DOM`, `tests untouched code`,
-`library already guarantees it`, `trivial code`, `visible on first use`, and
-`covered by broader case`, spelled byte for byte, each with the mode scope the drop table
-gives it. Three belong to cuts alone:
+`library already guarantees it`, `trivial code`, and `visible on first use`, spelled byte
+for byte, each with the mode scope the drop table gives it. Four belong to cuts alone:
 
 | Code | What it catches |
 |---|---|
+| `covered by broader case` | same mode only: another case at a wider boundary already fails if this breaks; the text begins with that kept `T-NNN` or an existing `<path>::<test>` |
 | `duplicates case` | another case in this plan, in the same mode, covers it; the text names the `T-NNN` |
 | `implementation detail` | asserts how, not what; a refactor breaks it |
 | `not worth it` | real risk, too small for the test's cost |
@@ -1307,9 +1307,6 @@ happened.
   runs the suite once, off `/open-pr`'s push.
 - **Breadth-first: every test reaches pass before any reruns.** The phase clock cuts only
   reruns; a test that never passed is discarded as `timeout`, never shipped.
-- **The synthesizer caps; the judge does not.** One `auto` case per requirement, two
-  `named risk` cases, and 10 `browser` cases, one per flow, per [the caps](#caps); the
-  revise bucket has no cap, and the judge cuts by rule, never to a count.
 - **The revise verdict is the blast-radius lens's.** The synthesizer formats it; the spec
   lens never sees the work doc.
 - **Every kept test names its case.** Without its `T-NNN`, receipts and resume cannot

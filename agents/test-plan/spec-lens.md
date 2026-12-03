@@ -29,7 +29,7 @@ The digest may be empty. That is allowed — a documentation-only or config-only
 
 - Cases that assert on internal structure, private helpers, or how the work is divided between functions. You cannot see those and must not guess at them.
 - Regression cases for adjacent behavior the change might break. That is the blast-radius lens's job and duplicating it wastes the de-dupe budget.
-- Cases [the keep and drop rules](../../skills/test-protocol/SKILL.md#keep-and-drop-rules) would drop, or that [the caps](../../skills/test-protocol/SKILL.md#caps) would cut. One `auto` case per requirement is kept, so propose the one that asserts it at the widest public boundary the digest shows, and fold same-shape variations into its steps rather than proposing each.
+- Cases [the keep and drop rules](../../skills/test-protocol/SKILL.md#keep-and-drop-rules) would drop, or that [the caps](../../skills/test-protocol/SKILL.md#caps) would cut. Per the caps, propose for each requirement the one case that asserts it at the widest public boundary the digest shows, and fold same-shape variations into its steps rather than proposing each.
 
 ## Return shape
 
