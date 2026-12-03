@@ -145,14 +145,15 @@ Prepare a concise planning context summary (a paragraph or two) to pass as input
 
 Run these agents in parallel:
 
-- Task forge:research:repo-research-analyst(Scope: technology, architecture, patterns. {planning context summary})
+- Task forge:research:repo-research-analyst(Scope: technology, architecture, patterns. Give the file path behind every finding, and list the callers of the code the change will touch. {planning context summary})
 - Task forge:research:learnings-researcher(planning context summary)
 
 Collect:
 - Technology stack and versions (used in section 1.2 to make sharper external research decisions)
 - Architectural patterns and conventions to follow
-- Implementation patterns, relevant files, and modules
-- AGENTS.md guidance that materially affects the plan, with CLAUDE.md used only as compatibility fallback when present
+- Implementation patterns, relevant files, and modules, each finding with its file path
+- Callers of the code the change will touch, each with its file path
+- AGENTS.md and CLAUDE.md guidance that materially affects the plan, read from both files alike
 - Institutional learnings from `docs/solutions/`
 
 #### 1.1b Detect Execution Posture Signals
@@ -217,6 +218,13 @@ Summarize:
 - External references and best practices, if gathered
 - Related issues, PRs, or prior art
 - Any constraints that should materially shape the plan
+
+#### 1.4b Verify Claims and Find Callers
+
+Before structuring the plan, check it against the code itself, not the research summaries:
+
+- **Claims.** List the claims the plan will make about existing code, schema, or behavior. Read the file behind each one in full. Keep each claim the code confirms, with its path. Turn the rest into Deferred to Implementation questions, or drop them.
+- **Callers.** For every type, prop, signature, or exported name the change is expected to alter, grep for every caller, including those in other modules and layers. Each caller goes into the Files of the unit that makes the change.
 
 #### 1.5 Flow and Edge-Case Analysis (Conditional)
 
@@ -309,7 +317,7 @@ For each unit, include:
 - **Goal** - what this unit accomplishes
 - **Requirements** - which requirements or success criteria it advances
 - **Dependencies** - what must exist first
-- **Files** - exact file paths to create or modify, plus the callers of every type, prop, or signature the unit changes — grep for every caller, including those in other modules and layers, and list each one
+- **Files** - exact file paths to create or modify, plus the callers of every type, prop, or signature the unit changes, as found in 1.4b — list each one
 - **Approach** - key decisions, data flow, component boundaries, or integration notes
 - **Execution note** - optional, only when the unit benefits from external delegation
 - **Technical design** - optional pseudo-code or diagram when the unit's approach is non-obvious and prose alone would leave it ambiguous. Frame explicitly as directional guidance, not implementation specification
@@ -528,7 +536,7 @@ For larger `Deep` plans, extend the core template only when useful with sections
 #### 4.3 Planning Rules
 
 - Prefer path plus class/component/pattern references over brittle line numbers
-- Name the file each claim about existing code, schema, or behavior was read from. Do not state a claim not confirmed by reading — put it under Deferred to Implementation
+- Name the file each claim about existing code, schema, or behavior was read from, per 1.4b. Do not state a claim not confirmed by reading — put it under Deferred to Implementation
 - Keep implementation units checkable with `- [ ]` syntax for progress tracking
 - Do not include implementation code — no imports, exact method signatures, or framework-specific syntax
 - Pseudo-code sketches and DSL grammars are allowed in the High-Level Technical Design section and per-unit technical design fields when they communicate design direction. Frame them explicitly as directional guidance, not implementation specification
