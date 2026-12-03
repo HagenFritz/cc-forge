@@ -29,7 +29,7 @@ Do not proceed until you have a clear planning input.
 ## Core Principles
 
 1. **Use requirements as the source of truth** - If `brainstorm` produced a requirements document, planning should build from it rather than re-inventing behavior.
-2. **Decisions, not code** - Capture approach, boundaries, files, dependencies, and risks. Do not pre-write implementation code or shell command choreography. Pseudo-code sketches or DSL grammars that communicate high-level technical design are welcome when they help a reviewer validate direction — but they must be explicitly framed as directional guidance, not implementation specification.
+2. **Decisions, not code** - Capture approach, boundaries, files, dependencies, and risks. Do not pre-write implementation code or shell command choreography; read-only checks under `Verification` are exempt. Pseudo-code sketches or DSL grammars that communicate high-level technical design are welcome when they help a reviewer validate direction — but they must be explicitly framed as directional guidance, not implementation specification.
 3. **Research before structuring** - Explore the codebase, institutional learnings, and external guidance when warranted before finalizing the plan.
 4. **Right-size the artifact** - Small work gets a compact plan. Large work gets more structure. The philosophy stays the same at every depth.
 5. **Separate planning from execution discovery** - Resolve planning-time questions here. Explicitly defer execution-time unknowns to implementation.
@@ -222,7 +222,7 @@ For **Standard** or **Deep** plans, or when user flow completeness is still uncl
 
 Use the output to:
 - Identify missing edge cases, state transitions, or handoff gaps
-- Tighten requirements trace or scenario coverage
+- Tighten requirements trace
 - Add only the flow details that materially improve the plan
 
 ### Phase 2: Resolve Planning Questions
@@ -313,10 +313,10 @@ For each unit, include:
 
 #### 3.6 Keep Planning-Time and Implementation-Time Unknowns Separate
 
-If something is important but not knowable yet, record it explicitly under deferred implementation notes rather than pretending to resolve it in the plan.
+If something is important but not knowable yet, record it explicitly under `Deferred to Implementation` rather than pretending to resolve it in the plan.
 
 Examples:
-- Exact method or helper names
+- Names of new methods or helpers that no other code depends on
 - Final SQL or query details after touching real code
 - Runtime behavior that depends on seeing the code actually run
 - Refactors that may become unnecessary once implementation starts
@@ -381,7 +381,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 
 ## Requirements Trace
 
-- R1. [Requirement or success criterion this plan must satisfy]
+- R1. [Requirement or success criterion this plan must satisfy. With an origin doc, keep its R-IDs unchanged, gaps included]
 - R2. [Requirement or success criterion this plan must satisfy]
 
 ## Scope Boundaries
@@ -458,7 +458,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 - **Error propagation:** [How failures should travel across layers]
 - **State lifecycle risks:** [Partial-write, cache, duplicate, or cleanup concerns]
 - **API surface parity:** [Other interfaces that may require the same change]
-- **Cross-layer interactions:** [scenarios that span layers, for the test lenses to read]
+- **Cross-layer interactions:** [scenarios that span layers]
 
 ## Risks & Dependencies
 
@@ -509,10 +509,10 @@ For larger `Deep` plans, extend the core template only when useful with sections
 - Prefer path plus class/component/pattern references over brittle line numbers
 - Name the file each claim about existing code, schema, or behavior was read from, per 1.4b. Do not state a claim not confirmed by reading — put it under Deferred to Implementation
 - Keep implementation units checkable with `- [ ]` syntax for progress tracking
-- Do not include implementation code — no imports, exact method signatures, or framework-specific syntax
+- Do not include implementation code — no imports, exact method signatures unless other code depends on them, or framework-specific syntax
 - Pseudo-code sketches and DSL grammars are allowed in the High-Level Technical Design section and per-unit technical design fields when they communicate design direction. Frame them explicitly as directional guidance, not implementation specification
 - Mermaid diagrams are encouraged when they clarify relationships or flows that prose alone would make hard to follow — ERDs for data model changes, sequence diagrams for multi-service interactions, state diagrams for lifecycle transitions, flowcharts for complex branching logic
-- Do not include git commands or commit messages
+- Do not include git commands or commit messages, except read-only checks under `Verification`
 - Do not expand implementation units into micro-step `RED/GREEN/REFACTOR` instructions
 - Do not pretend an execution-time question is settled just to make the plan look complete
 - Plan the work to land as one PR. Propose a split only when one PR is not workable, and say why
@@ -530,7 +530,7 @@ Before finalizing, check:
 - Approach describes new code by its intent, per 4.3, and pins a name, parameter, or code location only when other code depends on it
 - Every claim about existing code names its file, per 1.4b; Files lists the callers found in 1.4b; Verification lines follow the 3.5 rules
 - Deferred items are explicit and not hidden as fake certainty
-- If a High-Level Technical Design section is included, it uses the right medium for the work, carries the non-prescriptive framing, and does not contain implementation code (no imports, exact signatures, or framework-specific syntax)
+- If a High-Level Technical Design section is included, it uses the right medium for the work, carries the non-prescriptive framing, and does not contain implementation code, per 4.3
 - Per-unit technical design fields, if present, are concise and directional rather than copy-paste-ready
 
 If the plan originated from a requirements document, re-read that document and verify:
@@ -554,8 +554,6 @@ Confirm:
 ```text
 Plan written to docs/plans/[filename]
 ```
-
-**Pipeline mode:** If invoked from an automated workflow, skip interactive questions. Make the needed choices automatically and proceed to writing the plan.
 
 #### 5.2b Stamp the Origin Issue
 
