@@ -25,7 +25,6 @@ This command takes a work document (plan, specification, or todo file) and execu
    - Read the work document completely
    - Treat the plan as a decision artifact, not an execution script
    - If the plan includes sections such as `Implementation Units`, `Work Breakdown`, `Requirements Trace`, `Files`, or `Verification`, use those as the primary source material for execution
-   - Check for `Execution note` on each implementation unit — it carries a per-unit execution signal such as `Execution target: external-delegate`. Note them when creating tasks.
    - Check for a `Deferred to Implementation` or `Implementation-Time Unknowns` section — these are questions the planner intentionally left for you to resolve during execution. Note them before starting so they inform your approach rather than surprising you mid-task
    - Check for a `Scope Boundaries` section — these are explicit non-goals. Refer back to them if implementation starts pulling you toward adjacent work
    - Review any references or links provided in the plan
@@ -51,7 +50,6 @@ This command takes a work document (plan, specification, or todo file) and execu
 3. **Create Todo List**
    - Use your available task tracking tool (e.g., TodoWrite, task lists) to break the plan into actionable tasks
    - Derive tasks from the plan's implementation units, dependencies, and files
-   - Carry each unit's `Execution note` into the task when present
    - For each unit, read the `Patterns to follow` field before implementing — these point to specific files or conventions to mirror
    - Use each unit's `Goal` and `Files` as the "done" signal for that task; its `Verification` lines are checked once, by the observer's wrap-up pass (Phase 4)
    - Do not expect the plan to contain implementation code or exact shell commands
@@ -102,10 +100,10 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The worker brief** must contain, and nothing may be left implicit:
    - The absolute plan file path, for full context.
-   - The unit's verbatim fields: Goal, Requirements, Files, Approach, Execution note, Patterns to follow, Verification.
+   - The unit's verbatim fields: Goal, Requirements, Files, Approach, Technical design, Patterns to follow, Verification.
    - The instruction to ignore any `Test scenarios` field left by an older plan; this run writes no tests.
    - Any resolved `Deferred to Implementation` questions bearing on this unit, plus the plan's `Scope Boundaries` as explicit non-goals.
-   - The instruction to follow the repo's `CLAUDE.md` conventions and honor the unit's `Execution note` when it carries `Execution target: external-delegate`.
+   - The instruction to follow the repo's `CLAUDE.md` conventions.
    - The instruction never to edit the plan file; the orchestrator owns it.
    - The instruction to run the System-Wide Check (below) before returning.
    - **The digest** — the orchestrator's accumulated notes from every prior unit, verbatim.
