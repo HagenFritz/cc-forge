@@ -89,10 +89,11 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 4. **Run the `delete` and `regression` cases** per [executing revise cases](../test-protocol/SKILL.md#executing-revise-cases): [the gate](../test-protocol/SKILL.md#the-gate) on every selected one first, then whole-file deletes yourself and within-file deletes snapshotted and sent to the writer, per [delete](../test-protocol/SKILL.md#delete). A `regression` or a gate pass is recorded then and never reaches the writer. `redundant` cases wait for step 8.
 
-5. **Dispatch the writer** with exactly the five values its [`## Inputs` section](../../agents/test-plan/test-writer.md) names:
+5. **Dispatch the writer** with exactly the values its [`## Inputs` section](../../agents/test-plan/test-writer.md) names, the test-protocol spec's absolute path first, resolved per [the spec's roster](../test-protocol/SKILL.md#the-roster):
 
    ```
    Task forge:test-plan:test-writer(
+     - the absolute path of the test-protocol spec
      - the selected auto cases, verbatim, each with its T-NNN ID, title, steps, and expected result, plus each within-file delete's V-NNN ID and **Target test:**
      - the regenerated surface digest
      - the repo's test conventions
@@ -101,11 +102,11 @@ Everything here runs **before any agent is dispatched, any test file is written,
    )
    ```
 
-   **The directory list is the writer's only path wall, for reads and writes alike** — neither tool can be path-scoped by the loader, so an unnamed directory is an unbounded one. Name them all, and name nothing outside the test tree. A returned path outside the list is not a file to keep: discard it, and report it with the case it came from.
+   **The directory list is the writer's only path wall, for reads and writes alike** — neither tool can be path-scoped by the loader, so an unnamed directory is an unbounded one. Name them all, and name nothing outside the test tree; the spec is the one file outside them it reads. A returned path outside the list is not a file to keep: discard it, and report it with the case it came from.
 
    Its return carries files written with their case IDs, a per-test live-service hint, and a **"cases not written"** section. Lines in that section — including "left an existing file alone" — are **expected outcomes, not failures**: the first is a case the digest could not support, the second is [the file-on-disk-wins rule](../test-protocol/SKILL.md#what-a-re-run-does) working. Carry both into the report; neither stops the run.
 
-   After it returns, confirm each within-file delete — and have the writer restore any that fails — per [the spec's delete section](../test-protocol/SKILL.md#delete).
+   After it returns, confirm each within-file delete — and have the writer restore any that fails, its restore request carrying the spec path first — per [the spec's delete section](../test-protocol/SKILL.md#delete).
 
 6. **Run the filters** — [the spec's assurance filters](../test-protocol/SKILL.md#the-assurance-filters) own the three steps, their order, the breadth-first rule, the rerun count, and the rule that only the new tests are run. Run them yourself; the writer holds no `Bash` and runs nothing.
 
@@ -116,7 +117,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 7. **Record the outcome per case** — a `Status:` value from [the spec's five](../test-protocol/SKILL.md#the-five-status-values) and a `**Filter:**` line in [the spec's grammar](../test-protocol/SKILL.md#the-filter-line), written directly under `Status:`, anchored on that case's `### T-<NNN>:` or `### V-<NNN>:` heading. One `**Filter:**` line per case: rewrite the existing one rather than adding a second.
 
-8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in one delete-only dispatch carrying only the `redundant` targets — it still carries the test directories and conventions; the digest and fixtures may be empty — confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
+8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in one delete-only dispatch carrying only the `redundant` targets — it still carries the absolute path of the test-protocol spec first, then the test directories and conventions; the digest and fixtures may be empty — confirm each remaining file still collects, and have the writer restore any that does not, its restore request carrying the spec path first. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
 
 9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
 

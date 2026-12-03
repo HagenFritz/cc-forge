@@ -103,6 +103,13 @@ any of them in a caller's lens roster and never count any among the lenses whose
 synthesized. The judge is dispatched by `/test-plan`, per [the judge](#the-judge). The
 writer is dispatched by `/test-plan-run auto`; `/test-plan` never dispatches it.
 
+**Every roster agent but the spec lens gets this spec's path.** The caller resolves
+`${CLAUDE_SKILL_DIR}/../test-protocol/SKILL.md` to an absolute path and passes it as the
+first value of every dispatch to the blast-radius lens, the surface lens, the synthesizer,
+the judge, and the writer. The spec lens has no file tools and gets none. Each agent reads
+the spec before anything else and stops with `spec not readable: <path>` when it cannot;
+the caller handles that stop by its existing failure posture for that agent.
+
 **No caller adds, substitutes, or skips a roster agent.** A lens that fails is handled by
 [the lens-failure posture](#lens-failure-posture), not replaced.
 
@@ -484,6 +491,7 @@ Collect every lens's output and dispatch a single synthesis task:
 
 ```
 Task forge:test-plan:test-synthesizer(
+  - the absolute path of the test-protocol spec
   - every lens's proposed cases, verbatim
   - the requirement list, each R-ID with its text
   - the surface digest
@@ -555,6 +563,7 @@ It judges every `T-NNN` case in every mode and never a `V-NNN` case.
 
 ```
 Task forge:test-plan:test-judge(
+  - the absolute path of the test-protocol spec
   - the absolute path of the verified document
   - the absolute path of the directory to run git in
   - the base ref the branch is diffed against
