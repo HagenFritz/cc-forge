@@ -546,6 +546,8 @@ Before finalizing, check:
 - If there was no origin document, the bounded planning bootstrap established enough product clarity to plan responsibly
 - Every major decision is grounded in the origin document or research
 - Each implementation unit is concrete, dependency-ordered, and implementation-ready
+- Units agree with Key Technical Decisions, names match across units, and no unit depends on something a later unit builds
+- Approach describes new code by its intent, per 4.3, and pins a name, parameter, or code location only when other code depends on it
 - If external delegation was explicit or strongly implied, the relevant units carry it forward with a lightweight `Execution note`
 - Deferred items are explicit and not hidden as fake certainty
 - If a High-Level Technical Design section is included, it uses the right medium for the work, carries the non-prescriptive framing, and does not contain implementation code (no imports, exact signatures, or framework-specific syntax)
