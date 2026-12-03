@@ -2,7 +2,7 @@
 name: test-plan-walk
 description: >
   Walk through a test plan interactively, one T-NNN case at a time, before any test runs.
-  Reads a docs/tests/*.md document produced by /test-plan or /grind, renders each case as
+  Reads a docs/tests/*.md document produced by /test-plan, renders each case as
   a compact card (mode, source, viability, keep rule, what it asserts, why it was kept,
   what the judge said, the kind of test it is, and a recommendation computed when the walk
   reaches it), then takes keep / explain / cut / add term — or free text. Cut records one
@@ -32,7 +32,7 @@ the case block, [the `**Walk:**` grammar](../test-protocol/SKILL.md#the-walk-lin
 and [the cut-case rule](../test-protocol/SKILL.md#the-five-status-values). Only what is specific to walking a test plan is written here.
 
 It slots between `/test-plan` and `/test-plan-run` and is optional: an unwalked doc runs
-exactly as it does today. It walks before any run, by convention. `/grind` never invokes it.
+exactly as it does today. It walks before any run, by convention.
 
 **Invoking the walk is the confirmation.** There is no "proceed?" prompt. The walk never
 calls `AskUserQuestion`: every question is a plain-text numbered list answered with a

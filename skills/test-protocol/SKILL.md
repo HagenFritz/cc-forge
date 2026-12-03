@@ -1,8 +1,8 @@
 ---
 name: test-protocol
 description: >
-  Shared specification for the test skills — test-plan, test-plan-walk, test-plan-run,
-  and grind's test plan. Owns the rules they obey identically: the three lenses and
+  Shared specification for the test skills — test-plan, test-plan-walk, and
+  test-plan-run. Owns the rules they obey identically: the three lenses and
   what each may see, the surface digest, the tag vocabulary, the keep and drop rules, the
   Drop List, the cut codes, the revise bucket, the scratch contract, the synthesizer
   dispatch and count check, the judge and its Judge line, the document shape, the
@@ -15,17 +15,16 @@ disable-model-invocation: true
 
 # Test Protocol Specification (v1)
 
-Four callers produce and consume one test-plan document: two producers that propose cases
-and have [the judge](#the-judge) cut the kept set — one stopping for review, one
-autonomous — and two consumers: a walk that takes a human's verdict on each case and a run
-that acts on them.
+`/test-plan`, `/test-plan-walk`, and `/test-plan-run` produce and consume one test-plan
+document: one producer that proposes cases, has [the judge](#the-judge) cut the kept set,
+and stops for review, and two consumers: a walk that takes a human's verdict on each case
+and a run that acts on them.
 
 | Caller | Does | Produces |
 |---|---|---|
 | [`test-plan`](../test-plan/SKILL.md) | dispatches the three lenses, the synthesizer, and the judge, stops for review | `docs/tests/*.md` |
 | [`test-plan-walk`](../test-plan-walk/SKILL.md) | walks every `T-NNN` case the judge did not cut with a human, keep or cut, before any run | `**Walk:**` in that doc |
 | [`test-plan-run`](../test-plan-run/SKILL.md) | runs one scope (`auto` or `browser`) over an existing doc | `Status:`, `**Filter:**`, `## Receipts` in that doc; test files on disk |
-| [`grind`](../grind/SKILL.md)'s test plan | dispatches the three lenses, the synthesizer, and the judge after its review and fixes, before the PR opens; writes no tests and commits nothing | `docs/tests/*.md` |
 
 This file is the single source of truth for every rule that applies to more than one of
 them. Test skills embed only their own prose — origin discovery, how they build the
@@ -33,9 +32,8 @@ digest, their lens briefs, their own argument parsing, their own filled stamp te
 and their own terminal wording — and reference this spec for everything below. **Never
 restate a rule from this file inside a test skill**, not even paraphrased.
 
-Every rule here is written so each caller it applies to can execute it. A rule that only
-`/test-plan` could run does not belong in this file, and a rule that needs a user present —
-the walk — names the caller it binds.
+Every rule here is written so each caller it applies to can execute it. A rule that binds
+one caller names it.
 
 Throughout, **the orchestrator** means whichever caller is running — it holds `Bash` and
 runs every test command; **lens** means one of the three proposing agents; **the judge**
@@ -52,8 +50,7 @@ means `forge:test-plan:test-judge`; **the writer** means `forge:test-plan:test-w
 - **The two document families never read each other.** Test docs and review docs anchor
   the same way (`### <ID>:` with a status field below) by convention, not for
   cross-consumption. `/review-walk`, `/review-sweep`, and `/review-push` never read
-  `docs/tests/*.md`; `/test-plan-run` and grind's test plan never read
-  `docs/reviews/*.md`.
+  `docs/tests/*.md`; `/test-plan` and `/test-plan-run` never read `docs/reviews/*.md`.
 - **Work docs are a third family, read one way.** `docs/work/*.md` belongs to
   [`work-protocol`](../work-protocol/SKILL.md), which owns its discovery and target match
   under [readers](../work-protocol/SKILL.md#readers). The test callers read only its
@@ -91,7 +88,7 @@ means `forge:test-plan:test-judge`; **the writer** means `forge:test-plan:test-w
 
 The roster is **fixed and identical for every caller.** Unlike the review family, where
 each review owns its own agent list because rosters vary by depth, there is exactly one
-test roster and it lives here, so grind can cite it rather than re-enumerate it.
+test roster and it lives here, so a caller cites it rather than re-enumerating it.
 
 | Agent | Tools | Role |
 |---|---|---|
@@ -104,9 +101,8 @@ test roster and it lives here, so grind can cite it rather than re-enumerate it.
 
 **The synthesizer, the judge, and the writer are always-run infrastructure** — never list
 any of them in a caller's lens roster and never count any among the lenses whose output is
-synthesized. The judge is dispatched only by the two producers, per
-[the judge](#the-judge). The writer is dispatched only by `/test-plan-run auto`; the
-producers never dispatch it.
+synthesized. The judge is dispatched by `/test-plan`, per [the judge](#the-judge). The
+writer is dispatched by `/test-plan-run auto`; `/test-plan` never dispatches it.
 
 **No caller adds, substitutes, or skips a roster agent.** A lens that fails is handled by
 [the lens-failure posture](#lens-failure-posture), not replaced.
@@ -164,8 +160,8 @@ The completion report names the rung that fed the lens: `plan` or `brainstorm`.
 
 #### The brief is bounded
 
-The brief carries only the requirements and plan fields for **the units this diff touches**
-— for grind, the units of the phase it built — never the whole plan; on the plan rung the
+The brief carries only the requirements and plan fields for **the units this diff touches**,
+never the whole plan; on the plan rung the
 requirement list is drawn from those same units. A fourteen-unit plan must not produce a fourteen-unit
 brief. The lens's output is judged case by case under
 [the keep and drop rules](#keep-and-drop-rules); this rule bounds only what goes in.
@@ -543,7 +539,7 @@ fallback.
 
 ## The judge
 
-After the document verifies, each producer dispatches the judge once. It compares the kept
+After the document verifies, `/test-plan` dispatches the judge once. It compares the kept
 `T-NNN` cases with each other, the branch diff, and the repo's existing tests, and returns
 one verdict per case. **The judge returns; the orchestrator writes.** The judge holds no
 `Write` or `Edit`, so a judge that fails has changed nothing.
@@ -836,7 +832,7 @@ timeout`, and one whose single run passed `test_timeout` carries `discarded — 
 untouched (`Status: fail`); `blocked — <reason>` is an inconclusive gate, a remaining file
 that does not collect, or a `redundant` whose cover is missing, `blocked — cover missing`
 (`Status: blocked`). This is the same signature-line-under-
-`Status:` shape `/review-sweep` writes with `**Sweep:**` and `/grind` with `**Grind:**` —
+`Status:` shape `/review-sweep` writes with `**Sweep:**` —
 a case carrying no `**Filter:**` line was decided by a browser run, not by the filters.
 
 ### The `**Walk:**` line
@@ -1159,7 +1155,7 @@ The block is appended, never rewritten. An earlier run's receipts stay exactly a
 
 ## The completion report
 
-The two producers and `/test-plan-run` emit this; the walk ends with its
+`/test-plan` and `/test-plan-run` emit this; the walk ends with its
 [walk-protocol](../walk-protocol/SKILL.md) summary instead. The sections and field names are fixed here; only the prose
 wording is the caller's own.
 
@@ -1213,7 +1209,6 @@ Each caller ends at a different place, and each states only its own:
 - `/test-plan` → "review the document, walk it with `/test-plan-walk` if you want, then
   `/test-plan-run`."
 - `/test-plan-run` → `/open-pr`.
-- grind → its own terminal report owns its next steps.
 
 A caller may **append** its own follow-on offer after this block; it never rewrites the
 line above it.
@@ -1228,8 +1223,7 @@ that spec's writer-fills-its-own-template convention.
 
 ### `test-plan-written`
 
-Two writers: `/test-plan` and grind's test plan, on the `unit-complete` two-writers
-precedent. Posted once the document has passed every verification check — the same gate
+One writer: `/test-plan`. Posted once the document has passed every verification check — the same gate
 that deleted the scratch — and [the judge](#the-judge) step has ended, whatever its
 outcome. A **fallback-produced document posts no stamp**; the stamp attests to a verified
 document.

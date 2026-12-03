@@ -1,6 +1,6 @@
 ---
 name: test-synthesizer
-description: "De-dupes, tags, and scores the three lenses' proposed test cases, applies the keep and drop rules, formats the blast-radius lens's revise verdicts, and writes the test-plan document to docs/tests/ with its Drop List. Use as the synthesis step of /test-plan or /grind's test plan, after every lens has reported."
+description: "De-dupes, tags, and scores the three lenses' proposed test cases, applies the keep and drop rules, formats the blast-radius lens's revise verdicts, and writes the test-plan document to docs/tests/ with its Drop List. Use as the synthesis step of /test-plan, after every lens has reported."
 model: opus
 effort: high
 tools: Read, Write, Glob, Grep
