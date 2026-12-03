@@ -410,7 +410,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 
 ### Relevant Code and Patterns
 
-- [Existing file, class, component, or pattern to follow]
+- `path/to/file`: [Existing file, class, component, or pattern to follow]
 
 ### Institutional Learnings
 
@@ -457,6 +457,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 **Files:**
 - Create: `path/to/new_file`
 - Modify: `path/to/existing_file`
+- Modify: `path/to/caller` (caller of [changed type, prop, or signature], per 1.4b)
 
 **Approach:**
 - [Key design or sequencing decision]
@@ -469,7 +470,7 @@ deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is
 - [Existing file, class, or pattern]
 
 **Verification:**
-- [Read-only conformance check: a file, symbol, string, or config value that should be present or gone]
+- [Read-only conformance check: a file, symbol, string, or config value that should be present or gone — a whole-word grep (`grep -w`) over this unit's own Files, never a test path]
 
 ## System-Wide Impact
 
@@ -556,6 +557,7 @@ Before finalizing, check:
 - Each implementation unit is concrete, dependency-ordered, and implementation-ready
 - Units agree with Key Technical Decisions, names match across units, and no unit depends on something a later unit builds
 - Approach describes new code by its intent, per 4.3, and pins a name, parameter, or code location only when other code depends on it
+- Every claim about existing code names its file, per 1.4b; Files lists the callers found in 1.4b; Verification lines follow the 3.5 rules
 - If external delegation was explicit or strongly implied, the relevant units carry it forward with a lightweight `Execution note`
 - Deferred items are explicit and not hidden as fake certainty
 - If a High-Level Technical Design section is included, it uses the right medium for the work, carries the non-prescriptive framing, and does not contain implementation code (no imports, exact signatures, or framework-specific syntax)
