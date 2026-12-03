@@ -125,6 +125,8 @@ Handle an empty or failed lens by [the spec's lens-failure posture](../test-prot
 
 Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with every value its `## Inputs` section names, the test-protocol spec's absolute path first, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
 
+When the blast-radius lens was handed a work doc, check that it judged every `## Tests to Revisit` entry: an entry is covered when a target in the lens's `Revise:` block equals it, encloses it, or is enclosed by it, comparing repo-relative paths. Name each entry left uncovered in the report's `Lenses` line. The check only reports; it never re-dispatches the lens.
+
 The synthesizer is always-run infrastructure: never count it among the lenses and never list it in a roster.
 
 ### 7. Verify the document

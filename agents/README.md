@@ -97,7 +97,7 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | Agent | Does | Used by |
 |-------|------|---------|
 | `spec-lens` | Proposes black-box behavior cases from the stated intent; **no tools** | test-plan |
-| `blast-radius-lens` | Proposes regression cases for adjacent behavior and revise verdicts (`delete`, `redundant`, `regression`) for stale or redundant tests; reads the diff and its call sites | test-plan |
+| `blast-radius-lens` | Proposes regression cases for adjacent behavior and revise verdicts (`delete`, `update`, `redundant`, `regression`) for stale or redundant tests; reads the diff and its call sites | test-plan |
 | `surface-lens` | Proposes one browser sweep per user flow from changed UI paths; empty on a backend diff | test-plan |
 | `test-synthesizer` | De-dupes, tags, scores, formats revise verdicts, and writes the `docs/tests/` document with its Drop List | test-plan |
 | `test-judge` | Compares the kept cases with each other, the diff, and the existing tests; returns one keep-or-cut verdict per case and writes nothing | test-plan |

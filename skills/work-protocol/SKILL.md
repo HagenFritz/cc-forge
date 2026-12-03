@@ -142,8 +142,8 @@ contract; the orchestrator records them. One entry per test:
 - **De-duped by path.** A second report of the same `<path>[::<name>]` merges into the
   existing entry: its unit ordinal is added and its reason merged into the sentence, never
   a second entry.
-- Entries are appended, never removed by a writer. Judging them — delete, regression, or still
-  valid — belongs to the test pipeline under
+- Entries are appended, never removed by a writer. Judging them — `delete`, `redundant`,
+  `regression`, `update`, or `still valid` — belongs to the test pipeline under
   [`test-protocol`](../test-protocol/SKILL.md), not to this doc.
 - No entries: `_None reported._` under the heading.
 

@@ -185,9 +185,9 @@ and duplicating it wastes the de-dupe budget rather than adding coverage. Its re
 cases are `named risk` candidates, held to [the adjacent-risk test](#drop).
 
 **May receive:** the path of the branch's work doc, when [readers](../work-protocol/SKILL.md#readers)
-finds one. It reads only `## Tests to Revisit` and returns a **revise verdict** per entry —
-`delete`, `regression`, or `still valid` — in a block separate from its regression cases. It
-may add stale tests the entries missed, and should err broad: a stale test left alone
+finds one. It reads only `## Tests to Revisit` and returns a **revise verdict** for every
+entry — `delete`, `update`, `regression`, or `still valid` — in a block separate from its
+regression cases; an entry left without a verdict is a gap. It may add stale tests the entries missed, and should err broad: a stale test left alone
 fails in CI, while one proposed and found `still valid` costs one gated run. With no work
 doc it still proposes revise verdicts for any stale test it finds on its own. The verdict
 is the lens's alone; see [the revise bucket](#the-revise-bucket).
@@ -196,7 +196,7 @@ is the lens's alone; see [the revise bucket](#the-revise-bucket).
 code the diff touches — never a whole-suite sweep — and returns `redundant` for a test whose
 regressions are all caught by one other existing test, or by the case one requirement in
 the list will get at a wider boundary. It names that cover as `<path>::<test>` or `R<n>`.
-Delete-only: it never proposes rewriting or merging a test.
+It never proposes merging tests; `update` is the one edit path.
 
 ### Surface lens
 
@@ -304,9 +304,10 @@ holds:
 | `trivial code` | `auto` only: asserts a one-line branch, a passthrough, a refusal, a cap, a plain CRUD round trip, or an argparse or schema check |
 | `visible on first use` | `auto` only: catches a wrong default or a missing field that anyone would see the first time the feature is used in dev |
 | `no way to run` | neither an `auto` test nor a browser drive can run it — a judgment-only UI check, or any case in a repo with no runner and no UI |
-| `still valid` | a revise proposal the blast-radius lens judged still valid, or a `redundant` one whose cover does not resolve, per [the revise bucket](#the-revise-bucket) |
+| `still valid` | a revise proposal the blast-radius lens judged still valid, or a `redundant` one whose cover does not resolve, per [the revise bucket](#the-revise-bucket); the Note begins with the target `<path>[::<test>]` |
+| `invalid target` | a `regression` or `update` aimed at a whole file, or the outer of two revise targets that nest — the narrower one is kept — per [the revise bucket](#the-revise-bucket); the Note begins with the target `<path>[::<test>]` |
 
-No drop reason re-judges a revise proposal; only `still valid` drops one.
+No drop reason re-judges a revise proposal; only `still valid` and `invalid target` drop one.
 
 **The adjacent-risk test.** A blast-radius case is a `named risk` only when its `**Why:**`
 names a changed line or branch and the call path by which the change reaches the asserted
@@ -390,7 +391,7 @@ for byte, each with the mode scope the drop table gives it. Six belong to cuts a
 - **The walk** may use every code but `cosmetic` and `over budget`, which belong to the
   judge's severity and budget passes.
 - **The judge** may use every code but `not worth it`, which is a human's call.
-- **Neither** uses `still valid` or `no way to run`; those only drop.
+- **Neither** uses `still valid`, `invalid target`, or `no way to run`; those only drop.
 
 ## The revise bucket
 
@@ -399,32 +400,46 @@ Existing tests the change made stale. They are not new cases, so they live apart
 
 - **IDs are `V-NNN`**, numbered in their own sequence from `V-001`, under a `## Revise`
   heading in the document. `**Mode:**` is always `auto`.
-- **Three extra fields**, directly after `**Mode:**`, the third on `redundant` only:
-  - `**Action:** delete | redundant | regression`:
+- **Three extra fields**, directly after `**Mode:**`, the third on `redundant` and
+  sometimes `delete`:
+  - `**Action:** delete | update | redundant | regression`:
     - `delete` — the test covers code the change removed, or behavior a plan Requirement
       or unit intentionally changed. Its `**Why:**` cites the removed code or the
-      Requirement or unit. Nothing is rewritten: the new behavior's test is the spec
-      lens's ordinary `T-NNN` case.
+      Requirement or unit. The new behavior's test is the spec lens's ordinary `T-NNN`
+      case.
+    - `update` — the test fails because of an intended change, and the test is still worth
+      keeping once its stale expectation is corrected. Its `**Why:**` names the intended
+      change — a plan Requirement, a unit, or removed or renamed code — and the new
+      expectation.
     - `redundant` — the test still holds, but every regression it catches is caught by
       one other test, its `**Covered by:**`. Its `**Why:**` names what the cover catches.
-      Delete-only: nothing is rewritten or merged.
-    - `regression` — the test fails and no removed code or intended change explains it:
-      the test is right and the code is wrong. Never touched; left to fail in CI.
-  - `**Target test:** <path>::<test name>` — the path is absolute and repo-local; without
-    `::<test name>` the target is the whole file, which only a `delete` may name.
-  - `**Covered by:** <path>::<test name> | T-NNN` — `redundant` only, directly after
-    `**Target test:**`, always one test and never a whole file: an existing test, or the
-    `auto` `T-NNN` case the synthesizer kept for the requirement the lens named.
-- **The verdict is the blast-radius lens's**: `delete`, `redundant`, `regression`, or
-  `still valid` per entry. The synthesizer never sees the diff, so it de-dupes the verdicts
-  by target and formats them, and never judges one: a `delete`, `redundant`, or
-  `regression` becomes a `V-NNN` block; a `still valid` becomes a Drop List row with reason
-  `still valid`.
-- **The synthesizer resolves a `redundant` cover** last in
-  [the synthesis order](#synthesis-order). An existing `<path>::<test>` is written as
-  given; an `R<n>` becomes the `auto` `T-NNN` kept with `**Keep rule:** requirement R<n>`.
-  A cover with no `auto` case kept for its requirement, or a cover that is itself another
-  `V-NNN` block's target, drops the verdict as `still valid`.
+      Nothing is merged.
+    - `regression` — the test fails and no intended change explains the failure: the test
+      is right and the code is wrong. Never touched; left to fail in CI.
+  - `**Target test:** <path>::<test name>` — the path is absolute and repo-local. A target
+    is a test that collects; without `::<test name>` the target is the whole file, which
+    only a `delete` may name. A helper, a fake class, or a fixture is never a target: the
+    lens names the tests that use it.
+  - `**Covered by:** <path>::<test name> | T-NNN` — directly after `**Target test:**`,
+    always one test and never a whole file. On `redundant` it is required: an existing
+    test, or the `auto` `T-NNN` case the synthesizer kept for the requirement the lens
+    named. On `delete` it is optional and names a kept `browser` `T-NNN` that covers a
+    failing UI test — a record only, never checked at run time. No other action carries it.
+- **The verdict is the blast-radius lens's**: `delete`, `update`, `redundant`,
+  `regression`, or `still valid`, one for every `## Tests to Revisit` entry. The
+  synthesizer never sees the diff, so it de-dupes the verdicts by target and formats them,
+  and never judges one: a `delete`, `update`, `redundant`, or `regression` becomes a
+  `V-NNN` block; a `still valid` becomes a Drop List row with reason `still valid`.
+- **The synthesizer refuses a bad target** as `invalid target`: a `regression` or `update`
+  aimed at a whole file, and the outer of two targets that nest (a whole file and a test
+  in it), keeping the narrower one. It checks only the target's shape, never the verdict.
+- **The synthesizer resolves a cover** last in [the synthesis order](#synthesis-order).
+  On `redundant`, an existing `<path>::<test>` is written as given; an `R<n>` becomes the
+  `auto` `T-NNN` kept with `**Keep rule:** requirement R<n>`. A cover with no `auto` case
+  kept for its requirement, or a cover that is itself another `V-NNN` block's target,
+  drops the verdict as `still valid`. On `delete`, a browser cover the lens named by flow
+  becomes the kept `browser` `T-NNN` whose `**Flow:**` matches it; with no match the
+  block is written as a plain `delete`, with no `**Covered by:**`.
 - **The keep and drop rules do not re-judge a revise verdict.** `tests untouched code` never
   applies — a revise target is by definition existing test code.
 - Executed per [executing revise cases](#executing-revise-cases).
@@ -507,8 +522,8 @@ proposed cases:
 kept + dropped + merged  ≈  raw proposed
 ```
 
-Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` row is
-dropped. A case [folded](#folding) into another, or merged into a flow's
+Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` or
+`invalid target` row is dropped. A case [folded](#folding) into another, or merged into a flow's
 [sweep](#browser-sweeps), counts as merged.
 
 A large shortfall means the payload overflowed the synthesizer's context and cases were
@@ -787,15 +802,15 @@ Under `## Revise`, after the `T-NNN` cases:
 ### V-001: <short descriptive title>
 
 **Mode:** `auto`
-**Action:** `delete`   <!-- delete | redundant | regression -->
+**Action:** `delete`   <!-- delete | update | redundant | regression -->
 **Target test:** `/abs/path/tests/test_auth.py::test_refresh_expired`
-**Covered by:** `/abs/path/tests/test_auth.py::test_refresh_flow`   <!-- redundant only: one existing test or a T-NNN -->
+**Covered by:** `/abs/path/tests/test_auth.py::test_refresh_flow`   <!-- redundant: one existing test or an auto T-NNN; delete: optionally a browser T-NNN; no other action -->
 **Source:** blast-radius
 **Viability:** High
 
-**Why:** <one sentence: a `delete` cites the removed code or the plan Requirement or unit that changed the behavior; a `redundant` names what the cover catches; a `regression` names what the change broke>
+**Why:** <one sentence: a `delete` cites the removed code or the plan Requirement or unit that changed the behavior; an `update` names the intended change and the new expectation; a `redundant` names what the cover catches; a `regression` names what the change broke>
 
-**Expected result:** <"removed" for a delete or a redundant; the behavior the test still asserts for a regression>
+**Expected result:** <"removed" for a delete or a redundant; the new expectation for an update; the behavior the test still asserts for a regression>
 
 **Status:** `untested`
 
