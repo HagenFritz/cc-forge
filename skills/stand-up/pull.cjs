@@ -16,7 +16,6 @@ const GRAPHQL_BATCH = 100
 const BODY_REF = /\b(?:related to|close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d{1,9})\b/i
 const MARKER = /^<!-- cc-forge-log v(\d+): (\{.*\}) -->$/
 const DOC_DIRS = { work: 'work', plans: 'plan', reviews: 'review', brainstorms: 'brainstorm', tests: 'test' }
-const RETIRED_GRIND_EVENTS = new Set(['tests-run', 'pr-reviewed', 'pr-merged'])
 const PLANNING_EVENTS = new Set([
   'requirements-written', 'brainstorm-walk-complete', 'plan-written', 'plan-deepened', 'blueprint-walk-complete', 'side-quest-filed',
 ])
@@ -448,7 +447,6 @@ function groupDocs(group, roots, number, allowText) {
   const branches = new Set([
     ...group.worktrees.map((w) => w.branch),
     ...group.prs.map((p) => p.branch),
-    ...(group.stamps || []).map((s) => s.fields.branch),
   ].filter(Boolean))
   const byRel = new Map()
   for (const root of roots) {
@@ -478,7 +476,6 @@ function fetchStamps(repo, login, win) {
     const marker = JSON.parse(m[2])
     const { skill, event: rawEvent, ...fields } = marker
     const event = skill === 'review-walk' && rawEvent === 'walk-complete' ? 'review-walk-complete' : rawEvent
-    if (skill === 'grind' && RETIRED_GRIND_EVENTS.has(event)) continue
     const issue = Number(/\/issues\/(\d+)$/.exec(c.issue_url)?.[1])
     const plan = fields.unit ? (fields.paths || []).find((p) => p.includes('docs/plans/')) || '' : ''
     const key = [issue, skill, event, fields.unit ?? '', plan].join('\0')
