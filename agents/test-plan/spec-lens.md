@@ -13,13 +13,13 @@ Your brief is self-contained by contract. If something you need is missing from 
 
 ## Inputs
 
-Your dispatch prompt provides: the requirements or plan fields the orchestrator resolved by [the input ladder](../../skills/test-protocol/SKILL.md#spec-lens-input-ladder), naming which rung fed you; the [surface digest](../../skills/test-protocol/SKILL.md#the-surface-digest) (signatures, exported names, routes, and type definitions — never bodies); the repo's test conventions; and the file names of existing tests. If the requirements are missing entirely, say so and stop.
+Your dispatch prompt provides: the requirements or plan fields the orchestrator resolved by [the input ladder](../../skills/test-protocol/SKILL.md#spec-lens-input-ladder), naming which rung fed you; the requirement list — each `R`-ID with its text; the [surface digest](../../skills/test-protocol/SKILL.md#the-surface-digest) (signatures, exported names, routes, and type definitions — never bodies); the repo's test conventions; and the file names of existing tests. If the requirements are missing entirely, say so and stop.
 
 The digest may be empty. That is allowed — a documentation-only or config-only change produces one, and the intent is still what you test against.
 
 ## Method
 
-1. Read the intent and enumerate the behaviors it promises. One behavior is one candidate case.
+1. Read the intent and enumerate the behaviors it promises. One behavior is one candidate case, and each case belongs to one primary `R`-ID from the requirement list.
 2. For each behavior, find the public boundary it is observable at in the surface digest — a function signature, an exported name, a route, a CLI invocation. A behavior with no reachable boundary is not testable from outside; say so rather than inventing an internal hook.
 3. Write the case as steps and an expected result a reader with no knowledge of the implementation could follow.
 4. Include the error paths the intent states, not just the happy path.
@@ -29,18 +29,20 @@ The digest may be empty. That is allowed — a documentation-only or config-only
 
 - Cases that assert on internal structure, private helpers, or how the work is divided between functions. You cannot see those and must not guess at them.
 - Regression cases for adjacent behavior the change might break. That is the blast-radius lens's job and duplicating it wastes the de-dupe budget.
-- Cases that pin a constant or assert a mock was called. Those are dropped on arrival by [the keep and drop rules](../../skills/test-protocol/SKILL.md#keep-and-drop-rules).
+- Cases [the keep and drop rules](../../skills/test-protocol/SKILL.md#keep-and-drop-rules) would drop, or that [the caps](../../skills/test-protocol/SKILL.md#caps) would cut. Per the caps, propose for each requirement the one case that asserts it at the widest public boundary the digest shows, and fold same-shape variations into its steps rather than proposing each.
 
 ## Return shape
 
 Return, in this order:
 
 1. **A structured count line**, exactly: `Proposed: <n> cases` — the orchestrator's [count check](../../skills/test-protocol/SKILL.md#the-count-check) reads it.
-2. **The rung that fed you**, exactly: `Rung: <plan | brainstorm | issue | PR>` — the completion report names it.
+2. **The rung that fed you**, exactly: `Rung: <plan | brainstorm>` — the completion report names it.
 3. **The proposed cases**, one block each:
 
 ```markdown
 ### <short descriptive title>
+
+**Requirement:** R<n>
 
 **Steps:**
 1. <what to do>
@@ -48,7 +50,7 @@ Return, in this order:
 
 **Expected result:** <the concrete value, error, or state change that proves it worked>
 
-**Why:** <one line: the stated requirement this case asserts>
+**Why:** <one line: what in that requirement this case asserts>
 ```
 
 **An expected result has to name something a test can assert on** — a value, an error type,

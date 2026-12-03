@@ -57,7 +57,7 @@ Optional keys:
 | `phases` | number | Total phases in the plan a grind run builds from |
 | `merged` | number | Retired. PRs merged in a completed multi-PR `/grind` run; no current skill writes it |
 | `tracking` | string | `owner/repo#N` of a tracking issue this event created |
-| `scope` | string | The mode a `tests-run` event covered: `auto`, `browser`, or `manual`. Written by `/test-plan-run` only. |
+| `scope` | string | The mode a `tests-run` event covered: `auto` or `browser`. Written by `/test-plan-run` only. |
 | `branch` | string | The branch a grind `unit-complete`/`unit-blocked`/`grind-stopped` stamp was built on. Every run of one plan writes the same `paths`, so the branch is what keeps an abandoned run's stamps from counting. |
 
 **Versioning:** additive-only within v1 — new optional keys, new event names, and new skills never bump the version. A **v2** is required only when an existing key's meaning or read type changes (e.g. `tracking` string → array). Readers skip unknown versions with a warning.

@@ -6,7 +6,7 @@ description: >
   a compact card (mode, source, viability, keep rule, what it asserts, why it was kept,
   what the judge said, the kind of test it is, and a recommendation computed when the walk
   reaches it), then takes keep / explain / cut / add term — or free text. Cut records one
-  of nine coded reasons. A case the judge cut is never walked. A `**Walk:**` line is
+  coded reason. A case the judge cut is never walked. A `**Walk:**` line is
   written directly under each case's heading so progress is durable and resumable.
   Triggers on phrases like "walk the test plan", "which tests can we cut", "review the
   test plan with me", "test-plan-walk", or passing a path to a docs/tests/*.md file.
@@ -107,7 +107,7 @@ Its inputs:
 - a grep of the existing tests, so `duplicates existing` and
   `library already guarantees it` are reachable;
 - every `**Walk:**` verdict already in this doc, so a case an earlier `duplicates case`
-  cut named is judged with that in view;
+  or `covered by broader case` cut named is judged with that in view;
 - the doc's `**Judge:**` lines — this case's own, and every judge cut whose text names
   this case as the one standing in its place.
 
@@ -184,28 +184,31 @@ already carried a code:
 ```
 Why cut?
 
-1. pins a constant               6. library already guarantees it
-2. asserts a mock                7. duplicates case <T-NNN>
-3. duplicates existing           8. implementation detail
-4. UI test in fake DOM           9. not worth it
-5. tests untouched code
+1. pins a constant                 7. trivial code
+2. asserts a mock                  8. visible on first use
+3. duplicates existing             9. covered by broader case <T-NNN | path::test>
+4. UI test in fake DOM            10. duplicates case <T-NNN>
+5. tests untouched code           11. implementation detail
+6. library already guarantees it  12. not worth it
 ```
 
 The answer is a number or the full code, then the note: `3 tests/test_auth.py covers it`,
-`7 T-012 same assertion`. **The note is required** — a code with no note gets a one-line
-ask for it. A reply that starts with none of the nine re-shows the picker; never guess a
-code from prose, and there is no `other`. The `T-NNN` in a `duplicates case` note must be
-a case in this doc that is not cut, by the judge or by the walk; one that is gets a
-one-line ask for a case still standing.
+`10 T-012 same assertion`. **The note is required** — a code with no note gets a one-line
+ask for it. A reply that starts with none of the codes re-shows the picker; never guess a
+code from prose, and there is no `other`. A `T-NNN` that begins a `duplicates case` or
+`covered by broader case` note must be a case in this doc, in the same mode, that is not
+cut, by the judge or by the walk; one that is not gets a one-line ask for a case still
+standing. `trivial code` or `visible on first use` on a case that is not `auto` gets a
+one-line ask for another code, per [the cut codes](../test-protocol/SKILL.md#the-cut-codes).
 
 Then write `**Walk:** cut — <code> — <note>`; `Status:` is left as it is. The
 note is the user's words, verbatim, collapsed to one line. Next card.
 
 ### The cut codes
 
-The picker and its numbers are the walk's. The nine codes and what each catches are
+The picker and its numbers are the walk's. The codes and what each catches are
 [the spec's cut codes](../test-protocol/SKILL.md#the-cut-codes), spelled byte for byte.
-Codes 1–6 are [the Drop List reasons](../test-protocol/SKILL.md#drop): a cut with one
+Codes 1–8 are [the Drop List reasons](../test-protocol/SKILL.md#drop): a cut with one
 means the synthesizer had the rule and missed it.
 
 ### Explain

@@ -3,14 +3,13 @@ name: test-plan-run
 description: >
   Act on a reviewed test plan in one scope: `auto` writes the automated tests through the
   outside-observer test-writer and runs the assurance filters, `browser` drives the flows
-  through Playwright or the Chrome tools, `manual` walks a human through the checks one
-  card at a time. Records every verdict in the document — `Status:`, the `**Filter:**`
-  signature line, and an appended `## Receipts` block — and reports the receipts rather
-  than the sentence "tests pass". Triggers on phrases like "run the test plan", "run the
-  auto tests", "walk the manual tests", "test-plan-run", or passing a path to a
+  through Playwright or the Chrome tools. Records every verdict in the document —
+  `Status:`, the `**Filter:**` signature line, and an appended `## Receipts` block — and
+  reports the receipts rather than the sentence "tests pass". Triggers on phrases like "run the test plan", "run the
+  auto tests", "run the browser tests", "test-plan-run", or passing a path to a
   docs/tests/*.md file.
 user-invocable: true
-argument-hint: "[auto|browser|manual] [path to docs/tests/*.md]"
+argument-hint: "[auto|browser] [path to docs/tests/*.md]"
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Task
 ---
 
@@ -18,11 +17,11 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Task
 
 <command_purpose> Run one scope of a reviewed test plan, leave the evidence in the document, and report what actually ran. </command_purpose>
 
-`/test-plan-run` obeys [the test-protocol spec](../test-protocol/SKILL.md) and embeds only its own prose: its argument parsing, how each mode drives its cases, its filled stamp template, and its terminal wording. Every shared rule — the preflights, the target-match gate, the assurance filters, the five `Status:` values and the cut-case exclusion, the `**Filter:**` grammar, the manual card, the receipts fields, the report's shape — lives in the spec and is cited, never restated.
+`/test-plan-run` obeys [the test-protocol spec](../test-protocol/SKILL.md) and embeds only its own prose: its argument parsing, how each mode drives its cases, its filled stamp template, and its terminal wording. Every shared rule — the preflights, the target-match gate, the assurance filters, the five `Status:` values and the cut-case exclusion, the `**Filter:**` grammar, the receipts fields, the report's shape — lives in the spec and is cited, never restated.
 
 It is the **consumer** half of the pair. `/test-plan` writes the document and stops; this skill is what acts on it, and it is the only skill that discovers an existing document to resume.
 
-**Invoking is the confirmation.** There is no "proceed?" prompt and no per-case gate. `manual` mode asks a question per case because performing the case is the point; no other mode asks anything.
+**Invoking is the confirmation.** There is no "proceed?" prompt and no per-case gate. No mode asks anything, and this skill never calls `AskUserQuestion`.
 
 ## Prerequisites
 
@@ -34,12 +33,12 @@ Follow [the spec's prerequisites](../test-protocol/SKILL.md#prerequisites) — t
 
 Parse the argument as **a leading scope token, then a path**:
 
-- The scope token is checked against the closed set `auto | browser | manual`. Whatever remains after it is a path to a `docs/tests/*.md` document.
-- **No leading token** → run `auto`, then `browser`. This is the no-argument default, and each mode exits cleanly on zero cases of its tag per [the spec](../test-protocol/SKILL.md#zero-cases-in-a-mode-is-success), so the default is safe on any document. `manual` is never part of it: it needs a human at the keyboard and is always asked for by name.
+- The scope token is checked against the closed set `auto | browser`. Whatever remains after it is a path to a `docs/tests/*.md` document.
+- **No leading token** → run `auto`, then `browser`. This is the no-argument default, and each mode exits cleanly on zero cases of its tag per [the spec](../test-protocol/SKILL.md#zero-cases-in-a-mode-is-success), so the default is safe on any document.
 - **A leading token that is not in the set and is not a path** → name it in one sentence and run the default, per [`/tldr`'s invalid-input shape](../tldr/SKILL.md). An unrecognized scope is not a stop; running nothing because of a typo is worse than running the default and saying so.
 - **An argument that is only a path** → the default scope, over that document.
 
-There is no `all` scope. `auto`, `browser`, and `manual` are the whole set, and a run covers one of them at a time.
+There is no `all` scope: the default already covers the whole set.
 
 ## Main Tasks
 
@@ -66,7 +65,7 @@ Then read the document in full.
 
 ### 2. Preflight
 
-Everything here runs **before any agent is dispatched, any test file is written, any browser session is driven, and any case is shown to a user.**
+Everything here runs **before any agent is dispatched, any test file is written, and any browser session is driven.**
 
 1. **Git.** `git rev-parse --show-toplevel` and `git rev-parse --abbrev-ref HEAD`. Not a git repository, or a detached `HEAD`, is a stop — the target gate compares against a branch name and has nothing to compare to.
 
@@ -77,7 +76,6 @@ Everything here runs **before any agent is dispatched, any test file is written,
 4. **Scope-specific, in the same pass:**
    - `auto` → detect the repo's test command with [`/land`'s ladder](../land/SKILL.md). Nothing detected → **stop** per [no runner, no writer](../test-protocol/SKILL.md#no-runner-no-writer), naming what was looked for. The writer is not dispatched.
    - `browser` → check whether Playwright or the Chrome tools are available this session. Neither → mark the mode's cases `blocked` and report it, per [no browser, no drive](../test-protocol/SKILL.md#no-browser-no-drive). This degrades; it never fails the run.
-   - `manual` → nothing to check. A human is the runner.
 
 ### 3. Run the scope
 
@@ -89,7 +87,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 3. **Select the cases to write.** Apply [the spec's re-run semantics](../test-protocol/SKILL.md#what-a-re-run-does) against the case IDs on disk: grep the test directories for each `auto` case's `T-NNN` ID. A `T-NNN` case whose ID is already in a test file is **re-verified**, never rewritten, whatever its `Status:`; only the cases with no test on disk go to the writer. A `V-NNN` case is selected by the same section's revise line. Every case already covered → dispatch no writer and go straight to the filters.
 
-4. **Run the revise cases** per [executing revise cases](../test-protocol/SKILL.md#executing-revise-cases): [the gate](../test-protocol/SKILL.md#the-gate) on every selected `V-NNN` case first, then whole-file deletes yourself and within-file deletes snapshotted and sent to the writer, per [delete](../test-protocol/SKILL.md#delete). A `regression` or a gate pass is recorded then and never reaches the writer.
+4. **Run the `delete` and `regression` cases** per [executing revise cases](../test-protocol/SKILL.md#executing-revise-cases): [the gate](../test-protocol/SKILL.md#the-gate) on every selected one first, then whole-file deletes yourself and within-file deletes snapshotted and sent to the writer, per [delete](../test-protocol/SKILL.md#delete). A `regression` or a gate pass is recorded then and never reaches the writer. `redundant` cases wait for step 8.
 
 5. **Dispatch the writer** with exactly the five values its [`## Inputs` section](../../agents/test-plan/test-writer.md) names:
 
@@ -116,9 +114,11 @@ Everything here runs **before any agent is dispatched, any test file is written,
    - Derive the live-service flag yourself per [the spec](../test-protocol/SKILL.md#live-service-tests): grep each written test for the live-service markers step 2 found. The writer's per-test hint is advisory — on disagreement run the full reruns and say so in one report line.
    - When a second failure deletes a test and the writer's fix round said it believes **the code under test is wrong**, carry that sentence into the report verbatim. A discarded test whose author thought the code was broken is the most useful line in the run; swallowing it is how a real bug ships.
 
-7. **Record the outcome per case** — a `Status:` value from [the spec's five](../test-protocol/SKILL.md#the-five-status-values) and a `**Filter:**` line in [the spec's grammar](../test-protocol/SKILL.md#the-filter-line), written directly under `Status:`, anchored on that case's `### T-<NNN>:` or `### V-<NNN>:` heading. One `**Filter:**` line per case: rewrite the existing one rather than adding a second. Once every revise outcome is recorded, delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
+7. **Record the outcome per case** — a `Status:` value from [the spec's five](../test-protocol/SKILL.md#the-five-status-values) and a `**Filter:**` line in [the spec's grammar](../test-protocol/SKILL.md#the-filter-line), written directly under `Status:`, anchored on that case's `### T-<NNN>:` or `### V-<NNN>:` heading. One `**Filter:**` line per case: rewrite the existing one rather than adding a second.
 
-8. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
+8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in one delete-only dispatch carrying only the `redundant` targets — it still carries the test directories and conventions; the digest and fixtures may be empty — confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
+
+9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
 
 #### `browser`
 
@@ -129,12 +129,6 @@ When `${CLAUDE_SKILL_DIR}/../stack/stack.sh check` exits 0, resolve the base URL
 A browser run writes **no `**Filter:**` line** — that slot is the assurance filters' signature and a driven flow has no filter behind it. Anything worth noting about a case goes in its `**Notes:**` field.
 
 Receipts for a browser run carry the per-case outcome in place of a runner's counts; there is no command and no exit code to report, and the fields that do not apply are stated as not applicable rather than invented. A run driven against the stack names its base URL in the block.
-
-#### `manual`
-
-Follow [the spec's presenting-a-case section](../test-protocol/SKILL.md#presenting-a-case) exactly — it owns the one-case-per-reply rule, the card, the four verbs, the numbered plain-text action line, the required free-text catch-all, and the self-loop. **Never call `AskUserQuestion`**, in this mode or anywhere in this skill.
-
-Per [the spec](../test-protocol/SKILL.md#presenting-a-case), the user's verdict goes to that case's `Status:` and the user's own words go to its `**Notes:**` field, verbatim. **Never to the `**Filter:**` slot.** Write both before showing the next card, so an interrupted walk resumes from the document.
 
 ### 4. Append the receipts
 
@@ -162,14 +156,14 @@ Follow [the spec's `tests-run` section](../test-protocol/SKILL.md#tests-run) —
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"test-plan-run","event":"tests-run","scope":"<auto|browser|manual>"} -->
+<!-- cc-forge-log v1: {"skill":"test-plan-run","event":"tests-run","scope":"<auto|browser>"} -->
 
 ### 🧾 /test-plan-run — tests run (`<scope>`)
 
 **Doc:** `docs/tests/<filename>`
-**Scope:** <auto | browser | manual>
+**Scope:** <auto | browser>
 **Result:** <n> pass / <n> fail / <n> blocked / <n> skip
-**Revised:** <n> deleted / <n> still valid / <n> regression
+**Revised:** <n> deleted / <n> still valid / <n> regression / <n> blocked
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
 ```
@@ -182,7 +176,7 @@ A no-argument run that covered two modes stamps **once per mode**, each with its
 
 ## What this skill never does
 
-- **It never rewrites a test on disk**; the only change to one is a within-file revise `delete` removing its named test, per [the spec](../test-protocol/SKILL.md#delete). There is no `--rewrite` flag and no prompt that offers one. Deleting the file by hand is how a human asks for a rewrite.
+- **It never rewrites a test on disk**; the only change to one is a within-file revise `delete` or a `redundant` removing its named test, per [the spec](../test-protocol/SKILL.md#delete). There is no `--rewrite` flag and no prompt that offers one. Deleting the file by hand is how a human asks for a rewrite.
 - **It never runs the suite.** Only this run's new or re-verified tests and the gate's single targets, per the spec — CI runs the suite once, off `/open-pr`'s push.
 - **It never commits, pushes, or stashes.** The tests land in the working tree and stay there.
 - **It never dispatches a lens or the synthesizer.** A document that does not exist is `/test-plan`'s problem; this skill consumes one that does.

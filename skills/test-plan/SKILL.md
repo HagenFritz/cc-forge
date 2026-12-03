@@ -28,7 +28,7 @@ It is the **producer** half of the pair. It writes the document and stops; `/tes
 
 Follow [the test-protocol spec](../test-protocol/SKILL.md#prerequisites) — it owns the git-repo baseline, resolving `docs/tests/` from the repo root, the gitignore posture, and the optional `cc-forge.local.md` keys.
 
-This skill adds none of its own. It runs no tests and needs no runner: a repo with neither simply yields a browser-or-manual document.
+This skill adds none of its own. It runs no tests and needs no runner: a repo with neither simply yields a browser-only document.
 
 ## Input
 
@@ -48,13 +48,13 @@ Run these before anything is dispatched:
 - **Default branch** — the diff base for the digest, the blast-radius lens, and the judge.
 - **Origin documents** — the newest `docs/plans/*.md` whose frontmatter names this branch's issue or whose title matches the branch, and the brainstorm its `origin:` field names. An argument-supplied path skips this discovery.
 - **Work doc** — per [the work-protocol readers rule](../work-protocol/SKILL.md#readers): the newest `docs/work/*.md` whose `target:` matches this branch. No match, or no doc, means none is passed — never a stop.
-- **Linked issue and PR** — the issue number from the branch name, and `gh pr view --json number,body` for an open PR on this branch. Both are ladder rungs and the stamp's target.
+- **Linked issue** — the issue number from the branch name, the stamp's target.
 
 ### 2. Resolve the intent
 
-Descend [the spec's spec-lens input ladder](../test-protocol/SKILL.md#spec-lens-input-ladder) over what step 1 found, and record which rung yielded text — the completion report and the lens brief both name it.
+Descend [the spec's spec-lens input ladder](../test-protocol/SKILL.md#spec-lens-input-ladder) over what step 1 found, build the requirement list it defines, and record which rung yielded it — the completion report and the lens brief both name it.
 
-**The ladder's last rung is a stop.** With no plan, no brainstorm, no issue body, and no PR body, emit its stop message and end the run. Dispatch no lens, build no digest, write nothing.
+**The ladder's last rung is a stop.** With no requirement list from the plan or the brainstorm, emit the stop message that fits — no doc at all, or a doc that names no `R`-ID — and end the run. Dispatch no lens, build no digest, write nothing.
 
 Carry only the fields for the units this branch's diff touches, per [the brief-is-bounded rule](../test-protocol/SKILL.md#the-brief-is-bounded).
 
@@ -94,6 +94,7 @@ Each brief carries exactly the values that lens's `## Inputs` section names, and
 Task forge:test-plan:spec-lens(
   - the ladder-resolved requirements or plan fields, verbatim, bounded to this diff's units
   - the name of the rung they came from
+  - the requirement list, each R-ID with its text
   - the surface digest
   - the repo's test conventions
   - the file names of existing tests
@@ -101,6 +102,7 @@ Task forge:test-plan:spec-lens(
 
 Task forge:test-plan:blast-radius-lens(
   - the diff, or the base ref to diff against
+  - the requirement list, each R-ID with its text
   - the surface digest
   - the repo's test conventions
   - the work doc's absolute path, when step 1 found one
@@ -119,7 +121,7 @@ Handle an empty or failed lens by [the spec's lens-failure posture](../test-prot
 
 ### 6. Persist and synthesize
 
-Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with the six values its `## Inputs` section names, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
+Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with the seven values its `## Inputs` section names, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
 
 The synthesizer is always-run infrastructure: never count it among the lenses and never list it in a roster.
 
@@ -146,7 +148,7 @@ A failed dispatch, a rejected return, or a write that stopped partway is handled
 
 ### 9. Report
 
-Emit [the spec's completion report](../test-protocol/SKILL.md#the-completion-report) with `Test plan written` as the heading, filled from the document's own sections as step 8 left it — the case table from its `### T-<NNN>:` blocks, counting no [cut case](../test-protocol/SKILL.md#the-five-status-values), plus a `revise` row from its `### V-<NNN>:` blocks, `Dropped` from its `## Drop List`, `Judge` from its `judged:` key and the `**Judge:** cut` lines actually present, `Lenses` from its frontmatter plus the rung that fed the spec lens. `Receipts` is empty on a producer run and the heading is never omitted.
+Emit [the spec's completion report](../test-protocol/SKILL.md#the-completion-report) with `Test plan written` as the heading, filled from the document's own sections as step 8 left it — the case table from its `### T-<NNN>:` blocks, counting no [cut case](../test-protocol/SKILL.md#the-five-status-values), plus a `revise` row from its `### V-<NNN>:` blocks, `Dropped` from its `## Drop List`, `Judge` from its `judged:` key and the `**Judge:** cut` lines actually present, `Lenses` from its frontmatter plus the rung that fed the spec lens (`plan` or `brainstorm`). `Receipts` is empty on a producer run and the heading is never omitted.
 
 **Read the counts; never assume a shape.** A document with zero surviving cases is a valid outcome, by either road: the synthesizer kept none — its Drop List is the whole of it — or the judge cut every `T-NNN` case, which the report states plainly. The summary must hold up with no `### T-` or `### V-` block present, and with every `### T-` block cut.
 
@@ -166,7 +168,7 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 ### 🧪 /test-plan — test plan written
 
 **Doc:** `docs/tests/<filename>`
-**Cases:** <n> auto / <n> browser / <n> manual / <n> revise
+**Cases:** <n> auto / <n> browser / <n> revise
 **Dropped:** <n>
 **Judge:** <the doc's `judged:` value>
 **Lenses:** <which contributed; any empty or failed>

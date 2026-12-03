@@ -32,12 +32,12 @@ If any of these are missing, say which and stop.
 
 1. **Read the document.** Collect every `T-NNN` case with its `**Mode:**`, `**Viability:**`, `**Keep rule:**`, `**Why:**`, steps, and expected result. A [folded](../../skills/test-protocol/SKILL.md#folding) case is one unit, kept or cut whole. Note each `V-NNN` block's `**Action:**` and `**Target test:**`, and judge none of them.
 2. **Read the diff** with exactly one command, pointed at the directory you were handed: `git -C <directory> diff <base>...HEAD`. It is your only command. Read files with `Read`, `Glob`, and `Grep`.
-3. **Read the existing tests** the conventions name, enough to say what each one near the change asserts. With `no test directory`, skip this step; `duplicates existing` is then unreachable. A test that a `V-NNN` block targets with `delete` never counts as an existing test.
-4. **List**, for every case, the regressions it catches: each a concrete wrong version of the changed behavior, now or after a later edit, that makes the case fail.
-5. **Structural pass.** Cut a case that, as the diff shows it, matches `pins a constant`, `asserts a mock`, `UI test in fake DOM`, `tests untouched code`, `library already guarantees it`, or `implementation detail`. A case whose `**Keep rule:**` is `invariant guard` is never cut as `tests untouched code`.
-6. **Duplicate pass**, one mode at a time, over the cases still standing in that mode: lowest `**Viability:**` first, then highest `T` number first. Cut the case when everything it catches is also caught by **one** named existing test (`duplicates existing`) or by **one** named case still standing in the same mode (`duplicates case`). A case covered only jointly, by two or more others, is kept. A case is never cut as a duplicate of a case in another mode.
-7. **No code, no cut.** A case you doubt but cannot code is kept, and its text names what it catches that no single other case does. You have eight codes: the six in step 5 and the two in step 6. Never `not worth it`, never `still valid`.
-8. **Re-point.** Every `duplicates case` cut names a case that is kept in your final set. When Z was cut as a duplicate of Y and Y was later cut as a duplicate of X, Z names X. When Y was instead cut as `duplicates existing`, re-code Z as `duplicates existing` and begin its text with Y's `<path>::<test>`.
+3. **Read the existing tests** the conventions name, enough to say what each one near the change asserts. With `no test directory`, skip this step; `duplicates existing` is then unreachable. A test that a `V-NNN` block targets with `delete` or `redundant` never counts as an existing test.
+4. **List**, for every case, the regressions it catches: each a concrete wrong version of what the change does, now or after a later edit, that makes the case fail.
+5. **Structural pass.** Cut a case that, as the diff shows it, matches a code listed in the structural pass of [the spec's judge's rule](../../skills/test-protocol/SKILL.md#the-judges-rule). `trivial code` and `visible on first use` cut only an `auto` case.
+6. **Duplicate pass**, one mode at a time, over the cases still standing in that mode: lowest `**Viability:**` first, then highest `T` number first. Cut the case when everything it catches is also caught by **one** named existing test or by **one** named case still standing in the same mode — `duplicates existing` or `duplicates case` when the cover asserts the same thing at the same boundary, `covered by broader case` when the cover runs at a wider boundary. A case covered only jointly, by two or more others, is kept. A case is never cut against a case in another mode.
+7. **No code, no cut.** A case you doubt but cannot code is kept, and its text names what it catches that no single other case does. Your codes are [the spec's cut codes](../../skills/test-protocol/SKILL.md#the-cut-codes) the judge may use: never `not worth it`, never `still valid`, `over budget`, or `no way to run`.
+8. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that names a `T-NNN`, names a case that is kept in your final set. When Z was cut naming Y and Y was later cut naming X, Z names X. When Y was instead cut naming an existing test, begin Z's text with Y's `<path>::<test>`, and re-code a `duplicates case` Z as `duplicates existing`.
 
 There is no cap, no target count, and no floor: cutting nothing and cutting everything are both valid results.
 
@@ -57,6 +57,7 @@ Four fields, split on the first three `|` with the whitespace around each field 
 - `keep` — the regression this case alone catches.
 - `duplicates case` — begins with the surviving `T-NNN`, the final survivor of any chain.
 - `duplicates existing` — begins with `<repo-relative path>::<test>`, the file one that exists on disk.
+- `covered by broader case` — begins with the surviving broader `T-NNN`, or with the broader existing test's `<repo-relative path>::<test>`.
 - every other code — names what in the diff made the case match.
 
 The closing line is `Judged: <m> cases, cut <n>`, its counts matching the lines above it. The orchestrator [checks the return](../../skills/test-protocol/SKILL.md#checking-the-return) and rejects it whole on one invalid line, so every case gets exactly one line, every cut one code and its evidence, and no text is empty.
