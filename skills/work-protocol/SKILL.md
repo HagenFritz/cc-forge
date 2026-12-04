@@ -142,8 +142,8 @@ contract; the orchestrator records them. One entry per test:
 - **De-duped by path.** A second report of the same `<path>[::<name>]` merges into the
   existing entry: its unit ordinal is added and its reason merged into the sentence, never
   a second entry.
-- Entries are appended, never removed by a writer. Judging them — delete, regression, or still
-  valid — belongs to the test pipeline under
+- Entries are appended, never removed by a writer. Judging them — `delete`, `redundant`,
+  `regression`, `update`, or `still valid` — belongs to the test pipeline under
   [`test-protocol`](../test-protocol/SKILL.md), not to this doc.
 - No entries: `_None reported._` under the heading.
 
@@ -249,6 +249,12 @@ orchestrator's own review sent back and a re-dispatch removed is not carded.
 `forge:workflow:scope-observer` holds `Read, Glob, Grep, Bash` and no `Write` or `Edit`,
 so flagging is all it can do. It has two modes.
 
+**The observer gets this spec's path.** The caller resolves
+`${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` to an absolute path and passes it as the
+first value of every observer dispatch, in both modes. The observer reads the spec before
+anything else and stops with `spec not readable: <path>` when it cannot; the caller handles
+that stop as [an observer failure](#failure).
+
 ### `unit` mode
 
 Audits one unit's diff against that unit's plan fields.
@@ -258,7 +264,7 @@ Audits one unit's diff against that unit's plan fields.
 | `/work` | after the orchestrator's conformance review, **before** the unit's commit | the uncommitted working tree: `git diff HEAD` plus the untracked files `git status --porcelain` lists, which `git diff` never shows |
 | `/work` (resume) | on resume, for a committed unit with no [observed marker](#the-observed-marker), before any new work | that unit's commit range, `git diff <base>..<head>` |
 
-**Inputs:** the absolute plan path, the unit ordinal, the diff or range, the
+**Inputs:** this spec's absolute path, the absolute plan path, the unit ordinal, the diff or range, the
 orchestrator's addenda list (empty when there are none), and optionally the working
 directory — the absolute path of the tree to audit, defaulting to the current directory.
 
@@ -271,7 +277,7 @@ orchestrator's words, not the worker's return, so passing them does not breach t
 Runs once, after the last unit, over every unit the run committed — units reported blocked
 and units the plan marks `retired` are not checked.
 
-**Inputs:** the absolute plan path, the unit ordinals to check, and optionally the working
+**Inputs:** this spec's absolute path, the absolute plan path, the unit ordinals to check, and optionally the working
 directory, as in [`unit` mode](#unit-mode). It checks each unit's `Verification`
 lines against the tree **with read-only commands only** — `grep`, `ls`, `git`, and file
 reads. A line that would need project code executed is behavioral and is **skipped
@@ -367,7 +373,8 @@ branch.
 
 - **A mismatch or no doc means no work doc is passed** — never a stop, never a warning
   that halts. The lens simply runs without one.
-- **Only the blast-radius lens receives it, and only for `## Tests to Revisit`.** The spec
+- **Only the blast-radius lens receives it, and only for `## Tests to Revisit`.**
+  `/test-plan-run`'s pre-run also reads that section's paths, and nothing else. The spec
   lens never does. What the lens does with the entries is
   [`test-protocol`](../test-protocol/SKILL.md)'s.
 

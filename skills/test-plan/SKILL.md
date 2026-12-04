@@ -101,6 +101,7 @@ Task forge:test-plan:spec-lens(
 )
 
 Task forge:test-plan:blast-radius-lens(
+  - the absolute path of the test-protocol spec
   - the diff, or the base ref to diff against
   - the requirement list, each R-ID with its text
   - the surface digest
@@ -109,6 +110,7 @@ Task forge:test-plan:blast-radius-lens(
 )
 
 Task forge:test-plan:surface-lens(
+  - the absolute path of the test-protocol spec
   - the changed file paths
   - the surface digest
   - the repo's UI conventions, if step 4 found any
@@ -121,7 +123,7 @@ Handle an empty or failed lens by [the spec's lens-failure posture](../test-prot
 
 ### 6. Persist and synthesize
 
-Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with the seven values its `## Inputs` section names, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
+Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with every value its `## Inputs` section names, the test-protocol spec's absolute path first, lens output attributed per lens so it can write `**Source:**`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
 
 The synthesizer is always-run infrastructure: never count it among the lenses and never list it in a roster.
 
@@ -133,10 +135,11 @@ Follow [the spec's verification section](../test-protocol/SKILL.md#verifying-the
 
 Follow [the spec's judge section](../test-protocol/SKILL.md#the-judge) — it owns when the judge runs and when it does not, the dispatch block, [the rule](../test-protocol/SKILL.md#the-judges-rule), [the return](../test-protocol/SKILL.md#the-judges-return) and [the checks on it](../test-protocol/SKILL.md#checking-the-return), [the write order](../test-protocol/SKILL.md#writing-the-verdicts), [the `**Judge:**` line](../test-protocol/SKILL.md#the-judge-line), and the `judged:` key in [the frontmatter](../test-protocol/SKILL.md#frontmatter).
 
-This skill's four values, in the dispatch block's order:
+This skill's values, in the dispatch block's order:
 
 ```
 Task forge:test-plan:test-judge(
+  - the absolute path of the test-protocol spec
   - the absolute path of the document step 7 verified
   - the repo root from step 1
   - the default branch from step 1

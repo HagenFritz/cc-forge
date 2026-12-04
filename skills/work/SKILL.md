@@ -76,7 +76,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    Once the user has approved the start, create the run's work doc in `docs/work/` per [the work-protocol spec](../work-protocol/SKILL.md#the-document) — its filename, frontmatter (`base:` is `git rev-parse HEAD` now), four sections, and empty-section placeholders are all the spec's. Seed `## Decisions` from the `Deferred to Implementation` questions resolved in step 1. When the input is a spec or todo file with no plan units, the Deviations section takes the spec's no-plan state and no observer runs this run.
 
-   **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched.
+   **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched. Each such dispatch passes `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md`, resolved to an absolute path, as its first value.
 
 ### Phase 2: Execute
 
@@ -112,7 +112,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The orchestrator's review** is conformance-level: the diff does what the unit's Goal says, stays inside the unit's Files and the plan's Scope Boundaries, and matches repo conventions. `Verification` is not checked here — the observer's wrap-up pass owns it. Deviations the worker justified are accepted or sent back with a follow-up dispatch; unjustified drift is a re-dispatch with a corrected brief. Never fix it by hand.
 
-   **The observer dispatch** — after the review, before the commit. Dispatch `forge:workflow:scope-observer` in `unit` mode with the inputs [the spec names](../work-protocol/SKILL.md#unit-mode): the absolute plan path, the unit ordinal, the uncommitted working tree, and this unit's addenda list. The observer brief carries nothing from the worker's return — not its summary, its deviations, or its reasons. A failed dispatch is handled per [the spec](../work-protocol/SKILL.md#failure): the unit commits anyway.
+   **The observer dispatch** — after the review, before the commit. Dispatch `forge:workflow:scope-observer` in `unit` mode with the inputs [the spec names](../work-protocol/SKILL.md#unit-mode): the spec's path, `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` resolved to an absolute path, then the absolute plan path, the unit ordinal, the uncommitted working tree, and this unit's addenda list. The observer brief carries nothing from the worker's return — not its summary, its deviations, or its reasons. A failed dispatch is handled per [the spec](../work-protocol/SKILL.md#failure): the unit commits anyway.
 
    **The work doc update** — after the commit and the digest, one update per [the spec's lifecycle](../work-protocol/SKILL.md#lifecycle):
    - Rewrite `## Changes` from git and the accumulated per-file summary lines.
@@ -254,7 +254,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 1. **Wrap-Up Observer Pass**
 
-   Dispatch `forge:workflow:scope-observer` once in [`wrap-up` mode](../work-protocol/SKILL.md#wrap-up-mode) with the absolute plan path and the ordinals of every unit this run committed — never a blocked one. This is the run's only check of the plan's `Verification` lines. Record its cards, numbered per the spec, and the wrap-up marker; a failed dispatch is recorded per [the spec](../work-protocol/SKILL.md#failure) and never blocks. When the Deviations section carries the no-plan state, skip the dispatch. Either way, then set the work doc's `status: complete`.
+   Dispatch `forge:workflow:scope-observer` once in [`wrap-up` mode](../work-protocol/SKILL.md#wrap-up-mode) with the spec's path, `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` resolved to an absolute path, then the absolute plan path and the ordinals of every unit this run committed — never a blocked one. This is the run's only check of the plan's `Verification` lines. Record its cards, numbered per the spec, and the wrap-up marker; a failed dispatch is recorded per [the spec](../work-protocol/SKILL.md#failure) and never blocks. When the Deviations section carries the no-plan state, skip the dispatch. Either way, then set the work doc's `status: complete`.
 
 2. **Update Plan Status**
 

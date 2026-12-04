@@ -96,12 +96,19 @@ own agent list, there is exactly one test roster.
 | `forge:test-plan:surface-lens` | `Read, Glob, Grep, Bash` | proposes browser cases from changed UI paths |
 | `forge:test-plan:test-synthesizer` | `Read, Write, Glob, Grep` | de-dupes, tags, applies the keep and drop rules, formats the revise verdicts, writes the document |
 | `forge:test-plan:test-judge` | `Read, Glob, Grep, Bash` | compares the kept `T-NNN` cases with each other, the diff, and the existing tests; returns one keep-or-cut verdict per case; never writes |
-| `forge:test-plan:test-writer` | `Read, Write, Glob, Grep` | writes the `auto` tests and removes a within-file `delete`'s or `redundant`'s named test; never runs anything |
+| `forge:test-plan:test-writer` | `Read, Write, Glob, Grep` | writes the `auto` tests, removes a within-file `delete`'s or `redundant`'s named test, and corrects an `update`'s stale check; never runs anything |
 
 **The synthesizer, the judge, and the writer are always-run infrastructure** — never list
 any of them in a caller's lens roster and never count any among the lenses whose output is
 synthesized. The judge is dispatched by `/test-plan`, per [the judge](#the-judge). The
 writer is dispatched by `/test-plan-run auto`; `/test-plan` never dispatches it.
+
+**Every roster agent but the spec lens gets this spec's path.** The caller resolves
+`${CLAUDE_SKILL_DIR}/../test-protocol/SKILL.md` to an absolute path and passes it as the
+first value of every dispatch to the blast-radius lens, the surface lens, the synthesizer,
+the judge, and the writer. The spec lens has no file tools and gets none. Each agent reads
+the spec before anything else and stops with `spec not readable: <path>` when it cannot;
+the caller handles that stop by its existing failure posture for that agent.
 
 **No caller adds, substitutes, or skips a roster agent.** A lens that fails is handled by
 [the lens-failure posture](#lens-failure-posture), not replaced.
@@ -175,13 +182,12 @@ and reading widely is its job.
 
 **May not:** propose cases for the intended new behavior. That is the spec lens's output,
 and duplicating it wastes the de-dupe budget rather than adding coverage. Its regression
-cases are `named risk` candidates, held to [the adjacent-risk test](#drop) and
-[the caps](#caps).
+cases are `named risk` candidates, held to [the adjacent-risk test](#drop).
 
 **May receive:** the path of the branch's work doc, when [readers](../work-protocol/SKILL.md#readers)
-finds one. It reads only `## Tests to Revisit` and returns a **revise verdict** per entry —
-`delete`, `regression`, or `still valid` — in a block separate from its regression cases. It
-may add stale tests the entries missed, and should err broad: a stale test left alone
+finds one. It reads only `## Tests to Revisit` and returns a **revise verdict** for every
+entry — `delete`, `update`, `regression`, or `still valid` — in a block separate from its
+regression cases; an entry left without a verdict is a gap. It may add stale tests the entries missed, and should err broad: a stale test left alone
 fails in CI, while one proposed and found `still valid` costs one gated run. With no work
 doc it still proposes revise verdicts for any stale test it finds on its own. The verdict
 is the lens's alone; see [the revise bucket](#the-revise-bucket).
@@ -190,7 +196,7 @@ is the lens's alone; see [the revise bucket](#the-revise-bucket).
 code the diff touches — never a whole-suite sweep — and returns `redundant` for a test whose
 regressions are all caught by one other existing test, or by the case one requirement in
 the list will get at a wider boundary. It names that cover as `<path>::<test>` or `R<n>`.
-Delete-only: it never proposes rewriting or merging a test.
+It never proposes merging tests; `update` is the one edit path.
 
 ### Surface lens
 
@@ -262,9 +268,10 @@ no UI to drive — is dropped as `no way to run`.
 
 ## Keep and drop rules
 
-The synthesizer applies the keep, drop, folding, sweep, and cap rules below, and only
-these, in [the synthesis order](#synthesis-order). [The cut codes](#the-cut-codes) belong
-to the walk and the judge.
+The synthesizer applies the keep, drop, folding, and sweep rules below, and only these, in
+[the synthesis order](#synthesis-order). It keeps every case that survives them, with no
+count limit: [the judge](#the-judge) owns the budget. [The cut codes](#the-cut-codes)
+belong to the walk and the judge.
 
 ### Keep
 
@@ -296,11 +303,12 @@ holds:
 | `library already guarantees it` | asserts what a library or framework guarantees rather than what the change decided — a query-param bound the framework enforces, a type the schema library rejects |
 | `trivial code` | `auto` only: asserts a one-line branch, a passthrough, a refusal, a cap, a plain CRUD round trip, or an argparse or schema check |
 | `visible on first use` | `auto` only: catches a wrong default or a missing field that anyone would see the first time the feature is used in dev |
-| `over budget` | overflow past [the caps](#caps) |
 | `no way to run` | neither an `auto` test nor a browser drive can run it — a judgment-only UI check, or any case in a repo with no runner and no UI |
 | `still valid` | a revise proposal the blast-radius lens judged still valid, or a `redundant` one whose cover does not resolve, per [the revise bucket](#the-revise-bucket) |
+| `invalid target` | a whole-file target on any action but `delete`, or the outer of two revise targets that nest — the narrower one is kept — per [the revise bucket](#the-revise-bucket) |
 
-No drop reason re-judges a revise proposal; only `still valid` drops one.
+No drop reason re-judges a revise proposal; only `still valid` and `invalid target` drop one,
+and each of their rows begins its Note with the target `<path>[::<test>]`.
 
 **The adjacent-risk test.** A blast-radius case is a `named risk` only when its `**Why:**`
 names a changed line or branch and the call path by which the change reaches the asserted
@@ -322,9 +330,8 @@ per listed row, so a failure still names the row that broke.
   assertion, it only removes the per-case test scaffolding.
 - Fold after the keep and drop rules, within one `**Mode:**`, and never a revise case. A
   `requirement R<n>` case folds only with cases for the same `R<n>`.
-- Folding is not capping. It changes the unit from one test per behavior to one test per
-  shape; every surviving behavior is still asserted. A folded case counts as one against
-  [the caps](#caps).
+- Folding never removes a behavior. It changes the unit from one test per behavior to one
+  test per shape; every surviving behavior is still asserted.
 - `browser` cases on one flow merge by [browser sweeps](#browser-sweeps), not by folding.
 
 ### Browser sweeps
@@ -337,21 +344,9 @@ fits no flow is a flow of its own. A merged case keeps every check its sources c
 takes the highest `**Viability:**` among them. This is not folding: the checks need not
 share a shape, only a flow.
 
-### Caps
-
-- **One `auto` case per requirement.** Among the `auto` cases left for one `R<n>`, keep
-  the higher `**Viability:**`, ties to the earlier proposal. The rest drop as
-  `over budget`.
-- **At most two `named risk` cases**, ranked by `**Viability:**`, ties to the earlier
-  proposal. The rest drop as `over budget`.
-- **At most 10 `browser` cases**, one per flow, ranked by `**Viability:**`, ties to the
-  earlier proposal. The rest drop as `over budget`.
-
-The caps bind `T-NNN` cases only; the revise bucket has none.
-
 ### Synthesis order
 
-Tag → keep and drop → fold → browser sweeps → caps → number → resolve revise covers. A Drop
+Tag → keep and drop → fold → browser sweeps → number → resolve revise covers. A Drop
 List note that names a kept case uses that case's final `T-NNN`.
 
 ### The Drop List
@@ -369,10 +364,6 @@ reuse the shared ones byte for byte, so a cut and a synthesizer drop count toget
 writes the heading with `_None — every proposed case was kept._` beneath it, so a reader
 can tell "nothing was dropped" from "the section was skipped."
 
-**The synthesizer caps; the judge does not.** The synthesizer keeps what survives
-[the caps](#caps), and [the judge](#the-judge) may then cut a kept case under its own rule,
-with no count and no target.
-
 ### The cut codes
 
 A cut takes a kept `T-NNN` case out after synthesis and carries exactly one code. Two
@@ -382,7 +373,7 @@ on [the `**Judge:**` line](#the-judge-line). The synthesizer never cuts; it drop
 The shared codes are [the drop reasons](#drop) `pins a constant`, `asserts a mock`,
 `duplicates existing`, `UI test in fake DOM`, `tests untouched code`,
 `library already guarantees it`, `trivial code`, and `visible on first use`, spelled byte
-for byte, each with the mode scope the drop table gives it. Four belong to cuts alone:
+for byte, each with the mode scope the drop table gives it. Six belong to cuts alone:
 
 | Code | What it catches |
 |---|---|
@@ -390,10 +381,13 @@ for byte, each with the mode scope the drop table gives it. Four belong to cuts 
 | `duplicates case` | another case in this plan, in the same mode, covers it; the text names the `T-NNN` |
 | `implementation detail` | asserts how, not what; a refactor breaks it |
 | `not worth it` | real risk, too small for the test's cost |
+| `cosmetic` | judge only: the only regression it catches is cosmetic — severity 3; the text begins `S3 · <the cosmetic regression>` |
+| `over budget` | judge only: a severity-2 case past its mode's budget; the text begins `S2 · <the regression given up>` |
 
-- **The walk** may use every code.
+- **The walk** may use every code but `cosmetic` and `over budget`, which belong to the
+  judge's severity and budget passes.
 - **The judge** may use every code but `not worth it`, which is a human's call.
-- **Neither** uses `still valid`, `over budget`, or `no way to run`; those only drop.
+- **Neither** uses `still valid`, `invalid target`, or `no way to run`; those only drop.
 
 ## The revise bucket
 
@@ -402,35 +396,48 @@ Existing tests the change made stale. They are not new cases, so they live apart
 
 - **IDs are `V-NNN`**, numbered in their own sequence from `V-001`, under a `## Revise`
   heading in the document. `**Mode:**` is always `auto`.
-- **Three extra fields**, directly after `**Mode:**`, the third on `redundant` only:
-  - `**Action:** delete | redundant | regression`:
+- **Three extra fields**, directly after `**Mode:**`, the third on `redundant` and
+  sometimes `delete`:
+  - `**Action:** delete | update | redundant | regression`:
     - `delete` — the test covers code the change removed, or behavior a plan Requirement
       or unit intentionally changed. Its `**Why:**` cites the removed code or the
-      Requirement or unit. Nothing is rewritten: the new behavior's test is the spec
-      lens's ordinary `T-NNN` case.
+      Requirement or unit. The new behavior's test is the spec lens's ordinary `T-NNN`
+      case.
+    - `update` — the test fails because of an intended change, and the test is still worth
+      keeping once its stale expectation is corrected. Its `**Why:**` names the intended
+      change — a plan Requirement, a unit, or removed or renamed code — and the new
+      expectation.
     - `redundant` — the test still holds, but every regression it catches is caught by
       one other test, its `**Covered by:**`. Its `**Why:**` names what the cover catches.
-      Delete-only: nothing is rewritten or merged.
-    - `regression` — the test fails and no removed code or intended change explains it:
-      the test is right and the code is wrong. Never touched; left to fail in CI.
-  - `**Target test:** <path>::<test name>` — the path is absolute and repo-local; without
-    `::<test name>` the target is the whole file, which only a `delete` may name.
-  - `**Covered by:** <path>::<test name> | T-NNN` — `redundant` only, directly after
-    `**Target test:**`, always one test and never a whole file: an existing test, or the
-    `auto` `T-NNN` case the synthesizer kept for the requirement the lens named.
-- **The verdict is the blast-radius lens's**: `delete`, `redundant`, `regression`, or
-  `still valid` per entry. The synthesizer never sees the diff, so it de-dupes the verdicts
-  by target and formats them, and never judges one: a `delete`, `redundant`, or
-  `regression` becomes a `V-NNN` block; a `still valid` becomes a Drop List row with reason
-  `still valid`.
-- **The synthesizer resolves a `redundant` cover** last in
-  [the synthesis order](#synthesis-order). An existing `<path>::<test>` is written as
-  given; an `R<n>` becomes the `auto` `T-NNN` kept with `**Keep rule:** requirement R<n>`.
-  A cover with no `auto` case kept for its requirement, or a cover that is itself another
-  `V-NNN` block's target, drops the verdict as `still valid`.
+      Nothing is merged.
+    - `regression` — the test fails and no intended change explains the failure: the test
+      is right and the code is wrong. Never touched; left to fail in CI.
+  - `**Target test:** <path>::<test name>` — the path is absolute and repo-local. A target
+    is a test that collects; without `::<test name>` the target is the whole file, which
+    only a `delete` may name. A helper, a fake class, or a fixture is never a target: the
+    lens names the tests that use it.
+  - `**Covered by:** <path>::<test name> | T-NNN` — directly after `**Target test:**`,
+    always one test and never a whole file. On `redundant` it is required: an existing
+    test, or the `auto` `T-NNN` case the synthesizer kept for the requirement the lens
+    named. On `delete` it is optional and names a kept `browser` `T-NNN` that covers a
+    failing UI test — a record only, never checked at run time. No other action carries it.
+- **The verdict is the blast-radius lens's**: `delete`, `update`, `redundant`,
+  `regression`, or `still valid`, one for every `## Tests to Revisit` entry. The
+  synthesizer never sees the diff, so it de-dupes the verdicts by target and formats them,
+  and never judges one: a `delete`, `update`, `redundant`, or `regression` becomes a
+  `V-NNN` block; a `still valid` becomes a Drop List row with reason `still valid`.
+- **The synthesizer refuses a bad target** as `invalid target`: a whole-file target on any
+  action but `delete`, and the outer of two targets that nest (a whole file and a test
+  in it), keeping the narrower one. It checks only the target's shape, never the verdict.
+- **The synthesizer resolves a cover** last in [the synthesis order](#synthesis-order).
+  On `redundant`, an existing `<path>::<test>` is written as given; an `R<n>` becomes the
+  `auto` `T-NNN` kept with `**Keep rule:** requirement R<n>`. A cover with no `auto` case
+  kept for its requirement, or a cover that is itself another `V-NNN` block's target,
+  drops the verdict as `still valid`. On `delete`, a browser cover the lens named by flow
+  becomes the kept `browser` `T-NNN` whose `**Flow:**` matches it; with no match the
+  block is written as a plain `delete`, with no `**Covered by:**`.
 - **The keep and drop rules do not re-judge a revise verdict.** `tests untouched code` never
   applies — a revise target is by definition existing test code.
-- **The revise bucket has no cap**; [the caps](#caps) bind only `T-NNN` cases.
 - Executed per [executing revise cases](#executing-revise-cases).
 
 ## The raw scratch contract
@@ -484,6 +491,7 @@ Collect every lens's output and dispatch a single synthesis task:
 
 ```
 Task forge:test-plan:test-synthesizer(
+  - the absolute path of the test-protocol spec
   - every lens's proposed cases, verbatim
   - the requirement list, each R-ID with its text
   - the surface digest
@@ -510,8 +518,8 @@ proposed cases:
 kept + dropped + merged  ≈  raw proposed
 ```
 
-Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` row is
-dropped. A case [folded](#folding) into another, or merged into a flow's
+Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` or
+`invalid target` row is dropped. A case [folded](#folding) into another, or merged into a flow's
 [sweep](#browser-sweeps), counts as merged.
 
 A large shortfall means the payload overflowed the synthesizer's context and cases were
@@ -555,6 +563,7 @@ It judges every `T-NNN` case in every mode and never a `V-NNN` case.
 
 ```
 Task forge:test-plan:test-judge(
+  - the absolute path of the test-protocol spec
   - the absolute path of the verified document
   - the absolute path of the directory to run git in
   - the base ref the branch is diffed against
@@ -573,27 +582,49 @@ handed.
 
 **A regression** is a concrete wrong version of what the change does, now or after a later
 edit, that makes the case fail. **A case stays only if it catches a regression that no
-single other case and no single existing test catches.** There is no cap and no target
-count.
+single other case and no single existing test catches, the regression is not cosmetic, and
+the case fits its mode's budget.**
+
+**Severity** is the worst regression a case catches:
+
+- **S1** — silent or irreversible: data is lost or wrong and nobody notices in dev.
+- **S2** — wrong, but visible the first time the feature is used.
+- **S3** — cosmetic.
+
+**The budget** is per mode: 8 `auto` cases and 10 `browser` cases. It is fixed here and
+not configurable.
 
 The judge follows this procedure, in this order:
 
-1. **List.** For every `T-NNN` case, list the regressions it catches. A
-   [folded](#folding) case is one unit — kept or cut whole.
+1. **List.** For every `T-NNN` case, list the regressions it catches, the changed code
+   path it exercises — a named line, branch, or function in the diff — and its severity.
+   A [folded](#folding) case is one unit — kept or cut whole, with the highest severity
+   among its rows.
 2. **Structural pass.** A case that, as the diff now shows it, matches `pins a constant`,
    `asserts a mock`, `UI test in fake DOM`, `tests untouched code`,
    `library already guarantees it`, `trivial code`, `visible on first use`, or
    `implementation detail` is cut under that code. `trivial code` and
    `visible on first use` cut only an `auto` case.
-3. **Duplicate pass.** One mode at a time, over the cases still standing in that mode:
+3. **Severity pass.** Cut every case still standing whose severity is S3, as `cosmetic`.
+   Severity is a property of one case, so this pass runs before the duplicate pass and no
+   duplicate cut can name an S3 case as its cover.
+4. **Duplicate pass.** One mode at a time, over the cases still standing in that mode:
    lowest `**Viability:**` first, then highest `T` number first. Cut the case when
    everything it catches is also caught by one named existing test or by one named case
    still standing in the same mode: `duplicates existing` or `duplicates case` when the
    cover asserts the same thing at the same boundary, `covered by broader case` when the
    cover runs at a wider boundary. Otherwise keep it, and name what it catches that no
-   single other case does.
-4. **No code, no cut.** A case no code fits is kept.
-5. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that
+   single other case does. Duplicate cuts apply to S1 cases too.
+5. **Budget pass.** One mode at a time, over the cases still standing in that mode:
+   - **Always kept, even past the budget:** every S1 case, and every **named cover** — a
+     case that another case's `duplicates case` or `covered by broader case` cut names.
+     A named cover takes the highest severity among itself and the cases cut in its
+     favor.
+   - **S2 cases fill the remaining slots**, up to the budget less the cases always kept,
+     by highest `**Viability:**` first, ties to the lower `T` number.
+   - **The rest are cut `over budget`.** A folded case counts as one.
+6. **No code, no cut.** A case no code fits is kept.
+7. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that
    names a `T-NNN`, names a case that is kept in the final set. When Z was cut naming Y
    and Y was later cut naming X, Z names X. When Y was instead cut naming an existing
    test, Z's text begins with Y's `<path>::<test>`, and a `duplicates case` Z is re-coded
@@ -604,7 +635,11 @@ Bounds on the procedure:
 - **One cover per cut.** A case covered only jointly, by two or more others, is kept.
 - **Same mode only.** A case is never cut as `duplicates case` or
   `covered by broader case` against a case in another mode.
-- **A `V-NNN` `delete` or `redundant` target never counts as an existing test.**
+- **Any `V-NNN` target never counts as an existing test**, whatever its `**Action:**`: a
+  `delete` or `redundant` target is about to go, an `update` target is about to change,
+  and a `regression` target is red.
+- **The budget never cuts an S1 case or a named cover.** A mode may end over its budget
+  only by those.
 - **With "no test directory"** the judge compares cases only with each other, and
   `duplicates existing` is unreachable.
 - **An all-cut result stands.** There is no floor.
@@ -614,10 +649,12 @@ Bounds on the procedure:
 One line per `T-NNN` case, in document order, then one closing line:
 
 ```
-T-001 | keep | | a sort key missing from the allow-list returns 200 instead of 422
+T-001 | keep | | S1 · parse_sort() allow-list check · a sort key missing from the allow-list returns 200 instead of 422
 T-002 | cut | duplicates case | T-001 rejects the same unknown sort field through the same endpoint
 T-003 | cut | duplicates existing | tests/test_sort.py::test_default_order already asserts the default order
-Judged: 3 cases, cut 2
+T-004 | cut | cosmetic | S3 · the sort label's casing changes
+T-005 | cut | over budget | S2 · an empty archive list renders no empty-state message
+Judged: 5 cases, cut 4
 ```
 
 Four fields, split on the first three `|` with the whitespace around each field trimmed:
@@ -625,6 +662,15 @@ case ID | verdict (`keep` or `cut`) | code
 (empty on `keep`) | text. The text is one line, written verbatim as the `<regression>` or
 `<text>` of [the `**Judge:**` line](#the-judge-line), evidence included. The closing line
 is `Judged: <m> cases, cut <n>`.
+
+Three texts carry a severity prefix, joined by ` · ` (space, middle dot, space):
+
+- `keep` — `S<n> · <code path> · <regression>`, where `<n>` is `1` or `2`.
+- `cosmetic` — `S3 · <the cosmetic regression>`.
+- `over budget` — `S2 · <the regression given up>`.
+
+The prefix serves the return check and the human reader; no consumer parses it, and a cut
+restored by hand needs none.
 
 ### Checking the return
 
@@ -643,7 +689,14 @@ rejects the whole return, and nothing is written.** A return is invalid when:
 - a `duplicates existing` text does not begin with the path of a test file that exists on
   disk, resolved against the directory the judge was handed;
 - a `covered by broader case` text begins with neither a `T-NNN` that this same return
-  keeps nor the path of a test file that exists on disk, resolved the same way.
+  keeps nor the path of a test file that exists on disk, resolved the same way;
+- a `keep` text begins with neither `S1 · ` nor `S2 · `;
+- a `cosmetic` text does not begin with `S3 · `;
+- an `over budget` text does not begin with `S2 · `;
+- a mode keeps more cases than [its budget](#the-judges-rule) while one of its `keep`
+  lines begins `S2 · ` and is named by no `duplicates case` or `covered by broader case`
+  text;
+- an `over budget` cut lands in a mode whose kept cases number fewer than its budget.
 
 ### Writing the verdicts
 
@@ -718,7 +771,7 @@ written. Either way each case's own `**Judge:**` line governs.
 **Viability:** High
 **Keep rule:** requirement R1
 **Why:** <one line: why this case is worth running>
-**Judge:** keep — <the regression this case alone catches>   <!-- added by the orchestrator after synthesis; never written by the synthesizer -->
+**Judge:** keep — S<n> · <code path> · <the regression this case alone catches>   <!-- added by the orchestrator after synthesis; never written by the synthesizer -->
 
 **Steps:**
 1. <what to do>
@@ -746,15 +799,15 @@ Under `## Revise`, after the `T-NNN` cases:
 ### V-001: <short descriptive title>
 
 **Mode:** `auto`
-**Action:** `delete`   <!-- delete | redundant | regression -->
+**Action:** `delete`   <!-- delete | update | redundant | regression -->
 **Target test:** `/abs/path/tests/test_auth.py::test_refresh_expired`
-**Covered by:** `/abs/path/tests/test_auth.py::test_refresh_flow`   <!-- redundant only: one existing test or a T-NNN -->
+**Covered by:** `/abs/path/tests/test_auth.py::test_refresh_flow`   <!-- redundant: one existing test or an auto T-NNN; delete: optionally a browser T-NNN; no other action -->
 **Source:** blast-radius
 **Viability:** High
 
-**Why:** <one sentence: a `delete` cites the removed code or the plan Requirement or unit that changed the behavior; a `redundant` names what the cover catches; a `regression` names what the change broke>
+**Why:** <one sentence: a `delete` cites the removed code or the plan Requirement or unit that changed the behavior; an `update` names the intended change and the new expectation; a `redundant` names what the cover catches; a `regression` names what the change broke>
 
-**Expected result:** <"removed" for a delete or a redundant; the behavior the test still asserts for a regression>
+**Expected result:** <"removed" for a delete or a redundant; the new expectation for an update; the behavior the test still asserts for a regression>
 
 **Status:** `untested`
 
@@ -772,11 +825,11 @@ the same field-placement rule holds. Every anchor rule in this spec accepts
 - `untested` — no run has decided this case. The initial value for every case.
 - `pass` — the case was run and behaved as expected.
 - `fail` — the case was run and did not.
-- `blocked` — the environment to run it was unavailable. Belongs to `browser` mode, to a
-  revise case whose [gate](#the-gate) was inconclusive, and to a `redundant` case whose
-  cover is missing, per [redundant](#redundant); a `T-NNN` `auto`
-  case is never `blocked`, because a missing runner stops the mode before any case is
-  touched.
+- `blocked` — the case could not be run or carried out: a `browser` case whose
+  environment was unavailable, or a revise case whose [gate](#the-gate) was inconclusive
+  or whose action could not be carried out. The reason is in its `**Filter:**` line. A
+  `T-NNN` `auto` case is never `blocked`, because a missing runner stops the mode before
+  any case is touched.
 - `skip` — deliberately not run this time.
 
 **Every mode may move a case to any of these values on every run; last run wins.** A case
@@ -813,24 +866,31 @@ The orchestrator's signature on every case whose test it decided, written **dire
 **Filter:** deleted
 ```
 
+```markdown
+**Status:** `pass`
+**Filter:** updated
+```
+
 The first is the happy path and the most common line in any document: a test that collected,
 passed, and passed its full reruns is `kept`, and it carries the line like every other
 decided case. `kept` takes no detail — there is nothing to qualify.
 
-Grammar: `**Filter:** <outcome>[ — <detail>]`, always one line. The outcomes are
-`discarded`, `reruns incomplete`, `kept`, `deleted`, `still valid`, `regression`, and
-`blocked`. A test discarded
-before it ever ran, for reaching outside the repository, carries `discarded — forbidden
-operation` and names the pattern that matched; one discarded for coming back from its fix
-round with fewer assertions carries `discarded — assertions weakened`; one that never
-reached pass before [the phase clock](#time-limits) expired carries `discarded —
-timeout`, and one whose single run passed `test_timeout` carries `discarded — slow`. The last four belong to revise cases, per [the gate](#the-gate) and
-[redundant](#redundant): `deleted` is a `delete` or a `redundant` carried out
-(`Status: pass`); `still valid` is a target that passed the gate, so nothing was touched
-(`Status: pass`); `regression` is a `regression` whose target failed the gate, left
-untouched (`Status: fail`); `blocked — <reason>` is an inconclusive gate, a remaining file
-that does not collect, or a `redundant` whose cover is missing, `blocked — cover missing`
-(`Status: blocked`). This is the same signature-line-under-
+Grammar: `**Filter:** <outcome>[ — <detail>]`, always one line. Each outcome's details
+are owned by the section that writes it; this table only pairs each outcome with its
+`Status:`:
+
+| Outcome | `Status:` | Written by |
+|---|---|---|
+| `kept` | `pass` | [the assurance filters](#the-assurance-filters) |
+| `reruns incomplete — <n>/<N>` | `pass` | [time limits](#time-limits) |
+| `discarded — <filter>` | `untested` | [the assurance filters](#the-assurance-filters) and [time limits](#time-limits) |
+| `deleted` | `pass` | [delete](#delete) and [redundant](#redundant) |
+| `updated` | `pass` | [update](#update) |
+| `still valid` | `pass` | [the gate](#the-gate) |
+| `regression` | `fail` | [regression](#regression) |
+| `blocked — <reason>` | `blocked` | [the gate](#the-gate), [delete](#delete), [update](#update), and [redundant](#redundant) |
+
+This is the same signature-line-under-
 `Status:` shape `/review-sweep` writes with `**Sweep:**` —
 a case carrying no `**Filter:**` line was decided by a browser run, not by the filters.
 
@@ -865,13 +925,15 @@ The judge's verdict, written by the orchestrator directly after the case's `**Wh
 line per [the case-block rule](#case-blocks), exactly one per judged `T-NNN` case:
 
 ```markdown
-**Judge:** keep — a sort key missing from the allow-list returns 200 instead of 422
+**Judge:** keep — S1 · parse_sort() allow-list check · a sort key missing from the allow-list returns 200 instead of 422
 **Judge:** cut — duplicates case — T-004 rejects the same unknown sort field through the same endpoint
 **Judge:** cut — duplicates existing — tests/test_sort.py::test_default_order already asserts the default order
+**Judge:** cut — over budget — S2 · an empty archive list renders no empty-state message
 ```
 
 Grammar: `**Judge:** keep — <regression> | cut — <code> — <text>`, always one line. On
-`keep` the text names the regression this case alone catches. A `cut` makes the case
+`keep` the text begins with the case's severity and code path, then names the regression
+this case alone catches, per [the judge's return](#the-judges-return). A `cut` makes the case
 [a cut case](#the-five-status-values), takes one of the judge's
 [cut codes](#the-cut-codes), and uses the `**Walk:**` line's `cut — <code> — <text>`
 shape, so one count covers both writers.
@@ -884,6 +946,8 @@ shape, so one count covers both writers.
   root.
 - `covered by broader case` — begins with the broader `T-NNN`, the final survivor of any
   chain, or with the broader existing test's `<path>::<test>`.
+- `cosmetic` — begins `S3 · `, then the cosmetic regression.
+- `over budget` — begins `S2 · `, then the regression given up.
 - every other code — names what in the diff made the case match.
 
 **A cut is restored by hand:** edit the line to `keep — <text>` or delete it. Nothing else
@@ -950,7 +1014,8 @@ never on a test that has not yet been seen to pass.
 
 **Only the new tests are run — never the suite.** Running the suite here would duplicate
 the CI run that `/open-pr`'s push triggers, which is the whole reason the suite was taken out
-of `/work`.
+of `/work`. The one exception is [the pre-run](#the-pre-run), which runs the touched test
+files once — still never the suite.
 
 ### Classifying a collect failure, and the one fix round
 
@@ -1012,21 +1077,31 @@ report line — over-running a test costs time, under-running one lets a flake t
 
 ## Executing revise cases
 
-`V-NNN` cases run in `auto` mode alongside the `T-NNN` cases. None is ever rewritten, and
-none passes through the assurance filters — there is no new test to filter. `delete` and
-`regression` cases run before the writer, so a new test written into a stale file never
-meets the gate; `redundant` cases run after the filter outcomes are recorded, per
-[redundant](#redundant).
+`V-NNN` cases run in `auto` mode alongside the `T-NNN` cases. None is ever rewritten — the
+one narrow edit is an [update](#update), which changes only the stale check in its target
+test — and none passes through the assurance filters: there is no new test to filter.
+`delete`, `regression`, and `update` cases run before the writing dispatch, so a new test
+written into a stale file never meets the gate; `redundant` cases run after the filter
+outcomes are recorded, per [redundant](#redundant).
+
+**Per file.** The revise cases whose targets share a file run one at a time, in `V`
+order. Each snapshots the file as it then stands, and the next starts only once the one
+before it is recorded, so a restore never undoes a sibling case already recorded. Revise
+cases therefore reach the writer in **revise dispatches**, apart from the `T-NNN` writing
+dispatch: each carries only `V-NNN` cases, at most one per file, so every file holds only
+one case's change. Cases in different files have no order between them. This holds for [delete](#delete), [update](#update), and
+[redundant](#redundant) alike.
 
 ### The gate
 
-Before anything else happens to a `delete` or `regression` case, the orchestrator runs
+Before anything else happens to a `delete`, `regression`, or `update` case, the orchestrator runs
 its **original target** once on the current tree: the one test, or the whole file for a whole-file
-`delete` — never the suite.
+`delete` — never the suite. [The pre-run](#the-pre-run) is the only other run of an
+existing test, and it too runs files, never the suite.
 
 - **Passes** → `Status: pass`, `**Filter:** still valid`. Nothing is deleted.
 - **Fails** — a clean test failure, or a collection error from a removed module → the
-  action proceeds: [delete](#delete) or [regression](#regression).
+  action proceeds: [delete](#delete), [regression](#regression), or [update](#update).
 - **Anything else** — no tests collected, a bad test ID, an environment error, a timeout →
   nothing is touched; `Status: blocked`, `**Filter:** blocked — <reason>`.
 
@@ -1037,14 +1112,48 @@ its **original target** once on the current tree: the one test, or the whole fil
   deleted and the case is `blocked`. The orchestrator deletes it and confirms the path is
   gone, as for a [discard](#classifying-a-collect-failure-and-the-one-fix-round).
 - **One test within a file** → the orchestrator copies the file to
-  `docs/tests/.raw/<sanitized-slug>/revise/`, keeping its repo-relative path; the writer
-  removes the named test and nothing else; the orchestrator confirms the rest of the file
+  `docs/tests/.raw/<sanitized-slug>/revise/`, keeping its repo-relative path; the writer,
+  in a revise dispatch per [per file](#executing-revise-cases), removes the named test and
+  nothing else; the orchestrator confirms the rest of the file
   still collects. If it does not, the writer restores the file from that snapshot — never
   `git checkout`, never a whole-file delete — and the case records `Status: blocked`,
   `**Filter:** blocked — remaining file does not collect`. The snapshot is scratch,
   deleted once every revise outcome is recorded.
 
 A done delete records `Status: pass`, `**Filter:** deleted`.
+
+### Update
+
+The edit corrects one stale expectation; it never widens or rewrites the test.
+
+1. **The gate.** Its failure output is kept for the brief.
+2. **Snapshot** the file as it stands to `docs/tests/.raw/<sanitized-slug>/revise/`, as for
+   [delete](#delete).
+3. **Brief the writer** in a revise dispatch, per [per file](#executing-revise-cases), with
+   the `V-NNN` ID, the `**Target test:**`, the `**Why:**` — the intended change and the new
+   expectation — and the gate's failure output **trimmed** to the assertion message, the
+   expected and actual values, and the failing line in the test file — for a collection
+   error, the import line that failed. Every traceback line from an implementation file is
+   left out, so the writer's wall holds.
+4. **Check the edit** against the snapshot before running anything:
+   - **Diff.** The orchestrator diffs the file against the snapshot. Any change outside the
+     target test and the file's import lines → the writer restores the file from the
+     snapshot; `Status: blocked`, `**Filter:** blocked — edited outside target`. No retry.
+     Import lines are allowed because a renamed or moved module breaks collection there,
+     outside any one test.
+   - **Assertion count.** Count the assertions inside the target test only, in the repo's
+     idiom, as in [the fix round](#classifying-a-collect-failure-and-the-one-fix-round) —
+     never the whole file, which may hold sibling revise cases. Fewer than the snapshot's
+     → restore; `Status: blocked`, `**Filter:** blocked — assertions weakened`. No retry.
+5. **Run the target once**, capped at `test_timeout`.
+   - **Passes** → `Status: pass`, `**Filter:** updated`.
+   - **Fails** → **one retry round**: the writer gets the new failure output, trimmed the
+     same way, for a second stale check in the same test; step 4 checks the edit again
+     against the same snapshot, and the target runs once more. A second failure → restore;
+     `Status: blocked`, `**Filter:** blocked — update did not pass`.
+
+Every restore is the writer's, from the snapshot — never `git checkout`. The snapshot is
+scratch, deleted with [delete's](#delete).
 
 ### Regression
 
@@ -1060,12 +1169,45 @@ still on disk, or a `T-NNN` case that is not [cut](#the-five-status-values) and 
 `**Filter:** blocked — cover missing`.
 
 The removal is [delete's](#delete) one-test-within-a-file path, snapshot and restore
-included, except that every `redundant` removal goes to the writer in one delete-only
-dispatch after the filters, carrying only the `redundant` targets and no case to write.
+included, except that every `redundant` removal goes to the writer in delete-only revise
+dispatches after the filters, carrying only `redundant` targets, at most one per file, and
+no case to write.
 The step is not bound by `test_run_timeout`; its one collection check of each remaining
 file is capped at `test_timeout`.
 
 A done removal records `Status: pass`, `**Filter:** deleted`.
+
+### The pre-run
+
+A stale test the plan never named still fails in CI. So before anything is written, an
+`auto` run runs each touched test file once. A `browser`-only run never pre-runs.
+
+- **Which files.** Every file named by a `V-NNN` `**Target test:**`, by the target that
+  begins the Note of a `still valid` or `invalid target` Drop List row, and by each
+  `## Tests to Revisit` path in the branch's work doc, found by
+  [the work-protocol readers rule](../work-protocol/SKILL.md#readers). A path that is gone
+  is skipped. Each file runs whole, once.
+- **When.** After the runner is detected, before
+  [the zero-case exit](#zero-cases-in-a-mode-is-success), so a document with no `auto` case
+  is still checked. No runner, or an empty file set → no pre-run.
+- **Clock.** Like [redundant](#redundant), the pre-run runs outside the filter phase's
+  clock; each file's one run is capped at `test_run_timeout`.
+
+Each failing test is classified the way [the gate](#the-gate) splits its outcomes:
+
+- **Stale** — a clean test failure, or a collection error from a removed module.
+- **Inconclusive** — an environment error, a timeout, or a failure in a test that carries
+  a [live-service](#live-service-tests) marker. Listed, never counted as uncovered. The
+  pre-run derives the repo's live-service markers itself, first, since it runs before the
+  writer's conventions are gathered.
+
+A failing test is **covered** when any `V-NNN` block targets it, whatever its action or
+its `**Filter:**` line — `updated` included. A whole-file target covers every test in the
+file. A stale test no `V-NNN` covers is an **uncovered stale test**.
+
+Nothing is written into the cases or the Drop List. The findings land only in
+[the receipts'](#the-receipts) `Uncovered stale tests` field, recomputed on every `auto`
+run, and drive [the completion report's](#the-completion-report) heading and next steps.
 
 ## Preflights
 
@@ -1073,10 +1215,13 @@ Both run before any agent is dispatched or any file is written.
 
 ### No runner, no writer
 
-Scope `auto` detects the repo's test command with
-[`/land`'s ladder](../land/SKILL.md) — `package.json` scripts, `Makefile`, `pytest.ini`,
-`Cargo.toml`, and peers. **Nothing detected → stop**, naming what was looked for, before
-the writer is dispatched.
+Scope `auto` runs in this order: count the mode's cases, detect the repo's test command
+with [`/land`'s ladder](../land/SKILL.md) — `package.json` scripts, `Makefile`,
+`pytest.ini`, `Cargo.toml`, and peers — run [the pre-run](#the-pre-run), then take
+[the zero-case exit](#zero-cases-in-a-mode-is-success) if the count was zero.
+**Nothing detected and the mode has `auto` cases → stop**, naming what was looked for,
+before the writer is dispatched. Nothing detected and no `auto` cases → no pre-run; the
+mode exits as zero cases.
 
 The same absence upstream means `/test-plan` tags zero cases `auto` at all, so a repo with
 no runner produces a browser-only document and `auto` has nothing to run.
@@ -1090,8 +1235,8 @@ know.
 
 ### Zero cases in a mode is success
 
-Each mode counts its tag first. Zero cases → report "no `<tag>` cases in this document"
-and exit that mode cleanly. On the no-argument path the run continues to the other mode.
+Each mode counts its tag first; `auto` takes this exit only after [the pre-run](#the-pre-run). Zero cases →
+report "no `<tag>` cases in this document" and exit that mode cleanly. On the no-argument path the run continues to the other mode.
 Zero is never an error.
 
 ## Resume
@@ -1114,10 +1259,14 @@ Zero is never an error.
   The file on disk always wins.
 - **A `V-NNN` `delete` or `redundant` whose target is already gone** re-checks collection
   of the remaining file, if any, and nothing more. Any other `redundant` re-checks its
-  cover per [redundant](#redundant); any other `V-NNN` case goes through
-  [the gate](#the-gate) again.
-- **There is no rewrite path.** No flag, no argument, no prompt rewrites a test file that
-  exists. Deleting the file by hand is how a human asks for a rewrite.
+  cover per [redundant](#redundant).
+- **An `update` at `**Filter:** updated` is done** and a re-run leaves it alone. A later
+  failure of its test is CI's to show and the user's to handle.
+- **Any other `V-NNN` case goes through [the gate](#the-gate) again** — an `update` left
+  `blocked` by an earlier attempt included, since its file was restored.
+- **`update` is the only edit path**, and it reaches only the named check in its target,
+  per [update](#update). No flag, no argument, no prompt rewrites a test file that exists.
+  Deleting the file by hand is how a human asks for a rewrite.
 
 Case IDs are what tie a test on disk to its case, which is why
 [every written test names its case](#every-test-names-its-case).
@@ -1143,12 +1292,16 @@ Per run:
   exit code.
 - **Reruns** — per test: `T-NNN: <n>/<N>`, or `live-service: 1 run` for a
   test that ran once by [the live-service rule](#live-service-tests).
-- **Revised** — per revise case: `V-NNN: deleted`, `V-NNN: still valid`, `V-NNN:
-  regression`, or `V-NNN: blocked — <reason>`, with the gate command, or the collection
-  check for a `redundant`; then the totals `<n> deleted / <n> still valid / <n> regression
-  / <n> blocked`, where `deleted` counts both delete kinds.
+- **Revised** — per revise case: `V-NNN: deleted`, `V-NNN: updated`, `V-NNN: still valid`,
+  `V-NNN: regression`, or `V-NNN: blocked — <reason>`, with the gate command, or the
+  collection check for a `redundant`; then the totals `<n> deleted / <n> updated / <n> still
+  valid / <n> regression / <n> blocked`, where `deleted` counts both delete kinds and
+  `blocked` counts every `blocked — <reason>` line.
 - **Discarded** — per discarded test: the case ID and the filter that discarded it; every
   `discarded — timeout` case is named.
+- **Uncovered stale tests** — `auto` runs only, from [the pre-run](#the-pre-run): each
+  pre-run command with its exit code, then each uncovered stale test as `<file>::<test>`,
+  then each inconclusive one as `<file>::<test> — inconclusive: <reason>`, or `none`.
 
 The block is appended, never rewritten. An earlier run's receipts stay exactly as written.
 
@@ -1193,6 +1346,10 @@ that fed the spec lens — `plan` or `brainstorm`>
 A producer run reports empty `Receipts` — nothing has been run yet — and never omits the
 heading.
 
+**While any uncovered stale test stands**, a consumer run's heading is
+`## ⚠️ Test run complete — <n> uncovered stale tests` instead, `<n>` read from this run's
+`Uncovered stale tests` field. Inconclusive tests never change the heading.
+
 **The `Cases` table counts survivors**: no [cut case](#the-five-status-values) is in any
 of its numbers.
 
@@ -1207,7 +1364,9 @@ Each caller ends at a different place, and each states only its own:
 
 - `/test-plan` → "review the document, walk it with `/test-plan-walk` if you want, then
   `/test-plan-run`."
-- `/test-plan-run` → `/open-pr`.
+- `/test-plan-run` → `/open-pr`. While any uncovered stale test stands, first name each
+  one as `<file>::<test>`, then the two ways out: fix or delete it by hand, or re-run
+  `/test-plan` so the blast-radius lens can propose a revise case for it.
 
 A caller may **append** its own follow-on offer after this block; it never rewrites the
 line above it.
@@ -1250,10 +1409,14 @@ The body below the marker heading, and nothing else belongs in it:
 **Doc:** `docs/tests/<filename>`
 **Scope:** <auto | browser>
 **Result:** <n> pass / <n> fail / <n> blocked / <n> skip
-**Revised:** <n> deleted / <n> still valid / <n> regression / <n> blocked
+**Revised:** <n> deleted / <n> updated / <n> still valid / <n> regression / <n> blocked
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
+**Uncovered:** <n> uncovered stale tests
 ```
+
+`**Uncovered:**` counts [the pre-run's](#the-pre-run) uncovered stale tests; a `browser`
+stamp carries `0`.
 
 Both terminal outcomes stamp — including a run that wrote nothing, ran nothing, or found
 zero cases in its mode. A stop before the preflight passes posts no stamp, because no run
@@ -1290,14 +1453,19 @@ happened.
   anchors the consumers need, and is this run's rather than an earlier one's.
 - **Check `target:` before any write.** A document from another branch is never acted on.
 - **A test on disk is never rewritten.** A re-run re-verifies what exists and writes only
-  what is missing. The one exception: a within-file `delete` or a `redundant` removes one
-  named test.
-- **Every `delete` and `regression` passes [the gate](#the-gate) first.** Only a failing
-  target is deleted or recorded `regression`; a passing one is `still valid` and untouched.
+  what is missing. The two exceptions: a within-file `delete` or a `redundant` removes one
+  named test, and an `update` corrects the stale check in one named test, per
+  [update](#update).
+- **Every `delete`, `regression`, and `update` passes [the gate](#the-gate) first.** Only a
+  failing target is deleted, updated, or recorded `regression`; a passing one is `still
+  valid` and untouched.
   A `redundant` skips the gate and is deleted only when its cover stands, per
   [redundant](#redundant).
-- **Only the new tests are run, never the suite.** The gate runs one original target. CI
+- **Only the new tests are run, never the suite.** The gate runs one original target, and
+  [the pre-run](#the-pre-run), the one exception, runs each touched test file once. CI
   runs the suite once, off `/open-pr`'s push.
+- **An uncovered stale test never reads as green.** While any stands, the report heading
+  says so, per [the completion report](#the-completion-report).
 - **Breadth-first: every test reaches pass before any reruns.** The phase clock cuts only
   reruns; a test that never passed is discarded as `timeout`, never shipped.
 - **The revise verdict is the blast-radius lens's.** The synthesizer formats it; the spec
