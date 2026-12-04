@@ -357,7 +357,9 @@ code is not used.
 - **tracked-elsewhere** — the reason gives the reference the finding or the cited code names:
   an issue number or a doc path.
 - **pre-existing** — the branch's diff does not touch the cited code or anything that calls it.
-- **by-design** — the reason cites what was read: a comment, a convention file, a doc.
+- **by-design** — the reason cites what was read: a comment, a convention file, a doc, or a
+  rule quoted from the `## Never raise or fix` list of the
+  [review policy](../review-protocol/SKILL.md#review-policy).
 - **Any other code** — a one-line reason a human can check.
 
 ### Edit anchoring rule
