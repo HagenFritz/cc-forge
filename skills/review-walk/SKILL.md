@@ -2,7 +2,7 @@
 name: review-walk
 description: >
   Walk through a code-review document interactively, one finding at a time in
-  P1 → P2 → P3 order. Reads a review file produced by /deep-review or /quick-review,
+  P1 → P2 → P3 → P4 order. Reads a review file produced by /deep-review or /quick-review,
   reads the cited code when it reaches each finding and renders it as a compact card
   (category, files, confidence, one-sentence problem, one-sentence fix per option, a
   recommendation computed from the code naming the reply to type, and a TLDR), then
@@ -24,7 +24,8 @@ across sessions.
 
 This skill **consumes** review docs produced by `/deep-review` or `/quick-review`. It does
 not run reviewers or produce new findings. At each finding it reads the cited code and
-puts a `Recommendation:` line and a `TLDR:` line on the card. It follows
+puts its recommendation — beside the sweep's Fable call, when the doc carries one — and a
+`TLDR:` line on the card. It follows
 [the walk-protocol spec](../walk-protocol/SKILL.md) for order, resume, the action
 self-loop contract, the computed recommendation, edit anchoring, and term capture; only
 what is specific to a review doc is written here.
@@ -50,7 +51,7 @@ plain-text numbered list the user answers with a number.
 
 ## Step 2: Read the Doc and Find the Resume Point
 
-Read the full review doc. Walk order is `P1-* → P2-* → P3-*` in numeric order,
+Read the full review doc. Walk order is `P1-* → P2-* → P3-* → P4-*` in numeric order,
 always.
 
 Parse every finding's `Status:` line:
@@ -82,7 +83,12 @@ is now, then make one call. Its inputs:
 - the cited code as it is now;
 - the finding's `Sweep:` line, a sweep recommendation included;
 - every verdict already recorded on other findings in this doc, so a finding an earlier fix
-  made moot gets a fresh call.
+  made moot gets a fresh call;
+- the `## Judgment calls` of the [review policy](../review-protocol/SKILL.md#review-policy),
+  read once per walk, for a finding that matches one.
+
+The finding's `**Fable:**` line is never an input. The walk makes its own call first and
+reads the Fable line only when it renders the card, to compare the two.
 
 The call is one of three, and names only what the doc offers:
 
@@ -95,6 +101,27 @@ A better fix than the doc describes goes in the reason as a note, never as a new
 user gives instructions if they want it. When the cited code cannot be found, no call is
 guessed: the line reads `Recommendation: none — <what was looked for, not found>`.
 
+### Comparing with Fable
+
+When the finding carries a `**Fable:**` line, it holds the sweep's second opinion:
+`implement`, `wont-fix: <code>`, or `needs you`, then ` — <why>` (split on the first ` — `).
+A `Fable:` line that does not parse as one of those three is treated as absent: the card takes
+the plain form and the Sweep line shows as it would with no Fable line.
+The two calls **agree** when the action is the same and, for won't-fix, the code is the
+same. A lettered implement option is ignored when comparing and shown on the walk's line.
+The recommendation renders in one of four forms, in place of the single `Recommendation:`
+line:
+
+| Case | Lines |
+|------|-------|
+| No Fable line | `Recommendation: <reply> — <call>: <why>` |
+| Agree | `🤝 Walk + Fable: <reply> — <call>: <why>`, with the walk's `<why>`, then `🧠 Fable: <why>` with Fable's own reason, since Fable's `implement` may endorse a different fix |
+| Disagree | `🔀 Split call`, then `👣 Walk: <reply> — <call>: <why>` and `🧠 Fable: <reply> — <call>: <why>`; neither is favored |
+| Fable `needs you` | `🙋 Fable: needs you — <why>`, then `👣 Walk: <reply> — <call>: <why>` |
+
+A walk with no call of its own (`none — …`) renders as `👣 Walk: none — <what was looked
+for, not found>`, and the calls do not agree. The walk never writes or edits a `Fable:` line.
+
 ### The card
 
 Every finding gets exactly this card.
@@ -105,11 +132,11 @@ Category: <category>  ·  Confidence: <high | medium | low — <rationale>>
 Files:
 - <path>
 - <path>
-Sweep: <reason>            ← only when the doc carries a Sweep: line
+Sweep: <reason>            ← only when the doc carries a Sweep: line, and not a hidden one
 Problem: <one sentence>
 Concept: <one sentence>
 Fix: <one sentence — why this fix>
-Recommendation: <reply> — <call>: <why>
+Recommendation: <reply> — <call>: <why>   ← or the Fable forms, per Comparing with Fable
 TLDR: <the issue>. <what the Recommendation would do>.
 
 1. implement
@@ -133,7 +160,10 @@ Rules per line:
   for a human, rewritten from the doc's `Sweep:` line rather than pasted. A
   sweep recommendation ([the sweep's vocabulary](../review-sweep/SKILL.md#the-sweep-line))
   reads as what the sweep recommended: won't-fix, the code, and the sweep's reason. The
-  walk's own Recommendation may differ from it.
+  walk's own Recommendation may differ from it. When the finding carries a `**Fable:**`
+  line, a `recommend wont-fix` Sweep line is hidden when the shown call is the same won't-fix,
+  and stays on the card whenever it disagrees with that call; every other Sweep reason stays on
+  the card.
 - **Problem** — one sentence, written from `Plain English:` and `Problem:`, aimed at this
   code: what is wrong, where.
 - **Concept** — one sentence naming the general principle this finding is an instance of,
@@ -159,10 +189,12 @@ Rules per line:
   B. <one sentence> — <why this one>
   ```
 
-- **Recommendation** — `<reply>` is the literal text to type: `1`, `1 B`, `2`, or `3`.
+- **Recommendation** — on every line form: `<reply>` is the literal text to type: `1`, `1 B`,
+  `2`, or `3 <n>`, where `<n>` is the code's number in [the won't-fix list](#wont-fix).
   `<call>` is `implement`, `implement option B`, `defer`, or `wont-fix, <code>`. `<why>` is
   one sentence: `Recommendation: 1 B — implement option B: <why>`,
-  `Recommendation: 3 — wont-fix, not-worth-it: <why>`.
+  `Recommendation: 3 3 — wont-fix, not-worth-it: <why>`,
+  `🧠 Fable: 3 2 — wont-fix, by-design: <why>`.
 - **TLDR** — directly under the Recommendation, at most two sentences: first the issue, then
   what the Recommendation would do about it — the change to make, the issue to file, or why
   to leave it alone.
@@ -190,7 +222,7 @@ Map the reply to one action:
 |-------|--------|
 | `1`, `implement`, `do it`, `fix`, or instructions describing a change | **Implement** (§5). Instructions that modify the fix are followed — the user is choosing the code, not the walk. When the card has more than one Fix option, the reply names it by letter after the action (`1 B` = implement option B); bare `1` → ask which, in one line of text, and wait. |
 | `2`, `defer`, `issue`, `file it`, `later` | **Defer** (§5). |
-| `3`, `wont-fix`, `won't fix`, `skip`, `no`, optionally followed by a reason number | **Won't fix** (§5). A reason given in the reply pre-answers the reason question. On a card whose Recommendation is `wont-fix, <code>`, a bare reply accepts it: the recommended code and reason are recorded with no reason list. |
+| `3`, `wont-fix`, `won't fix`, `skip`, `no`, optionally followed by a reason number | **Won't fix** (§5). A reason given in the reply pre-answers the reason question. On a single-call card (plain, 🤝, or 🙋) whose call is `wont-fix, <code>`, a bare reply accepts it: the recommended code and reason are recorded with no reason list. On a 🔀 card a bare reply shows the reason list. |
 | `4 <x>`, `term <x>`, `add term`, `what is <x>` | **Add term** (§5). Self-loop. |
 | `5`, `explain`, `why`, `more`, a question about the finding | **Explain** (§5). Self-loop. |
 | anything else | The "just tell me" path: the user is giving direction or asking something the verbs don't cover. Answer it in as few sentences as it needs and re-show the action line. Self-loop. |
@@ -210,8 +242,7 @@ The review doc is the durable progress store. Every advancing action mutates the
 2. Apply the fix. If the user picked a lettered option or gave instructions, follow those;
    otherwise follow the doc's `Fix:`. Do not invent scope. If the fix is unclear, ask in one
    line of text before editing.
-3. Set `Status: done` and append an `Applied:` line directly below it, or below the
-   finding's `Sweep:` line when it has one (**Edit anchoring rule**):
+3. Set `Status: done` and append an `Applied:` line, placed per the **Edit anchoring rule**:
 
    ```
      **Status:** `done`
@@ -240,8 +271,8 @@ walk. There is no defer-reason question.
    title, the body, the label, and its own preview-and-confirm; the walk adds nothing to
    the issue. If the user cancels inside `/issue-from-context`, reset `Status:` to `open`
    and re-show the action line — a cancelled issue is not a deferral.
-3. On success, set `Status: deferred` and append the tracking line directly below it, or
-   below the finding's `Sweep:` line when it has one (**Edit anchoring rule**):
+3. On success, set `Status: deferred` and append the tracking line, placed per the
+   **Edit anchoring rule**:
 
    ```
      **Status:** `deferred`
@@ -282,13 +313,14 @@ followed by a note (`3 too small to matter`). A reply that starts with none of t
 is not a reason — re-show the list and wait; never guess a code from prose, and there is no
 `other`.
 
-**Accepting the Recommendation.** When the card's Recommendation is `wont-fix, <code>`, a bare
-won't-fix reply records that code and the Recommendation's reason, written per
-[Skip reason format](#skip-reason-format), and the list is not shown. `3` followed by a number
-or code overrides it, as on any card.
+**Accepting the Recommendation.** On a single-call card — the plain `Recommendation:` line,
+🤝, or 🙋 — whose call is `wont-fix, <code>`, a bare won't-fix reply records that code and the
+call's reason, written per [Skip reason format](#skip-reason-format), and the list is not
+shown. Typing a recommendation line's `<reply>` as shown (`3 <n>`, no note) accepts that
+line's call the same way, on any card; on a 🔀 card a bare `3` shows the list. `3` followed by
+any other number or code overrides it, as on any card.
 
-Then set `Status: wont-fix` and append the reason directly below it, or below the
-finding's `Sweep:` line when it has one (**Edit anchoring rule**):
+Then set `Status: wont-fix` and append the reason, placed per the **Edit anchoring rule**:
 
 ```
   **Status:** `wont-fix`
@@ -316,8 +348,8 @@ finding.
 
 ### Skip reason format
 
-`Skip reason:` is `<code> — <free text>`, one line, directly under `Status:` or under a
-`Sweep:` line that sits there.
+`Skip reason:` is `<code> — <free text>`, one line, placed per the
+[Edit anchoring rule](#edit-anchoring-rule).
 
 **These code lists are shared by every writer of `Skip reason:`** — this walk and
 `/review-sweep` — so the codes stay countable across review docs. Adding or renaming a code
@@ -329,8 +361,9 @@ never by the code.
   **verbatim**, if they added one; if none, the line is the code alone. Never rewrite,
   shorten, or "improve" what they typed, and never invent a note they did not give. The one
   exception is an accepted Recommendation ([Won't fix](#wont-fix)): the line is
-  `<code> — as recommended: <why>`, where `<why>` is the Recommendation's reason, written as
-  reason text a skill composes (below); `as recommended:` marks it as the walk's words.
+  `<code> — as recommended: <why>`, where `<why>` is the accepted call's reason, written as
+  reason text a skill composes (below); `as recommended:` marks it as a skill's words, not
+  the user's.
 - **Verbatim means their wording is unchanged — not that the bytes are written unaltered.**
   The reason line sits directly beside the `Status:` line every downstream parser anchors
   on, so before writing it: collapse the text to one line (newlines become spaces) and
@@ -346,8 +379,8 @@ never by the code.
 
 #### Evidence standards
 
-What `/review-sweep` and this walk's Recommendation must show to use a code. They never bind
-the user's own verdict in the walk. Without the evidence, the
+What `/review-sweep`, its second opinion (`forge:review:second-opinion`), and this walk's
+Recommendation must show to use a code. They never bind the user's own verdict in the walk. Without the evidence, the
 code is not used.
 
 - **misread** — the cited code was read and does not have the problem; the reason says what
@@ -357,7 +390,9 @@ code is not used.
 - **tracked-elsewhere** — the reason gives the reference the finding or the cited code names:
   an issue number or a doc path.
 - **pre-existing** — the branch's diff does not touch the cited code or anything that calls it.
-- **by-design** — the reason cites what was read: a comment, a convention file, a doc.
+- **by-design** — the reason cites what was read: a comment, a convention file, a doc, or a
+  rule quoted from the `## Never raise or fix` list of the
+  [review policy](../review-protocol/SKILL.md#review-policy).
 - **Any other code** — a one-line reason a human can check.
 
 ### Edit anchoring rule
@@ -382,9 +417,11 @@ line between them included in `old_string`).
 
 The verdict line the walk adds — `Applied:`, `Tracking:`, or `Skip reason:` — goes directly
 below `Status:`, except when the finding carries a `**Sweep:**` line: then it
-goes below that line, which stays directly under `Status:`. `/review-sweep` reads that pair,
-so the walk never splits it. Write the status change and the verdict line in one `Edit`,
-with the signature line included in `old_string` when the finding has one.
+goes below that line, which stays directly under `Status:`. When a `**Fable:**` line sits
+under the `Sweep:` line, the verdict line goes below the `Fable:` line. `/review-sweep` reads
+those lines as a block, so the walk never splits it. Write the status change and the verdict
+line in one `Edit`, with the `Sweep:` line, and the `Fable:` line when there is one, included
+in `old_string`. The walk never writes or edits a `Fable:` line.
 
 ## Step 6: Final Summary
 
@@ -439,7 +476,7 @@ review doc's path rides in `paths`.
 - Never edit code without setting `Status: in-progress` first.
 - Never fabricate `Confidence:` or `Category:` when the doc lacks them; omit the field.
 - Never skip the user's chosen action (don't "implement" when they said "defer").
-- **Walk order is fixed: `P1-* → P2-* → P3-*`, every finding on its own card with its own
+- **Walk order is fixed: `P1-* → P2-* → P3-* → P4-*`, every finding on its own card with its own
   reply.** Never reorder, never batch, never offer a group-level verdict.
 - **Add term and Explain never advance the walk.** They touch neither `Status:` nor code.
 - **An accepted won't-fix recommendation writes its reason** on `Skip reason:`, marked

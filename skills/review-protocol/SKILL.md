@@ -3,9 +3,11 @@ name: review-protocol
 description: >
   Shared specification for the review skills — deep-review and quick-review. Owns the
   rules both reviews obey identically: review-target resolution, the protected-artifacts
-  rule, the reviewer brief rule, the synthesizer dispatch, the raw-findings scratch
-  contract, review-document verification, the completion report, and the review-written
-  stamp's shared rules. Not user-invocable; the reviews cite it and restate none of it.
+  rule, the review policy (its two files, parsing, failures, precedence, and who applies each list), the
+  reviewer brief rule, the synthesizer dispatch, the raw-findings scratch contract,
+  review-document verification, the completion report, and the review-written stamp's
+  shared rules. Not user-invocable; the reviews, the sweep, second-opinion, and the walk
+  cite it and restate none of it.
 user-invocable: false
 disable-model-invocation: true
 ---
@@ -81,6 +83,63 @@ If a review agent flags any file in these directories for cleanup or removal, th
 review-synthesizer discards that finding during synthesis — **always pass this list in
 its dispatch.**
 
+## Review policy
+
+The review policy is the user's own review rules, in two files that combine into one policy:
+
+- **Global** — `~/.claude/review-policy.md`, outside every repo, for rules true everywhere.
+  **Required.**
+- **Per-repo** — `review-policy.local.md`, for rules only one repo needs. Optional; the user
+  keeps it ignored (the repo's `.gitignore`, a global excludes file, or `.git/info/exclude`).
+
+Its readers are the two reviews, the synthesizer, `/review-sweep`, `forge:review:second-opinion`,
+and `/review-walk`; each cites this section for everything below, and each passes or applies the
+combined policy.
+
+**Paths.** The global file is `~/.claude/review-policy.md`, with `~` expanded. The per-repo file
+is resolved from the primary checkout, never the current worktree, because an ignored root file
+does not exist inside a `/tree` worktree: take the parent directory of
+`git rev-parse --path-format=absolute --git-common-dir` and append `review-policy.local.md`.
+
+**Format.** Each file holds up to three lists, each under one of these headings, spelled exactly:
+
+```markdown
+## Never raise or fix
+## Always fix
+## Judgment calls
+```
+
+A list is the bullets under its heading, up to the next `## ` heading; each bullet is one
+rule. Text outside the three headings is ignored. A missing heading means that list is
+empty in that file. The combined policy is each list's global bullets followed by its
+per-repo bullets.
+
+**Failures are loud.** There is no fallback to "no policy":
+
+- The global file missing, unreadable, empty, or carrying none of the three headings **stops
+  the run** before any agent is dispatched or any edit is made, with one line naming the
+  absolute path and what is wrong with it.
+- A per-repo file that exists but is unreadable, empty, or carries none of the three headings
+  stops the run the same way.
+- A per-repo file that does not exist is normal: the global policy applies alone, and nothing
+  is printed.
+
+Every reader names the file(s) it read, by absolute path, wherever it reports its run.
+
+**Matching.** A finding matches a rule when it falls within the rule as written. When it
+is unclear whether it does, it does not match.
+
+**What each list does, and who applies it:**
+
+| List | Effect | Applied by |
+|---|---|---|
+| `## Never raise or fix` | Code reviewers omit a match from their findings; the synthesizer drops one that slipped through; the sweep closes one at P3 or P4 as `wont-fix` with code `by-design`, quoting the rule, and recommends that close at P1 or P2 | code reviewers, the synthesizer, the sweep |
+| `## Always fix` | Makes a match eligible for the sweep at any tier | the sweep |
+| `## Judgment calls` | Informs the reader's own call on a match; never closes or unlocks a finding by itself | second-opinion, and the walk's own read |
+
+**Precedence.** When a finding matches both a never-fix and an always-fix rule, never-fix
+wins. Always-fix never overrides a sweep guardrail.
+
 ## Briefing the reviewers
 
 Every code reviewer is handed the sentence below, verbatim, as one value among its
@@ -96,6 +155,12 @@ phase dispatches it; a research agent in the roster and the synthesizer do not.
 The invoking skill passes the sentence through unchanged — no paraphrase, and no
 run-specific clause appended. The brief is the only place this rule is applied: the
 synthesizer is handed nothing for it and discards nothing under it.
+
+Every code reviewer also receives the combined [review policy](#review-policy) as a
+separate value labelled `review policy` — never concatenated onto
+the sentence above, and never passed as local review context. The same who-receives rule
+applies: a research agent and the synthesizer do not receive it here (the synthesizer gets
+it in its own dispatch).
 
 ## The raw-findings scratch contract
 
@@ -124,6 +189,7 @@ Task forge:review:review-synthesizer(
   - PR metadata and the branch-or-PR slug
   - protected-artifacts paths
   - local review context, if the invoking skill has any
+  - review policy: the combined policy
   - absolute path of this repo's docs/reviews/ directory
   - today's date
 )
@@ -135,18 +201,20 @@ mean. The synthesizer owns the synthesis rules, the review-doc template, and the
 filename convention (`docs/reviews/YYYY-MM-DD-NNN-<slug>-review.md`); it sanitizes the
 slug (lowercase, non-`[a-z0-9-]` → `-`, collapse repeats), so a branch like `feat/foo`
 becomes `feat-foo`. It writes the document itself and returns: the doc path, per-tier
-counts, the P1/P2 summary rows, and how many findings it discarded
-under the protected-artifacts rule. When there are zero findings it writes nothing and
-returns a clean-review marker (still reporting any discarded count).
+counts P1 through P4 and the merged-duplicate count, the P1/P2 summary rows and the P3 and
+P4 roll-up rows, how many findings it discarded under the protected-artifacts rule, and
+the policy-dropped and preference-dropped counts with every drop line. When there are zero
+findings it writes nothing and returns a clean-review marker (still reporting any
+discarded count, and the drops).
 
 **The synthesizer is always-run infrastructure** — never list it in a review skill's
 agent roster.
 
 ### Sanity-checking the returned counts
 
-After synthesis, check the returned counts: kept + discarded + merged-duplicates should
-roughly equal the raw findings dispatched. A large shortfall signals the payload
-overflowed the synthesizer's context and findings were silently dropped — on a very
+After synthesis, check the returned counts: kept + protected-discarded + policy-dropped +
+preference-dropped + merged-duplicates should roughly equal the raw findings dispatched.
+A large shortfall signals the payload overflowed the synthesizer's context and findings were silently dropped — on a very
 large review, split the dispatch into severity-ordered batches rather than one oversized
 call — where the invoking skill has a mechanism for it; a review with a small fixed roster
 is unlikely to reach that size.
@@ -155,7 +223,9 @@ is unlikely to reach that size.
 
 **First, the clean-review case:** if the synthesizer returned the clean-review marker (no
 `Doc path` to a written file), tell the user the review found no issues and skip the rest
-of this section — there is no file to verify.
+of this section — there is no file to verify. A clean review still writes nothing when
+every finding was dropped; the terminal then lists each returned drop line, so the rule
+that dropped it stays visible (see the completion report).
 
 "Dispatch failed" means the Task call returned an error or returned without a
 `Doc path:` line. (A genuine hang is indistinguishable from slow synthesis in a
@@ -215,13 +285,15 @@ The body below the marker heading is the same in both, and nothing else belongs 
 
 ```markdown
 **Doc:** `docs/reviews/<filename>`
-**Findings:** <n> P1 / <n> P2 / <n> P3
+**Findings:** <n> P1 / <n> P2 / <n> P3 / <n> P4
+**Dropped:** <n> by policy / <n> as preference
 
 | Tier | Count | Issue | Category | Effort |
 |------|-------|-------|----------|--------|
 | P1   | <n>   | **P1-1: <short title>** — <one-line description> | <category> | <effort> |
 | P2   | <n>   | **P2-1: <short title>** — <one-line description> | <category> | <effort> |
 | P3   | <n>   | _<n> nice-to-haves: <one-line roll-up of themes> (full detail in the review doc)_ | — | — |
+| P4   | <n>   | _<n> nits: <one-line roll-up of themes> (full detail in the review doc)_ | — | — |
 ```
 
 Compose the body, write it to a temp file with the Write tool, and post:
@@ -231,7 +303,8 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
 The table is the same one the completion report builds: every P1 and P2 gets its own row
-(copy them from the review doc's Summary), and P3s collapse into one roll-up row.
+(copy them from the review doc's Summary), and P3s and P4s each collapse into one roll-up
+row.
 
 ## The completion report
 
@@ -251,10 +324,17 @@ After verifying the review file, present the terminal summary:
 |      |       | **P1-2: [Short title]** — [one-line description] | [category] | [effort] |
 | P2   | [n]   | **P2-1: [Short title]** — [one-line description] | [category] | [effort] |
 | P3   | [n]   | _[n] nice-to-haves: [one-line roll-up of themes] (full detail in the review doc)_ | — | — |
+| P4   | [n]   | _[n] nits: [one-line roll-up of themes] (full detail in the review doc)_ | — | — |
+
+**Dropped:** [n] by policy / [n] as preference (listed under `## Dropped` in the review doc)
 ````
 
-Every P1 and P2 gets its own row (copy the rows from the review doc's Summary); P3s are
-one roll-up row. Counts appear once per tier.
+Every P1 and P2 gets its own row (copy the rows from the review doc's Summary); P3s and
+P4s are one roll-up row each. Counts appear once per tier.
+
+On a clean review there is no document and no table. The report says the review found no
+issues and, when the synthesizer dropped anything, prints the same `**Dropped:**` count
+line followed by every returned drop line, each with the rule or reason that dropped it.
 
 Review docs are written under `docs/reviews/`, which is gitignored — they are local
 working artifacts, not committed repo content. `/review-walk` reads them from the working
@@ -277,7 +357,7 @@ verbatim:
 
 1. **Address P1 findings** — critical; must be fixed before merge.
 2. **Sweep the quick wins** — run `/review-sweep docs/reviews/[filename]` to land the quick wins unattended, then `/review-walk` the findings it surfaced.
-3. **Walk the review** — run `/review-walk docs/reviews/[filename]` to step through findings one at a time in P1 → P2 → P3 order with implement / defer / won't fix choices. `Status:` is updated inline in the review doc, so progress is durable.
+3. **Walk the review** — run `/review-walk docs/reviews/[filename]` to step through findings one at a time in P1 → P2 → P3 → P4 order with implement / defer / won't fix choices. `Status:` is updated inline in the review doc, so progress is durable.
 4. **Push the fixes, then land** — run **`/review-push`**, which commits the applied fixes, pushes them onto the PR branch, and posts a PR comment mapping each finding to its outcome (fixed / deferred / skipped), then `/land` the PR. The review doc stays local (gitignored); the PR comment carries its context. When the machine that will land the PR is not this one (e.g. a review VM), fast-forward the worktree there (`git pull --ff-only origin <branch>`) before `/land`.
 ````
 

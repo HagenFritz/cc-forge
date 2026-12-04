@@ -46,6 +46,8 @@ If no settings file exists, use the default agent set (correctness, reliability,
 
 Every code reviewer this skill dispatches is briefed per [the review-protocol spec](../review-protocol/SKILL.md#briefing-the-reviewers).
 
+Then read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. The combined policy is the brief's `review policy` value for correctness-auditor, reliability-engineer, adversarial-reviewer, code-simplicity-reviewer, and every code reviewer in `review_agents`; learnings-researcher does not get it.
+
 #### Choose Execution Mode
 
 <execution_mode>
@@ -222,6 +224,7 @@ This review's inputs to that dispatch:
 
 - The findings to collect are those of **every** review agent this run dispatched — including code-simplicity-reviewer (section 4) and the learnings-researcher report.
 - Its value for the spec's optional "local review context" input is the markdown body of `cc-forge.local.md`, if present (see [Load Review Agents](#load-review-agents)).
+- Its `review policy` value is the combined policy read in [Load Review Agents](#load-review-agents).
 - Because the synthesizer is always-run infrastructure, never list it in `review_agents` rosters, and it does not count toward the serial-mode agent threshold.
 - When a very large payload calls for severity-ordered batches, batch them mirroring `--serial`.
 
@@ -239,7 +242,7 @@ Follow [the review-protocol spec](../review-protocol/SKILL.md#verifying-the-revi
 
 #### Step 3: Summary Report
 
-Follow [the review-protocol spec](../review-protocol/SKILL.md#the-completion-report) — it owns the terminal summary's template, the one-row-per-P1/P2 rule with the P3 roll-up, and the note that review docs are gitignored working artifacts. Close it with [the spec's next-steps block](../review-protocol/SKILL.md#the-next-steps-block), verbatim.
+Follow [the review-protocol spec](../review-protocol/SKILL.md#the-completion-report) — it owns the terminal summary's template, the one-row-per-P1/P2 rule with the P3 and P4 roll-ups, and the note that review docs are gitignored working artifacts. Close it with [the spec's next-steps block](../review-protocol/SKILL.md#the-next-steps-block), verbatim.
 
 This review supplies its own `### Review Agents Used` section, between the Findings table and Next Steps ([the spec](../review-protocol/SKILL.md#the-review-agents-used-section) leaves its content to each review):
 

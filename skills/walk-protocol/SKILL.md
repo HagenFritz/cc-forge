@@ -93,7 +93,8 @@ skip verb at all.
 
 Used only by the walks that put a recommendation on the card — `review-walk` and
 `test-plan-walk`; a walk that shows none skips this section. Each such walk owns its
-inputs, its calls, and how the line renders. What is shared:
+inputs, its calls, and how the line renders. This section covers the walk's own call; a
+call another skill wrote into the doc is an input to the walk, not its output. What is shared:
 
 - **Computed when the walk reaches the item** — never in an up-front pass over the doc.
 - **Shown on the card, never written to the doc.** It is not a verdict and never touches
