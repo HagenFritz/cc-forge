@@ -68,7 +68,7 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
     EOF
     )"
     ```
-    Keep the subject's ID list short; if more than ~4 findings, use `fix: address N review findings` and let the body carry the list.
+    Keep the subject's ID list short; if more than ~4 findings, P4s counted, use `fix: address N review findings` and let the body carry the list.
 12. **Pre-flight and push:** `git fetch origin <headRefName>`. If the local branch is behind the remote (someone else pushed), stop **before pushing** — do not force: "The PR branch advanced on the remote. `git pull --rebase origin <headRefName>`, re-check, then re-run /review-push." Otherwise `git push origin HEAD`. Only on success proceed; on failure report that the fixes are committed locally but NOT on the PR, with the recovery command.
 
 ### Phase 5: Post the PR comment
@@ -83,6 +83,14 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
     - **P1-2 <title>** — <one-line what-changed, drawn from the issue's Fix: intent> (`<file>`)
     - ...
 
+    <details>
+    <summary><n> P4 nits fixed</summary>
+
+    - **P4-1 <title>** — <one-line what-changed> (`<file>`)
+    - ...
+
+    </details>
+
     ### Deferred
     - **P2-1 <title>** — <the `Tracking:` ref as a link, e.g. #42> (`<file>`)
     - ...
@@ -90,8 +98,16 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
     ### Skipped (won't fix)
     - **P3-4 <title>** — <skip reason, or "reviewer noise"> (`<file>`)
     - ...
+
+    <details>
+    <summary><n> P4 nits skipped</summary>
+
+    - **P4-2 <title>** — <skip reason> (`<file>`)
+    - ...
+
+    </details>
     ```
-    Omit any section with no members. For "Fixed", describe what changed in plain terms — derive it from the issue's `Fix:` field and the actual diff hunk for that file, not a verbatim paste of the reviewer's problem statement.
+    Omit any section with no members. P4 `done` and P4 `wont-fix` items never render as top-level bullets: each bucket's P4s go in its one `<details>` block, after its P1–P3 bullets, so a pile of nits stays one collapsed line. A section whose only members are P4s keeps its heading and holds just the block; a deferred P4 renders as a normal bullet. The header counts include P4s. For "Fixed", describe what changed in plain terms — derive it from the issue's `Fix:` field and the actual diff hunk for that file, not a verbatim paste of the reviewer's problem statement.
 14. **Confirm before posting** via `AskUserQuestion`. Set the `preview` field on the **Post comment** option to a metadata stub only — never the comment. The comment is far larger than the preview panel and will fail to render:
     ```
     PR: #<N> <pr-title>
