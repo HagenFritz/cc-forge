@@ -7,7 +7,8 @@ description: >
   the problems another finding already fixed, and the ones tracked elsewhere, recommends
   won't-fix on a real finding it judges should not be fixed, and leaves everything else
   `open` with a durable `Sweep:` reason line explaining why a human still has to look.
-  Zero prompts — invoking it is the confirmation.
+  P4 nits are the exception: it implements them unless unsure, and closes one it judges
+  should not be fixed. Zero prompts — invoking it is the confirmation.
   Edits are inline and uncommitted; it never commits, pushes, or files issues.
   Triggers on phrases like "sweep the review", "review-sweep", "quick wins from the
   review", or passing a path to a docs/reviews/*.md file.
@@ -26,7 +27,8 @@ reviewer's misreads, the problems another finding already fixed, and the ones tr
 recommends won't-fix where it judges a real problem should not be fixed, and leaves every remaining finding `open` with a
 one-line reason a human can act on. It is the
 unattended sibling of `/review-walk` — same doc, same `Status:` vocabulary, no questions. Here,
-**surfacing is the default and implementing is the exception.**
+**surfacing is the default and implementing is the exception** — except at P4, where the default
+flips ([3g](#3g-p4-nits)).
 
 It produces no findings, re-reviews nothing, runs no tests, and never touches git history. Every
 edit lands in the working tree, uncommitted, for the user to read — verifying them is the user's
@@ -43,7 +45,7 @@ Typical flow: `/deep-review` → `/review-sweep` → `/review-walk` over what th
 3. **Read the code before any verdict.** A reviewer working from a diff misjudges context the
    surrounding file makes obvious. Only evidence becomes `wont-fix` — the
    code does not have the problem, another finding's fix removed it, or the finding names where
-   it is tracked; uncertainty surfaces.
+   it is tracked; uncertainty surfaces. At P4 a judgment closes too ([3g](#3g-p4-nits)).
 4. **When in doubt, surface.** Doubt about an edit or a close leaves the finding `open`, and a
    won't-fix recommendation is a positive judgment, never a hedge. A missed quick win costs one
    line in the report. A wrong unattended edit or close costs the user's trust in the run.
@@ -128,9 +130,11 @@ a skill that edits code unattended has no safe way to proceed on a broken premis
 
 ## Step 3: The Triage Loop
 
-Walk the findings **in doc order** — the order they appear under `## Issues`, P1 through P3.
+Walk the findings **in doc order** — the order they appear under `## Issues`, P1 through P4.
 Doc order is what guarantees a P1 is adjudicated before any later finding that shares its files,
-and that a finding's prerequisites are decided before it.
+and that a finding's prerequisites are decided before it. The P4s come last and run as their own
+loop, after every P1–P3 finding is decided ([3g](#3g-p4-nits)). `## Dropped` holds no findings and
+is never triaged.
 
 Each finding passes through three stages, in order:
 
@@ -138,7 +142,8 @@ Each finding passes through three stages, in order:
 2. **Read and verdict** — the code is read ([3c](#3c-read-the-code)) and the finding is closed,
    surfaced, recommended for won't-fix, or found real.
 3. **Edit gates** — a real finding is held when something other than the problem itself stops an
-   edit. Only a finding that passes every gate reaches [the implement rule](#3d-the-implement-rule).
+   edit. Only a finding that passes every gate reaches [the implement rule](#3d-the-implement-rule),
+   or at P4 [its flipped default](#3g-p4-nits).
    The gates stop edits only; a close or a recommendation is decided in stage 2, before any gate.
 
 Inside each stage, evaluate the conditions **in the listed order, first match wins**, and a match
@@ -174,8 +179,8 @@ Reached only by a finding 3c read and found real with no objection. Each gate su
 | 2 | Any cited path is contested by a P1 left `open` (see 3b) | Surface: `overlaps surfaced P1-<N>`. |
 | 3 | A prerequisite id names no finding, or names one that did not end `done` | Surface: `depends on: <id>`, naming the first such prerequisite. |
 
-A finding that passes every gate goes to the implement rule (3d), its preconditions (3e), and the
-implement steps (3f).
+A finding that passes every gate goes to the implement rule (3d, or 3g at P4), its preconditions
+(3e), and the implement steps (3f).
 
 An unrated finding counts as `low` because [the synthesizer](../../agents/review/review-synthesizer.md)
 fills an unstated confidence with `medium` and records `not stated by reviewer` as the rationale.
@@ -241,7 +246,7 @@ become **contested** for the rest of the run, and every later finding citing one
 with `overlaps surfaced P1-<N>`. The sweep does not edit a file whose most serious known problem is
 still unadjudicated.
 
-This applies to P1 only. In a small repo where one file holds everything, a surfaced P2 or P3
+This applies to P1 only. In a small repo where one file holds everything, a surfaced P2, P3, or P4
 must not block every remaining Small fix in that file.
 
 ### 3c. Read the code
@@ -257,7 +262,7 @@ Then take the first row that matches:
 | 2 | The problem is absent, and a `done` finding in this doc removed it | `wont-fix` + `**Skip reason:** already-fixed — <names that finding and what its fix did>`. |
 | 3 | The problem is absent otherwise — the reviewer misread the code | `wont-fix` + `**Skip reason:** misread — <one line on what the code actually does>`. |
 | 4 | The finding or the cited code names the issue or doc that tracks this problem | `wont-fix` + `**Skip reason:** tracked-elsewhere — <the reference>`. |
-| 5 | The problem is real, and the sweep judges it should not be fixed | Stays `open` + `**Sweep:** recommend wont-fix: <code> — <why>`. No `Skip reason:` line. |
+| 5 | The problem is real, and the sweep judges it should not be fixed | Stays `open` + `**Sweep:** recommend wont-fix: <code> — <why>`. No `Skip reason:` line. At P4 it closes instead ([3g](#3g-p4-nits)). |
 | 6 | The problem is real, with no objection | Continue to stage 3's edit gates. |
 
 Rows 2 to 4 are closes, written per step 4. What each code means and what it must show are
@@ -269,8 +274,8 @@ Rows 2 to 4 are closes, written per step 4. What each code means and what it mus
 `by-design`, and its reason is one line a human can check. It is a positive judgment, not a
 fallback for doubt: when the sweep is unsure, it writes none, and the finding goes on to row 6
 exactly as if no recommendation had been considered. It changes no status — it is the finding's
-one `Sweep:` line, written in one `Edit` — and these four codes never close a finding, at any
-tier.
+one `Sweep:` line, written in one `Edit` — and these four codes never close a finding at P1, P2,
+or P3. P4 is the named exception: there row 5 closes ([3g](#3g-p4-nits)).
 
 Rows 1 and 3 are different verdicts and must not be collapsed. "I read it and the concern does not
 apply" closes a finding. "I could not find what it is talking about" does not — that is a human's
@@ -368,6 +373,31 @@ In this order, no step skipped:
    analysis of the doc — tells a sweep fix from a `/review-walk` fix: the walk never writes
    `Sweep:`, and the sweep never writes `Applied:`.
 
+### 3g. P4 nits
+
+At P4 the default flips: **implement unless unsure.** This is the named exception to the sweep's
+"surfacing is the default" stance. A P4 is behavior-preserving, local, and Small by
+[the synthesizer's definition](../../agents/review/review-synthesizer.md), so a wrong one costs a
+one-line revert, while surfacing every one costs the user a walk stop per nit.
+
+The P4s run as their own loop after every P1–P3 finding is decided, on the session's model — no
+subagent, nothing to pass to turn it on. Each goes through the same three stages, with two changes:
+
+- **3c row 5 closes.** A real P4 the sweep judges should not be fixed ends `wont-fix` +
+  `**Skip reason:** <code> — <why>`, `<code>` one of `not-worth-it`, `accepted-risk`,
+  `pre-existing`, or `by-design`, written per step 4. A P4 can therefore close on any of the
+  seven codes the sweep uses — `/review-walk`'s eight less `duplicate`, which the sweep never
+  writes. The judgment is still positive: unsure, it writes no close and the finding goes on to
+  row 6.
+- **3d does not apply.** A P4 that passes every stage-3 gate is implemented unless the sweep is
+  unsure the `Fix:` is right or that it changes no behavior; an unsure P4 surfaces with
+  `unsure at P4`.
+
+Everything else holds unchanged: every stage-1 exit, every stage-3 gate, both 3e preconditions
+(`vague fix`, `test-only fix`), the 3f steps and scope self-check, and step 4's Files rule — no
+commits, no tests run. The P3 rule does not move: a medium-confidence Small P3 still surfaces as
+`unverified at P3`.
+
 ## Step 4: Status Update Protocol
 
 The review doc is the durable record. Every outcome above is written into it with `Edit` before
@@ -435,6 +465,7 @@ otherwise the line has two plausible splits and neither reader nor script can te
 |--------|---------------|---------------------|
 | `confirmed at low confidence` | Real, confirmed in the code — but the reviewer's confidence was `low`, or no reviewer rated it, and the sweep never lands such a finding unattended. | Decide it in the walk; the problem is real, only the fix is unvouched for. |
 | `outside the sweep rule` | Real, confirmed in the code, too large to land unattended. | Fix it deliberately; it is a genuine finding. |
+| `unsure at P4` | Real, confirmed in the code, a P4 nit — but the sweep was not sure the `Fix:` is right or that it changes no behavior ([3g](#3g-p4-nits)). | Glance at it and apply it if you agree, or close it. |
 | `unverified at P3` | Real, confirmed in the code, and **small** — but the reviewer's confidence was `medium` and the sweep lands `medium` only at P1 or P2. Nothing about it is large. | Glance at it and apply it if you agree; these are usually seconds of work. |
 | `excluded category: architecture` | Real, confirmed in the code, Medium effort at P1/P2 with high confidence — but a structural change the sweep never lands unattended. | Decide it in the walk: implement, defer, or won't-fix. The sweep took no position. |
 | `vague fix` | The problem is real; the `Fix:` text does not say what to change. | Decide the fix yourself, then apply it. |
@@ -448,14 +479,15 @@ otherwise the line has two plausible splits and neither reader nor script can te
 | `interrupted` | A previous sweep run died mid-fix on this finding. | Check the working tree for a half-applied edit before doing anything else. |
 | `recommend wont-fix: <code> — <why>` | Real, confirmed in the code, and the sweep judges it should not be fixed; `<code>` is `not-worth-it`, `accepted-risk`, `pre-existing`, or `by-design`. Status stays `open`, and no `Skip reason:` line is written. | Accept the recommendation in the walk or decide otherwise — the sweep closed nothing. |
 | `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change. | Read the diff. It is uncommitted and in the working tree. |
-| `wont-fix` | The sweep closed the finding out (`wont-fix`) on evidence; the `Skip reason:` line below carries the code (`misread`, `already-fixed`, or `tracked-elsewhere`) and the evidence. | Check the call if you doubt it; otherwise nothing. |
+| `wont-fix` | The sweep closed the finding out (`wont-fix`) on evidence; the `Skip reason:` line below carries the code (`misread`, `already-fixed`, or `tracked-elsewhere`; at P4 also `not-worth-it`, `accepted-risk`, `pre-existing`, or `by-design`) and the evidence. | Check the call if you doubt it; otherwise nothing. |
 
 ### `wont-fix` and `Skip reason:`
 
 `wont-fix` closes a finding out. It is a decision the sweep made, so it carries the sweep's
 `**Sweep:**` signature directly under `Status:` like every other decided finding, with a
 `**Skip reason:**` line following it. The sweep closes on three codes — `misread`, `already-fixed`,
-`tracked-elsewhere` — and the code lives on `Skip reason:` alone:
+`tracked-elsewhere` — plus, at P4 only, `not-worth-it`, `accepted-risk`, `pre-existing`, and
+`by-design` ([3g](#3g-p4-nits)). The code lives on `Skip reason:` alone:
 
 ```
 **Status:** `wont-fix` <!-- open | in-progress | done | deferred | wont-fix -->
@@ -470,8 +502,9 @@ as the user's verdict, and nothing later can tell it was the sweep's.
 Its codes are `/review-walk`'s, per [skip-reason format](../review-walk/SKILL.md#skip-reason-format).
 
 Nothing else earns a `wont-fix` from the sweep. `not-worth-it`, `accepted-risk`, `pre-existing`, and
-`by-design` never close a finding, at any tier: the sweep writes them only as a recommendation
-(3c), with `Status:` left `open` and no `Skip reason:` line. A finding the sweep is merely unsure
+`by-design` never close a finding at P1, P2, or P3: there the sweep writes them only as a
+recommendation (3c), with `Status:` left `open` and no `Skip reason:` line. P4 is the named
+exception. A finding the sweep is merely unsure
 about stays `open` with a `Sweep:` reason.
 
 ### Files
@@ -512,20 +545,23 @@ members.
    reads to decide what to do next, and the reviewer's own plain-English line is better at that than
    any summary of it.
 
-7. **Prior and already-swept counts.** Two numbers with one line each: findings that arrived with a
+7. **P4 count.** One line: of this run's P4s, how many were implemented, closed `wont-fix`, and
+   surfaced. These findings also appear in the sections above; this line is the tier's tally.
+
+8. **Prior and already-swept counts.** Two numbers with one line each: findings that arrived with a
    terminal status (prior decisions, not this run's) and findings already carrying a `Sweep:` line
    from an earlier run.
 
-8. **Anything left unclean.** An untracked file the sweep could not remove during a revert, or any
+9. **Anything left unclean.** An untracked file the sweep could not remove during a revert, or any
    path a revert left in an unexpected state. Every one with an **absolute path** and the command
    that recovers it.
 
-9. **Uncommitted-state reminder.** One line that the sweep committed nothing, plus the touched set
+10. **Uncommitted-state reminder.** One line that the sweep committed nothing, plus the touched set
    listed as the files the sweep edited. No file holds both user edits and sweep edits — a
    baseline-dirty file is never touched (the `dirty file` exit) — so this list is exactly what the
    user is reviewing on top of their own in-flight work.
 
-10. **Next steps.**
+11. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
     - Then `/review-push` when `gh pr view --json number` finds an open PR for the current branch,
@@ -551,9 +587,10 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 
 **Doc:** docs/reviews/<file>.md
 **Implemented:** <n> — <P1-2, P3-1>
-**Won't fix:** <n> — <n> misread, <n> already-fixed, <n> tracked-elsewhere
+**Won't fix:** <n> — <n> misread, <n> already-fixed, <n> tracked-elsewhere, <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
 **Recommended won't-fix:** <n> — <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
 **Surfaced:** <n> — left open for a human
+**P4:** <n> — <n> implemented, <n> won't fix, <n> surfaced
 
 <details><summary>Surfaced findings</summary>
 
@@ -574,7 +611,8 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
   already-swept counts are body-only too — they are not this run's outcomes.
 - `**Won't fix:**` counts its codes from each close's `Skip reason:` line. It and
   `**Recommended won't-fix:**` list only the codes with a non-zero count, and each line is omitted
-  when its count is zero. The `<details>` list holds every finding left `open`, recommendations
+  when its count is zero. `**P4:**` is a tally of P4s already counted in the lines above, and is
+  omitted when this run decided none. The `<details>` list holds every finding left `open`, recommendations
   included; drop the block when there are none.
 - With zero implemented the stamp still posts, reading `0 implemented, <n> surfaced`.
 
@@ -586,7 +624,7 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
   Invoking the skill is the confirmation. A run that cannot proceed unattended stops with a stop
   message; it does not degrade into asking.
 - **Never re-review.** The sweep consumes findings and produces none. It does not add findings to
-  the doc, does not re-rank them, and does not second-guess a finding's P1/P2/P3 tier or its
+  the doc, does not re-rank them, and does not second-guess a finding's tier, P1 to P4, or its
   `Effort:` value — it only decides whether each one is settled by evidence, worth a won't-fix
   recommendation, or cheap and certain enough to land.
 - **Git and file writes are bounded by step 4's Files rule** — no commits, no `git add`, no new
