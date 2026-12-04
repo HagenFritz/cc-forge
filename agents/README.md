@@ -2,13 +2,14 @@
 
 Specialized subagents the skills dispatch via the `Task` tool. Each is a Markdown file with YAML frontmatter (`name`, `description`, `model`, optional `effort`) and a prompt body. Fully-qualified name: `forge:<category>:<agent-name>`.
 
-Models are pinned per agent using **bare family aliases** (`opus`, `sonnet`, `haiku`) rather than dated model IDs. An alias always resolves to the latest model in its family, so pins track model releases automatically instead of needing a manual bump each generation.
+Models are pinned per agent using **bare family aliases** (`opus`, `sonnet`, `haiku`, `fable`) rather than dated model IDs. An alias always resolves to the latest model in its family, so pins track model releases automatically instead of needing a manual bump each generation.
 
 | Agents | Pin |
 |---|---|
-| all of `review/` except the synthesizer and the adversarial reviewer | `sonnet` — 1M context, opus-level review quality at lower cost |
+| all of `review/` except the synthesizer, the adversarial reviewer, and the second opinion | `sonnet` — 1M context, opus-level review quality at lower cost |
 | `review/review-synthesizer` | `opus` — highest-judgment step in `/deep-review` |
 | `review/adversarial-reviewer` | `opus` + `effort: high` — race conditions, TOCTOU, and cascade failures are the fleet's hardest reasoning; runs only on large or sensitive diffs, so the cost is bounded |
+| `review/second-opinion` | `fable` + `effort: high` — Fable's own read of every finding `/review-sweep` leaves open, so the walk can show where two calls agree or split; read-only, and a rejected pin only skips the pass |
 | `workflow/lint` | `haiku` — mechanical, fast |
 | `research/stand-up-doc-reader`, `research/stand-up-email-reader` | `haiku` — extract at most 10 cited facts each; `/stand-up` drops any fact whose source it did not hand over, so the judgment stays in the main context |
 | `workflow/scope-observer` | `sonnet` — compares one unit's diff to its plan fields after every unit; flags and never acts, so the judgment cost stays small |
@@ -27,11 +28,12 @@ No agent uses `inherit`; every model is pinned so a run's cost and quality don't
 
 Pins are plain frontmatter — edit them if your org's model allowlist differs. Note a pin also applies when *other* skills dispatch the same agent, and it overrides (even downgrades) whatever model the main session runs. `effort` accepts `low`/`medium`/`high`/`xhigh`/`max` and overrides the session effort level.
 
-`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Eleven agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
+`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Twelve agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
 
 | Agent | `tools:` | Why |
 |---|---|---|
 | `review/review-synthesizer` | `Read, Write, Glob, Grep` | consolidates findings and writes one document; it has no reason to run commands |
+| `review/second-opinion` | `Read, Glob, Grep` | reads the review doc and the cited code; **no `Write`, `Edit`, or `Bash`**, so a verdict is all it can produce — `/review-sweep` checks and writes it, and no code changes on its say |
 | `test-plan/test-synthesizer` | `Read, Write, Glob, Grep` | same shape — reads lens output, writes one document |
 | `test-plan/test-writer` | `Read, Write, Glob, Grep` | **no `Bash`**, so it cannot `git diff`, `git log -p`, or `cat` an implementation file. The outside-observer wall depends on this, and the orchestrator runs every test itself |
 | `test-plan/surface-lens` | `Read, Glob, Grep, Bash` | reads the changed UI paths; no `Write`, because a lens proposes and never edits |
@@ -89,6 +91,7 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | `pattern-recognition-specialist` | Design patterns, anti-patterns, naming, duplication | compound, blueprint-deepen |
 | `code-simplicity-reviewer` | Final pass — YAGNI violations, simplification opportunities | deep-review, compound |
 | `review-synthesizer` | Consolidates all reviewer findings into the `docs/reviews/` document (dedupe, severity, fix dependencies) | deep-review |
+| `second-opinion` | Returns one verdict (implement, wont-fix with a code, needs you) per finding the sweep left open; writes nothing | review-sweep |
 | `python-reviewer` | High-bar Python: Pythonic patterns, type safety, maintainability | _opt-in via `cc-forge.local.md`_ |
 | `typescript-reviewer` | High-bar TypeScript: type safety, modern patterns, maintainability | _opt-in via `cc-forge.local.md`_ |
 

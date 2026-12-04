@@ -10,13 +10,15 @@ description: >
   P4 nits are the exception: it implements them unless unsure, and closes one it judges
   should not be fixed. The review policy is the other: it closes a never-fix match as
   `by-design`, quoting the rule, and an always-fix match is eligible at any tier.
+  A read-only Fable second opinion then writes one `Fable:` verdict on each finding
+  left open, changing no status.
   Zero prompts — invoking it is the confirmation.
   Edits are inline and uncommitted; it never commits, pushes, or files issues.
   Triggers on phrases like "sweep the review", "review-sweep", "quick wins from the
   review", or passing a path to a docs/reviews/*.md file.
 user-invocable: true
 argument-hint: "[path to docs/reviews/*.md]"
-allowed-tools: Bash, Read, Edit, Write, Grep, Glob
+allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent
 ---
 
 # Review Sweep — One-Shot Quick-Win Pass
@@ -133,7 +135,8 @@ a skill that edits code unattended has no safe way to proceed on a broken premis
    [the review policy](../review-protocol/SKILL.md#review-policy) — its path, its lists, the
    absent-or-malformed handling, matching, and precedence are all there. The sweep applies its
    `## Never raise or fix` list at stage 1 and its `## Always fix` list at [3d](#3d-the-implement-rule).
-   It never applies `## Judgment calls`.
+   It never applies `## Judgment calls`; it keeps the body for [the second opinion](#3h-the-second-opinion),
+   which does.
 
 8. **Empty doc.** No `### P` issue headings at all → the run is a no-op. Report one line — "No
    findings in `<absolute path>` — nothing to sweep." — and stop. No stamp is posted: a stamp for a
@@ -423,6 +426,103 @@ Everything else holds unchanged: every stage-1 exit, every stage-3 gate, both 3e
 commits, no tests run. The P3 rule does not move: a medium-confidence Small P3 still surfaces as
 `unverified at P3`.
 
+### 3h. The second opinion
+
+After the triage loop ends, `forge:review:second-opinion` — read-only, pinned to `fable` — gives
+one verdict on each finding a human still has to decide. It recommends only: **its verdict never
+changes a finding's status or code**, and nothing edits code on its say.
+
+**Eligible:** every finding at `Status: open` that carries a `**Sweep:**` line and no `**Fable:**`
+line, P1 through P4 — this run's and earlier runs' alike — except one whose `Sweep:` token is
+`stale citation` or `interrupted`, which leaves no code to judge. `dirty file` and `sensitive path`
+findings are eligible: the sweep held them back to limit its edits, and the second opinion edits
+nothing. The pass runs whenever one eligible finding exists, even when stage 1 skipped everything;
+with none, it is skipped and the report says nothing about it.
+
+**Dispatch.** Split the eligible IDs, in doc order, into batches of at most 15, and dispatch one
+batch at a time:
+
+```
+Agent forge:review:second-opinion(
+  - the absolute path of this SKILL.md (${CLAUDE_SKILL_DIR}/SKILL.md)
+  - the absolute path of /review-walk's SKILL.md (${CLAUDE_SKILL_DIR}/../review-walk/SKILL.md)
+  - the absolute path of the review doc
+  - this batch's finding IDs
+  - the review policy body read at preflight step 7, or "no policy"
+  - the repo root
+)
+```
+
+Resolve both skill paths to absolute paths first; the sweep runs in other repos. The agent's
+`## Inputs` section (`agents/review/second-opinion.md`) describes each value — pass the values,
+not restatements of what they mean. It reads the code as it is on disk, this run's fixes included.
+
+#### The second opinion's return
+
+One line per finding ID in the batch, in doc order, then one closing line:
+
+```
+P1-2 | implement | | auth.py:41 still trusts the header the Fix: replaces
+P2-1 | wont-fix | duplicate | P2-3 names the same unchecked return in parse.py:88
+P3-4 | wont-fix | not-worth-it | utils.py:12 runs once at startup, so the extra copy costs nothing
+P4-1 | needs you | | naming in api.ts:7 follows the public SDK; renaming is a product call
+Second opinion: 4 findings, 1 implement, 2 wont-fix, 1 needs you
+```
+
+Four fields, split on the first three `|`, with the whitespace around each trimmed: the finding ID |
+the verdict (`implement`, `wont-fix`, or `needs you`) | the code (empty unless the verdict is
+`wont-fix`, and then one of [`/review-walk`'s eight](../review-walk/SKILL.md#wont-fix), used under
+its [evidence standards](../review-walk/SKILL.md#evidence-standards)) | the why. The why is one line
+citing a `file:line` or a finding ID; for `duplicate` it begins with the duplicated finding's ID.
+The closing line is `Second opinion: <m> findings, <i> implement, <w> wont-fix, <n> needs you`.
+
+#### Checking the return
+
+Check the return before writing anything. **One invalid line rejects the whole return, and nothing
+from it is written.** A return is invalid when:
+
+- the closing `Second opinion:` line is missing, or its counts differ from the lines above it;
+- an ID in the batch has no line or more than one, or a line names an ID outside the batch;
+- a verdict is not `implement`, `wont-fix`, or `needs you`;
+- an `implement` or `needs you` line carries a code;
+- a `wont-fix` line's code is empty or not one of the eight;
+- a why is empty;
+- a `duplicate` why does not begin with the ID of another finding in the doc.
+
+**Failure posture.** A second-opinion failure never stops the sweep: the run, its report, and its
+stamp go on in every case.
+
+- **Return rejected or dispatch failed** → retry the batch once, carrying the rejection reasons.
+  A second failure writes nothing for that batch and reports `Fable: not run — <reason>`, naming
+  the batch's IDs.
+- **Model or spawn rejection** → no retry, and no later batch is dispatched. Report one line naming
+  the `fable` pin in `agents/review/second-opinion.md` and pointing at
+  `${CLAUDE_SKILL_DIR}/../../agents/README.md`, resolved to an absolute path.
+
+**Write.** Straight after a valid return, one `Edit` per finding, anchored per step 4 on the
+heading, the `Status:` line, and the `Sweep:` line together, inserting the `Fable:` line directly
+under the `Sweep:` line, in the `Sweep:` line's own grammar:
+
+```
+**Status:** `open` <!-- open | in-progress | done | deferred | wont-fix -->
+**Sweep:** outside the sweep rule
+**Fable:** implement — <why>
+```
+
+```
+**Fable:** wont-fix: <code> — <why>
+**Fable:** needs you — <why>
+```
+
+The why is one line, neutralized as [the synthesizer](../../agents/review/review-synthesizer.md)
+neutralizes field values (heading-shaped fragments, code-fence markers, bold-field-label shapes),
+with any em dash inside it turned into a comma. `Status:` is not touched. A write that stops
+partway reports `Fable: <k> of <m> written`; the findings left without a line are eligible on the
+next run.
+
+**No skill rewrites or removes a `Fable:` line.** A finding re-opened by hand keeps its old one;
+deleting a stale line is the user's job. Any line `/review-walk` later writes goes below it.
+
 ## Step 4: Status Update Protocol
 
 The review doc is the durable record. Every outcome above is written into it with `Edit` before
@@ -584,20 +684,24 @@ members.
 7. **P4 count.** One line: of this run's P4s, how many were implemented, closed `wont-fix`, and
    surfaced. These findings also appear in the sections above; this line is the tier's tally.
 
-8. **Prior and already-swept counts.** Two numbers with one line each: findings that arrived with a
+8. **Second opinion.** One line when [3h](#3h-the-second-opinion) ran:
+   `Fable: <k> of <m> written — <i> implement, <w> wont-fix, <n> needs you`, plus any
+   `Fable: not run — <reason>` or pin line its failure posture emits.
+
+9. **Prior and already-swept counts.** Two numbers with one line each: findings that arrived with a
    terminal status (prior decisions, not this run's) and findings already carrying a `Sweep:` line
    from an earlier run.
 
-9. **Anything left unclean.** An untracked file the sweep could not remove during a revert, or any
+10. **Anything left unclean.** An untracked file the sweep could not remove during a revert, or any
    path a revert left in an unexpected state. Every one with an **absolute path** and the command
    that recovers it.
 
-10. **Uncommitted-state reminder.** One line that the sweep committed nothing, plus the touched set
+11. **Uncommitted-state reminder.** One line that the sweep committed nothing, plus the touched set
    listed as the files the sweep edited. No file holds both user edits and sweep edits — a
    baseline-dirty file is never touched (the `dirty file` exit) — so this list is exactly what the
    user is reviewing on top of their own in-flight work.
 
-11. **Next steps.**
+12. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
     - Then `/review-push` when `gh pr view --json number` finds an open PR for the current branch,

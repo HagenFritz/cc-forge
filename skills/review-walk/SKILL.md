@@ -346,8 +346,8 @@ never by the code.
 
 #### Evidence standards
 
-What `/review-sweep` and this walk's Recommendation must show to use a code. They never bind
-the user's own verdict in the walk. Without the evidence, the
+What `/review-sweep`, its second opinion (`forge:review:second-opinion`), and this walk's
+Recommendation must show to use a code. They never bind the user's own verdict in the walk. Without the evidence, the
 code is not used.
 
 - **misread** — the cited code was read and does not have the problem; the reason says what
