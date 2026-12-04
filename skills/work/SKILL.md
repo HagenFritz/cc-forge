@@ -104,6 +104,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - The instruction to ignore any `Test scenarios` field left by an older plan; this run writes no tests.
    - Any resolved `Deferred to Implementation` questions bearing on this unit, plus the plan's `Scope Boundaries` as explicit non-goals.
    - The instruction to follow the repo's `CLAUDE.md` conventions.
+   - In a worktree, the instruction to change files only with `Edit` or `Write` and to run one plain command per `Bash` call — no heredocs, no chained commands, no `git` inside `$(…)` — since the worktree isolation check refuses those forms.
    - The instruction never to edit the plan file; the orchestrator owns it.
    - The instruction to run the System-Wide Check (below) before returning.
    - **The digest** — the orchestrator's accumulated notes from every prior unit, verbatim.

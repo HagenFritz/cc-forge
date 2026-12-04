@@ -255,6 +255,10 @@ first value of every observer dispatch, in both modes. The observer reads the sp
 anything else and stops with `spec not readable: <path>` when it cannot; the caller handles
 that stop as [an observer failure](#failure).
 
+**In a worktree, one plain command per call.** The observer runs each `grep`, `ls`, or `git`
+check as its own `Bash` call — no heredocs, chained commands, functions, or `git` inside
+`$(…)` — since the worktree isolation check refuses those forms.
+
 ### `unit` mode
 
 Audits one unit's diff against that unit's plan fields.
