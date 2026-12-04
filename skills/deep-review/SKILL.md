@@ -46,7 +46,7 @@ If no settings file exists, use the default agent set (correctness, reliability,
 
 Every code reviewer this skill dispatches is briefed per [the review-protocol spec](../review-protocol/SKILL.md#briefing-the-reviewers).
 
-Then read the review policy file per [the review-protocol spec](../review-protocol/SKILL.md#review-policy). When it exists, its body is the brief's `review policy` value for correctness-auditor, reliability-engineer, adversarial-reviewer, code-simplicity-reviewer, and every code reviewer in `review_agents`; learnings-researcher does not get it.
+Then read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. The combined policy is the brief's `review policy` value for correctness-auditor, reliability-engineer, adversarial-reviewer, code-simplicity-reviewer, and every code reviewer in `review_agents`; learnings-researcher does not get it.
 
 #### Choose Execution Mode
 
@@ -224,7 +224,7 @@ This review's inputs to that dispatch:
 
 - The findings to collect are those of **every** review agent this run dispatched — including code-simplicity-reviewer (section 4) and the learnings-researcher report.
 - Its value for the spec's optional "local review context" input is the markdown body of `cc-forge.local.md`, if present (see [Load Review Agents](#load-review-agents)).
-- Its `review policy` value is the policy body read in [Load Review Agents](#load-review-agents), if the file exists.
+- Its `review policy` value is the combined policy read in [Load Review Agents](#load-review-agents).
 - Because the synthesizer is always-run infrastructure, never list it in `review_agents` rosters, and it does not count toward the serial-mode agent threshold.
 - When a very large payload calls for severity-ordered batches, batch them mirroring `--serial`.
 

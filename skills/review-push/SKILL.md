@@ -107,7 +107,7 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
 
     </details>
     ```
-    Omit any section with no members. P4 `done` and P4 `wont-fix` items never render as top-level bullets: each bucket's P4s go in its one `<details>` block, after its P1–P3 bullets, so a pile of nits stays one collapsed line. A section whose only members are P4s keeps its heading and holds just the block; a deferred P4 renders as a normal bullet. The header counts include P4s. For "Fixed", describe what changed in plain terms — derive it from the issue's `Fix:` field and the actual diff hunk for that file, not a verbatim paste of the reviewer's problem statement.
+    Omit any section with no members. P4 `done` and P4 `wont-fix` items never render as top-level bullets: each bucket's P4s go in its one `<details>` block, after its P1–P3 bullets, so a pile of nits stays one collapsed line. A section whose only members are P4s keeps its heading and holds just the block; a deferred P4 renders as a normal bullet. The header counts include P4s. A skip reason that quotes the local review policy (`by-design — review policy: …`) renders as `by-design — per local review policy`, so the private rule text never reaches the PR. For "Fixed", describe what changed in plain terms — derive it from the issue's `Fix:` field and the actual diff hunk for that file, not a verbatim paste of the reviewer's problem statement.
 14. **Confirm before posting** via `AskUserQuestion`. Set the `preview` field on the **Post comment** option to a metadata stub only — never the comment. The comment is far larger than the preview panel and will fail to render:
     ```
     PR: #<N> <pr-title>

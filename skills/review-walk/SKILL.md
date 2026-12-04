@@ -105,6 +105,8 @@ guessed: the line reads `Recommendation: none — <what was looked for, not foun
 
 When the finding carries a `**Fable:**` line, it holds the sweep's second opinion:
 `implement`, `wont-fix: <code>`, or `needs you`, then ` — <why>` (split on the first ` — `).
+A `Fable:` line that does not parse as one of those three is treated as absent: the card takes
+the plain form and the Sweep line shows as it would with no Fable line.
 The two calls **agree** when the action is the same and, for won't-fix, the code is the
 same. A lettered implement option is ignored when comparing and shown on the walk's line.
 The recommendation renders in one of four forms, in place of the single `Recommendation:`
@@ -113,7 +115,7 @@ line:
 | Case | Lines |
 |------|-------|
 | No Fable line | `Recommendation: <reply> — <call>: <why>` |
-| Agree | `🤝 Walk + Fable: <reply> — <call>: <why>`, with the walk's `<why>` |
+| Agree | `🤝 Walk + Fable: <reply> — <call>: <why>`, with the walk's `<why>`, then `🧠 Fable: <why>` with Fable's own reason, since Fable's `implement` may endorse a different fix |
 | Disagree | `🔀 Split call`, then `👣 Walk: <reply> — <call>: <why>` and `🧠 Fable: <reply> — <call>: <why>`; neither is favored |
 | Fable `needs you` | `🙋 Fable: needs you — <why>`, then `👣 Walk: <reply> — <call>: <why>` |
 
@@ -159,8 +161,9 @@ Rules per line:
   sweep recommendation ([the sweep's vocabulary](../review-sweep/SKILL.md#the-sweep-line))
   reads as what the sweep recommended: won't-fix, the code, and the sweep's reason. The
   walk's own Recommendation may differ from it. When the finding carries a `**Fable:**`
-  line, a `recommend wont-fix` Sweep line is hidden, since Fable's call replaces it; every
-  other Sweep reason stays on the card.
+  line, a `recommend wont-fix` Sweep line is hidden when the shown call is the same won't-fix,
+  and stays on the card whenever it disagrees with that call; every other Sweep reason stays on
+  the card.
 - **Problem** — one sentence, written from `Plain English:` and `Problem:`, aimed at this
   code: what is wrong, where.
 - **Concept** — one sentence naming the general principle this finding is an instance of,
@@ -239,9 +242,7 @@ The review doc is the durable progress store. Every advancing action mutates the
 2. Apply the fix. If the user picked a lettered option or gave instructions, follow those;
    otherwise follow the doc's `Fix:`. Do not invent scope. If the fix is unclear, ask in one
    line of text before editing.
-3. Set `Status: done` and append an `Applied:` line directly below it, or below the
-   finding's `Sweep:` line when it has one — below its `Fable:` line when it has that too
-   (**Edit anchoring rule**):
+3. Set `Status: done` and append an `Applied:` line, placed per the **Edit anchoring rule**:
 
    ```
      **Status:** `done`
@@ -270,9 +271,8 @@ walk. There is no defer-reason question.
    title, the body, the label, and its own preview-and-confirm; the walk adds nothing to
    the issue. If the user cancels inside `/issue-from-context`, reset `Status:` to `open`
    and re-show the action line — a cancelled issue is not a deferral.
-3. On success, set `Status: deferred` and append the tracking line directly below it, or
-   below the finding's `Sweep:` line when it has one — below its `Fable:` line when it has
-   that too (**Edit anchoring rule**):
+3. On success, set `Status: deferred` and append the tracking line, placed per the
+   **Edit anchoring rule**:
 
    ```
      **Status:** `deferred`
@@ -320,9 +320,7 @@ shown. Typing a recommendation line's `<reply>` as shown (`3 <n>`, no note) acce
 line's call the same way, on any card; on a 🔀 card a bare `3` shows the list. `3` followed by
 any other number or code overrides it, as on any card.
 
-Then set `Status: wont-fix` and append the reason directly below it, or below the
-finding's `Sweep:` line when it has one — below its `Fable:` line when it has that too
-(**Edit anchoring rule**):
+Then set `Status: wont-fix` and append the reason, placed per the **Edit anchoring rule**:
 
 ```
   **Status:** `wont-fix`
@@ -350,8 +348,8 @@ finding.
 
 ### Skip reason format
 
-`Skip reason:` is `<code> — <free text>`, one line, directly under `Status:` or under a
-`Sweep:` line that sits there, or under the `Fable:` line below that `Sweep:` line.
+`Skip reason:` is `<code> — <free text>`, one line, placed per the
+[Edit anchoring rule](#edit-anchoring-rule).
 
 **These code lists are shared by every writer of `Skip reason:`** — this walk and
 `/review-sweep` — so the codes stay countable across review docs. Adding or renaming a code

@@ -18,7 +18,7 @@ Your dispatch prompt provides these values:
 2. **The walk spec** — the absolute path of `/review-walk`'s `SKILL.md`. Its "Won't fix" section defines the eight codes, and its "Evidence standards" section says what each code must show.
 3. **The review doc** — the absolute path of the review document.
 4. **The finding IDs** — the `P<X>-<N>` IDs you judge, and only these.
-5. **The review policy** — the body of the user's review policy, or the literal `no policy`.
+5. **The review policy** — the user's combined global and per-repo review policy.
 6. **The repo root** — the absolute path every cited path resolves against.
 
 If any of these are missing, say which and stop.
@@ -36,7 +36,7 @@ If any of these are missing, say which and stop.
 
 ## Returns
 
-Return exactly the block the sweep spec's "The second opinion's return" section specifies — one line per ID in doc order, then the closing `Second opinion:` line. Nothing before the block and nothing after it. The sweep checks it per "Checking the return" and rejects it whole on one invalid line.
+Return exactly the block the sweep spec's "The second opinion's return" section specifies — one line per ID in doc order, then the closing `Second opinion:` line. Nothing before the block and nothing after it. The sweep checks each line per "Checking the return" and writes only the valid ones.
 
 ## Never
 

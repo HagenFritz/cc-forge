@@ -3,7 +3,7 @@ name: review-protocol
 description: >
   Shared specification for the review skills — deep-review and quick-review. Owns the
   rules both reviews obey identically: review-target resolution, the protected-artifacts
-  rule, the review policy (its path, parsing, precedence, and who applies each list), the
+  rule, the review policy (its two files, parsing, failures, precedence, and who applies each list), the
   reviewer brief rule, the synthesizer dispatch, the raw-findings scratch contract,
   review-document verification, the completion report, and the review-written stamp's
   shared rules. Not user-invocable; the reviews, the sweep, second-opinion, and the walk
@@ -85,16 +85,23 @@ its dispatch.**
 
 ## Review policy
 
-`review-policy.local.md` is the user's optional, gitignored, per-repo review policy. Its
-readers are the two reviews, the synthesizer, `/review-sweep`, `forge:review:second-opinion`,
-and `/review-walk`; each cites this section for everything below.
+The review policy is the user's own review rules, in two files that combine into one policy:
 
-**Path.** Every reader resolves the file from the primary checkout, never the current
-worktree, because a gitignored root file does not exist inside a `/tree` worktree: take
-the parent directory of `git rev-parse --path-format=absolute --git-common-dir` and append
-`review-policy.local.md`.
+- **Global** — `~/.claude/review-policy.md`, outside every repo, for rules true everywhere.
+  **Required.**
+- **Per-repo** — `review-policy.local.md`, for rules only one repo needs. Optional; the user
+  keeps it ignored (the repo's `.gitignore`, a global excludes file, or `.git/info/exclude`).
 
-**Format.** Three lists, each under one of these headings, spelled exactly:
+Its readers are the two reviews, the synthesizer, `/review-sweep`, `forge:review:second-opinion`,
+and `/review-walk`; each cites this section for everything below, and each passes or applies the
+combined policy.
+
+**Paths.** The global file is `~/.claude/review-policy.md`, with `~` expanded. The per-repo file
+is resolved from the primary checkout, never the current worktree, because an ignored root file
+does not exist inside a `/tree` worktree: take the parent directory of
+`git rev-parse --path-format=absolute --git-common-dir` and append `review-policy.local.md`.
+
+**Format.** Each file holds up to three lists, each under one of these headings, spelled exactly:
 
 ```markdown
 ## Never raise or fix
@@ -104,11 +111,20 @@ the parent directory of `git rev-parse --path-format=absolute --git-common-dir` 
 
 A list is the bullets under its heading, up to the next `## ` heading; each bullet is one
 rule. Text outside the three headings is ignored. A missing heading means that list is
-empty.
+empty in that file. The combined policy is each list's global bullets followed by its
+per-repo bullets.
 
-**Absent, empty, or malformed.** No file means today's behavior, silently. An empty file,
-or one carrying none of the three headings, prints one warning line naming its absolute
-path and then behaves exactly as absent. Neither case ever stops a run.
+**Failures are loud.** There is no fallback to "no policy":
+
+- The global file missing, unreadable, empty, or carrying none of the three headings **stops
+  the run** before any agent is dispatched or any edit is made, with one line naming the
+  absolute path and what is wrong with it.
+- A per-repo file that exists but is unreadable, empty, or carries none of the three headings
+  stops the run the same way.
+- A per-repo file that does not exist is normal: the global policy applies alone, and nothing
+  is printed.
+
+Every reader names the file(s) it read, by absolute path, wherever it reports its run.
 
 **Matching.** A finding matches a rule when it falls within the rule as written. When it
 is unclear whether it does, it does not match.
@@ -117,12 +133,9 @@ is unclear whether it does, it does not match.
 
 | List | Effect | Applied by |
 |---|---|---|
-| `## Never raise or fix` | Code reviewers omit a match from their findings; the synthesizer drops one that slipped through; the sweep closes one as `wont-fix` with code `by-design`, quoting the rule | code reviewers, the synthesizer, the sweep |
+| `## Never raise or fix` | Code reviewers omit a match from their findings; the synthesizer drops one that slipped through; the sweep closes one at P3 or P4 as `wont-fix` with code `by-design`, quoting the rule, and recommends that close at P1 or P2 | code reviewers, the synthesizer, the sweep |
 | `## Always fix` | Makes a match eligible for the sweep at any tier | the sweep |
 | `## Judgment calls` | Informs the reader's own call on a match; never closes or unlocks a finding by itself | second-opinion, and the walk's own read |
-
-The first two lists are mechanical. Judgment calls are never applied by the sweep's
-stage 1 or by the synthesizer.
 
 **Precedence.** When a finding matches both a never-fix and an always-fix rule, never-fix
 wins. Always-fix never overrides a sweep guardrail.
@@ -143,8 +156,8 @@ The invoking skill passes the sentence through unchanged — no paraphrase, and 
 run-specific clause appended. The brief is the only place this rule is applied: the
 synthesizer is handed nothing for it and discards nothing under it.
 
-Whenever the [review policy](#review-policy) file exists, every code reviewer also
-receives its body as a separate value labelled `review policy` — never concatenated onto
+Every code reviewer also receives the combined [review policy](#review-policy) as a
+separate value labelled `review policy` — never concatenated onto
 the sentence above, and never passed as local review context. The same who-receives rule
 applies: a research agent and the synthesizer do not receive it here (the synthesizer gets
 it in its own dispatch).
@@ -176,7 +189,7 @@ Task forge:review:review-synthesizer(
   - PR metadata and the branch-or-PR slug
   - protected-artifacts paths
   - local review context, if the invoking skill has any
-  - review policy: the policy body, if the file exists
+  - review policy: the combined policy
   - absolute path of this repo's docs/reviews/ directory
   - today's date
 )

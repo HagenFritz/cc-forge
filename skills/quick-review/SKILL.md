@@ -85,7 +85,7 @@ Worked examples:
 
 **Never substitute a mismatched reviewer to keep the count at three.** A missing language match means two agents ran, and the report says so.
 
-Before dispatching, read the review policy file per [the review-protocol spec](../review-protocol/SKILL.md#review-policy). Dispatch the selected agents in parallel. Hand each [the spec's reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers), verbatim, including its `review policy` value when the file exists. There is no serial mode.
+Before dispatching, read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. Dispatch the selected agents in parallel. Hand each [the spec's reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers), verbatim, including its `review policy` value. There is no serial mode.
 
 ### 4. Findings Synthesis and Review Document
 
@@ -97,7 +97,7 @@ This review's inputs to that dispatch:
 
 - The findings to collect are those of the two or three roster agents this run dispatched.
 - It passes **nothing** for the spec's optional "local review context" input. That input exists for a review that reads project-local review settings; this one has a fixed roster and deliberately never reads `cc-forge.local.md`, so it has no such context to pass.
-- It passes the review policy body as the dispatch's `review policy` value, if the file exists. The policy is not local review context and does not touch the roster.
+- It passes the combined review policy as the dispatch's `review policy` value. The policy is not local review context and does not touch the roster.
 - Because the synthesizer is always-run infrastructure, it is never counted as a roster agent.
 
 #### Step 2: Verify the Review Document
