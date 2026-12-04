@@ -188,9 +188,11 @@ mean. The synthesizer owns the synthesis rules, the review-doc template, and the
 filename convention (`docs/reviews/YYYY-MM-DD-NNN-<slug>-review.md`); it sanitizes the
 slug (lowercase, non-`[a-z0-9-]` → `-`, collapse repeats), so a branch like `feat/foo`
 becomes `feat-foo`. It writes the document itself and returns: the doc path, per-tier
-counts, the P1/P2 summary rows, and how many findings it discarded
-under the protected-artifacts rule. When there are zero findings it writes nothing and
-returns a clean-review marker (still reporting any discarded count).
+counts P1 through P4 and the merged-duplicate count, the P1/P2 summary rows and the P3 and
+P4 roll-up rows, how many findings it discarded under the protected-artifacts rule, and
+the policy-dropped and preference-dropped counts with every drop line. When there are zero
+findings it writes nothing and returns a clean-review marker (still reporting any
+discarded count, and the drops).
 
 **The synthesizer is always-run infrastructure** — never list it in a review skill's
 agent roster.
@@ -208,7 +210,9 @@ is unlikely to reach that size.
 
 **First, the clean-review case:** if the synthesizer returned the clean-review marker (no
 `Doc path` to a written file), tell the user the review found no issues and skip the rest
-of this section — there is no file to verify.
+of this section — there is no file to verify. A clean review still writes nothing when
+every finding was dropped; the terminal then lists each returned drop line, so the rule
+that dropped it stays visible (see the completion report).
 
 "Dispatch failed" means the Task call returned an error or returned without a
 `Doc path:` line. (A genuine hang is indistinguishable from slow synthesis in a
@@ -268,13 +272,15 @@ The body below the marker heading is the same in both, and nothing else belongs 
 
 ```markdown
 **Doc:** `docs/reviews/<filename>`
-**Findings:** <n> P1 / <n> P2 / <n> P3
+**Findings:** <n> P1 / <n> P2 / <n> P3 / <n> P4
+**Dropped:** <n> by policy / <n> as preference
 
 | Tier | Count | Issue | Category | Effort |
 |------|-------|-------|----------|--------|
 | P1   | <n>   | **P1-1: <short title>** — <one-line description> | <category> | <effort> |
 | P2   | <n>   | **P2-1: <short title>** — <one-line description> | <category> | <effort> |
 | P3   | <n>   | _<n> nice-to-haves: <one-line roll-up of themes> (full detail in the review doc)_ | — | — |
+| P4   | <n>   | _<n> nits: <one-line roll-up of themes> (full detail in the review doc)_ | — | — |
 ```
 
 Compose the body, write it to a temp file with the Write tool, and post:
@@ -284,7 +290,8 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
 The table is the same one the completion report builds: every P1 and P2 gets its own row
-(copy them from the review doc's Summary), and P3s collapse into one roll-up row.
+(copy them from the review doc's Summary), and P3s and P4s each collapse into one roll-up
+row.
 
 ## The completion report
 
@@ -304,10 +311,17 @@ After verifying the review file, present the terminal summary:
 |      |       | **P1-2: [Short title]** — [one-line description] | [category] | [effort] |
 | P2   | [n]   | **P2-1: [Short title]** — [one-line description] | [category] | [effort] |
 | P3   | [n]   | _[n] nice-to-haves: [one-line roll-up of themes] (full detail in the review doc)_ | — | — |
+| P4   | [n]   | _[n] nits: [one-line roll-up of themes] (full detail in the review doc)_ | — | — |
+
+**Dropped:** [n] by policy / [n] as preference (listed under `## Dropped` in the review doc)
 ````
 
-Every P1 and P2 gets its own row (copy the rows from the review doc's Summary); P3s are
-one roll-up row. Counts appear once per tier.
+Every P1 and P2 gets its own row (copy the rows from the review doc's Summary); P3s and
+P4s are one roll-up row each. Counts appear once per tier.
+
+On a clean review there is no document and no table. The report says the review found no
+issues and, when the synthesizer dropped anything, prints the same `**Dropped:**` count
+line followed by every returned drop line, each with the rule or reason that dropped it.
 
 Review docs are written under `docs/reviews/`, which is gitignored — they are local
 working artifacts, not committed repo content. `/review-walk` reads them from the working
@@ -330,7 +344,7 @@ verbatim:
 
 1. **Address P1 findings** — critical; must be fixed before merge.
 2. **Sweep the quick wins** — run `/review-sweep docs/reviews/[filename]` to land the quick wins unattended, then `/review-walk` the findings it surfaced.
-3. **Walk the review** — run `/review-walk docs/reviews/[filename]` to step through findings one at a time in P1 → P2 → P3 order with implement / defer / won't fix choices. `Status:` is updated inline in the review doc, so progress is durable.
+3. **Walk the review** — run `/review-walk docs/reviews/[filename]` to step through findings one at a time in P1 → P2 → P3 → P4 order with implement / defer / won't fix choices. `Status:` is updated inline in the review doc, so progress is durable.
 4. **Push the fixes, then land** — run **`/review-push`**, which commits the applied fixes, pushes them onto the PR branch, and posts a PR comment mapping each finding to its outcome (fixed / deferred / skipped), then `/land` the PR. The review doc stays local (gitignored); the PR comment carries its context. When the machine that will land the PR is not this one (e.g. a review VM), fast-forward the worktree there (`git pull --ff-only origin <branch>`) before `/land`.
 ````
 
