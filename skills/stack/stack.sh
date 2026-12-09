@@ -750,6 +750,7 @@ start_job() {
 
 # The web job runs next dev directly: the app's own dev script first rebuilds a tracked
 # generated file, which would dirty the worktree and block /land's removal.
+# Its header cap is raised because the app's session cookie exceeds Node's 16 KB default.
 start_services() {
   local n="$1" wt="$2" l keys=" "
   local extra=() tls=() bind=() web_env=()
@@ -765,7 +766,8 @@ start_services() {
       keys="$keys${l%%=*} "
     fi
   done <<<"$(slot_env "$n" "$WEB_ENV")"
-  for l in "PATH=$PATH" "HOME=$HOME" "AUTH_URL=$(web_url "$n")" "API_URL=http://127.0.0.1:$(backend_port "$n")"; do
+  for l in "PATH=$PATH" "HOME=$HOME" "AUTH_URL=$(web_url "$n")" "API_URL=http://127.0.0.1:$(backend_port "$n")" \
+    "NODE_OPTIONS=--max-http-header-size=65536"; do
     case "$keys" in *" ${l%%=*} "*) continue ;; esac
     web_env+=("$l")
   done
