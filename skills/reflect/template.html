@@ -19,10 +19,12 @@ slot:friction -> one card per F item, in ID order:
     <p><cause></p>
     <h3>Fix</h3>
     <p><fix></p>
-    <div class="status">Status: <span class="st-pending|st-applied|st-dropped|st-fixed|st-filed|st-stale"><status></span></div>
+    <div class="status">Status: <span class="st-pending|st-applied|st-dropped|st-fixed|st-filed|st-stale|st-reassigned|st-declined"><status></span></div>
+    <div class="status">Note: <note></div>
   </div>
 </details>
   Tag class: you -> you, code -> code, harness -> harness, CLAUDE.md -> claudemd.
+  Note div only when the item has a **Note:**.
   Repeat <span class="rep"> only when the item is a repeat; <seen> is the ordinal, e.g. "2nd time".
   Evidence: one blockquote + cite pair per quote.
 
@@ -83,7 +85,8 @@ Empty section -> <p class="none">None.</p>
   .add { color:var(--add); } .del { color:var(--del); }
   .status { font: 12px ui-monospace, monospace; color:var(--mute); margin-top:12px; }
   .st-applied, .st-fixed { color:var(--add); } .st-filed { color:var(--code); }
-  .st-stale { color:var(--rep); } .st-dropped { text-decoration:line-through; }
+  .st-stale { color:var(--rep); } .st-reassigned { color:var(--you); }
+  .st-dropped, .st-declined { text-decoration:line-through; }
   .none { color:var(--mute); }
   .reply { font: 13px ui-monospace, monospace; background:var(--card); border:1px solid var(--line);
            border-radius:8px; padding:10px 14px; color:var(--mute); }
@@ -104,9 +107,9 @@ Empty section -> <p class="none">None.</p>
 
 <h2>Reply in the terminal</h2>
 <div class="reply">
-  <div>Friction: <code>1</code> fix here · <code>2</code> file an issue · <code>3</code> explain</div>
+  <div>Friction: <code>1</code> fix here · <code>2</code> file an issue · <code>3</code> explain · <code>4</code> it was me · <code>5</code> decline</div>
   <div>Edits: <code>1</code> apply · <code>2</code> drop · <code>3</code> explain</div>
-  <div>Example: <code>C1-1, C2-1, F2-2</code></div>
+  <div>Example: <code>C1-1, F1-2, F2-5 too rare</code></div>
 </div>
 </body>
 </html>
