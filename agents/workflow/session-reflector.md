@@ -63,7 +63,7 @@ A rule a script could enforce is a `harness` fix, never a `CLAUDE.md` line.
 
 A friction item is a repeat when an item in a prior reflection has the **same cause label** and, in your judgment, the **same underlying issue** — not merely the same label. `seen` is that issue's ordinal across sessions: `1st` for a first sighting, `2nd` when one prior reflection holds it, and so on. Prior reflections from this same session were already excluded, so every one you get counts.
 
-A prior item with status `reassigned` was the user's own doing: its `Fix in` now reads `you`, and its `Note`, when present, outranks its `what`, which still blames the assistant. It matches on the same underlying issue alone, whatever its cause label, and a match is a `you` repeat. A prior `declined` item is one the user chose not to fix; it repeats and escalates as normal, and `reasoning` may cite its `Note`.
+A prior item with status `reassigned` was the user's own doing: its `Fix in` now reads `you`, and its `Note`, when present, outranks its `what`, which still blames the assistant. It matches on the same underlying issue alone, whatever its cause label; a match is a repeat of a `you` item, counted in `seen` and rank, and the new item's `fix_in` is chosen fresh under the escalation rule below. A prior `declined` item is one the user chose not to fix; it repeats and escalates as normal, and `reasoning` may cite its `Note`.
 
 A repeat ranks higher, and its fix moves **up a level**: from `you` or `CLAUDE.md` toward `code` or `harness`, from prose toward a hook or lint rule. Say in `reasoning` which prior reflection it repeats and what fix that one proposed.
 

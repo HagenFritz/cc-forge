@@ -141,7 +141,7 @@ The sibling path, the doc's with `.html` for `.md`.
 
 - `slot:header`: the branch.
 - `slot:meta`: date, session id, `#<issue>` (left out when `none`), friction count, edit count, repeat count (items whose `Seen` is not `1st`).
-- `slot:friction`: one card per F item. Tag class from Fix in (`CLAUDE.md` → `claudemd`); the `rep` span only on a repeat, reading `<seen> time`; one blockquote and cite pair per evidence line; the status class `st-<status>`; the Note, when present, with the status, as the template's contract defines.
+- `slot:friction`: one card per F item. Tag class from Fix in (`CLAUDE.md` → `claudemd`); the `rep` span only on a repeat, reading `<seen> time`; one blockquote and cite pair per evidence line; the status class `st-<status>`; the Note when present.
 - `slot:edits`: one card per C item. The path is repo-relative, or `~/.claude/CLAUDE.md (global)`. The diff block: `cut` → one `del` line per `before` line; `add` → one `add` line per `after` line after the anchor; `create` → one `add` line per `after` line. `<n> lines` counts those diff lines. The cite div holds `anchor: <before>` on `add`, and the repo-relative path otherwise.
 - An empty section gets `<p class="none">None.</p>`.
 
@@ -189,7 +189,7 @@ Reply with one or more, e.g. `C1-1, F1-2, F2-5 too rare`
 
 ## Replies
 
-A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`, e.g. `C1-1, F1-2, F2-5 too rare`. A batch splits only at a comma, optional whitespace, then a token. Everything after a `-4` or `-5` token up to the next split is its note, collapsed to one line, commas included; trailing text after any other token makes that token malformed. Replies may come turns later or after `/compact`, so every batch starts from disk.
+A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`, e.g. `C1-1, F1-2, F2-5 too rare`. A batch splits at every comma followed by optional whitespace and anything shaped `F<n>-<n>` or `C<n>-<n>`, and each piece is parsed on its own. Everything after a `-4` or `-5` token in its piece is its note, collapsed to one line, commas included; trailing text after any other token, or an action number its letter does not take (`C1-4`, `F2-6`), makes that piece malformed. Replies may come turns later or after `/compact`, so every batch starts from disk.
 
 **Find the doc.** `printenv CLAUDE_CODE_SESSION_ID` and `git rev-parse --show-toplevel`; the doc is the newest `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` matches. `Read` it fresh for every batch; it is the only state. No doc: `reflect: no reflection for this session — run /reflect first`.
 
@@ -213,7 +213,7 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 
 **Rejected.** These are not acted on; one line says what applies: `-1` or `-2` on a `Fix in: you` item (`F2: you items take 3 or 5`); `-4` on one (`F2: already yours`); `-1` or `-2` on an item with a `**C ref:**` (`F3: use C1-1`); `-1` on a `Fix in: CLAUDE.md` item with none (`F1: no C item; use 2, 4 or 5`).
 
-**After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then `**Note:**` directly under the F's `**Status:**`, neutralized per §6, and `**Fix in:**`, and the F's `**Status:**` last, so a failure part-way leaves the F `pending`.
+**After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then the F's `**Status:**`, `**Note:**` (directly under it, neutralized per §6, replacing any Note already there) and `**Fix in:**` in one `Edit`, so a failure leaves the F either `pending` and untouched or fully moved.
 
 **After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/open-pr`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
 
