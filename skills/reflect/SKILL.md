@@ -57,7 +57,6 @@ Each reader returns one fenced `json` block. Write each return verbatim to `<wor
 Write the return to `<work>/returns/reflector.json`, then check it:
 
 - at most 3 `friction` items, IDs `F1`… in order; `edits` IDs `C1`… in order;
-- `c_ref` appears only on a `fix_in: CLAUDE.md` item, which must carry one, and it names an ID in `edits`;
 - every C `file` is absolute and exists, except on `create`, where it must not exist;
 - every C `file` is one of the §3 context files, or, on `create`, a `CLAUDE.md` or `AGENTS.md` under `<repo>`;
 - `add` has a single-line `before` and an `after` that starts with `before` plus a newline.
@@ -65,6 +64,8 @@ Write the return to `<work>/returns/reflector.json`, then check it:
 A C item is **global** when its `file` is `<home>/.claude/CLAUDE.md`; that path alone decides it, everywhere below.
 
 An error, a missing block or a failed check stops the run with no doc and no stamp.
+
+`c_ref` is repaired, never checked. An item whose `fix_in` is not `CLAUDE.md` loses any `c_ref`. A `c_ref` that names no ID in `edits` is removed, and so is one an earlier F already names: each C has at most one linked F. A `CLAUDE.md` item left without one takes the single C ID its `fix` names, when the `fix` names exactly one ID in `edits` that no other F names; otherwise it is written with no `**C ref:**`.
 
 ## 6. Write the doc
 
@@ -90,6 +91,7 @@ issue: <n | none>
 
 ### F1: <headline>
 **Status:** `pending`
+**Note:** <note>
 **Fix in:** <you | code | harness | CLAUDE.md>
 **Cause:** <cause>
 **Seen:** <seen>
@@ -125,9 +127,9 @@ issue: <n | none>
 ````
 
 - **The anchor.** `### F<n>: ` or `### C<n>: ` with `**Status:**` on the line directly below is what every reply edits against. A new field goes below `**Status:**`, never between it and the heading.
-- **Status vocabulary.** `pending | applied | dropped | fixed | filed | stale`. Every item is written `pending`; only a reply moves it. Rewriting `<existing>`, an item that matches one there — an F by headline, a C by op, file and before — keeps that item's status, so a repeated reply token is rejected as already acted on.
-- **Optional lines.** `**C ref:**` only when the item has a `c_ref`. `**Before:**` is left out on `create` and `**After:**` on `cut`.
-- **Neutralize the one-line fields.** `headline`, `title`, `what`, `fix`, `why` and each `quote` are agent prose beside the anchors: collapse each to one line and escape heading-shaped, code-fence and bold-field-label fragments, as [the review synthesizer](../../agents/review/review-synthesizer.md) does.
+- **Status vocabulary.** `pending | applied | dropped | fixed | filed | stale | reassigned | declined`. Every item is written `pending`; only a reply moves it. Rewriting `<existing>`, an item that matches one there — an F by headline, a C by op, file and before — keeps that item's status, so a repeated reply token is rejected as already acted on. A matched F that is `reassigned` or `declined` also keeps its `Fix in` and `Note`, and is written with no `**C ref:**`.
+- **Optional lines.** `**Note:**` only when a reply saved one. `**C ref:**` only when the item has a `c_ref`. `**Before:**` is left out on `create` and `**After:**` on `cut`.
+- **Neutralize the one-line fields.** `headline`, `title`, `what`, `fix`, `why`, each `quote` and a reply's note are free prose beside the anchors: collapse each to one line and escape heading-shaped, code-fence and bold-field-label fragments, as [the review synthesizer](../../agents/review/review-synthesizer.md) does.
 - **Fence the exact text.** `before`, `after` and `reasoning` go in fenced `text` blocks, verbatim, so exact text survives. The fence is one backtick longer than the longest backtick run in the value, at least three.
 - **Empty sections.** `_None._` under the heading.
 
@@ -139,7 +141,7 @@ The sibling path, the doc's with `.html` for `.md`.
 
 - `slot:header`: the branch.
 - `slot:meta`: date, session id, `#<issue>` (left out when `none`), friction count, edit count, repeat count (items whose `Seen` is not `1st`).
-- `slot:friction`: one card per F item. Tag class from Fix in (`CLAUDE.md` → `claudemd`); the `rep` span only on a repeat, reading `<seen> time`; one blockquote and cite pair per evidence line; the status class `st-<status>`.
+- `slot:friction`: one card per F item. Tag class from Fix in (`CLAUDE.md` → `claudemd`); the `rep` span only on a repeat, reading `<seen> time`; one blockquote and cite pair per evidence line; the status class `st-<status>`; the Note when present.
 - `slot:edits`: one card per C item. The path is repo-relative, or `~/.claude/CLAUDE.md (global)`. The diff block: `cut` → one `del` line per `before` line; `add` → one `add` line per `after` line after the anchor; `create` → one `add` line per `after` line. `<n> lines` counts those diff lines. The cite div holds `anchor: <before>` on `add`, and the repo-relative path otherwise.
 - An empty section gets `<p class="none">None.</p>`.
 
@@ -169,7 +171,7 @@ Output is rendered markdown, never inside a code block:
 |---|---|---|---|---|
 | F1 | harness | rule | <headline> | 2nd |
 
-`1` fix here · `2` file an issue · `3` explain
+`1` fix here · `2` file an issue · `3` explain · `4` it was me · `5` decline
 
 | ID | Op | File | Change |
 |---|---|---|---|
@@ -178,7 +180,7 @@ Output is rendered markdown, never inside a code block:
 `1` apply · `2` drop · `3` explain
 
 Report: `docs/reflections/<file>.html`
-Reply with one or more, e.g. `C1-1, C2-1, F2-2`
+Reply with one or more, e.g. `C1-1, F1-2, F2-5 too rare`
 
 - Cell values come from the doc; a `|` inside one is escaped as `\|`. File paths are repo-relative; the global file shows as `~/.claude/CLAUDE.md (global)`.
 - A table with no rows is replaced by one line, `Friction: none.` or `Edits: none.`, and its action line is left out.
@@ -187,28 +189,31 @@ Reply with one or more, e.g. `C1-1, C2-1, F2-2`
 
 ## Replies
 
-A reply is one or more comma-separated `<F|C><n>-<1|2|3>` tokens, e.g. `C1-1, C2-1, F2-2`. Replies may come turns later or after `/compact`, so every batch starts from disk.
+A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`, e.g. `C1-1, F1-2, F2-5 too rare`. A batch splits at every comma followed by optional whitespace and anything shaped `F<n>-<n>` or `C<n>-<n>`, and each piece is parsed on its own. Everything after a `-4` or `-5` token in its piece is its note, collapsed to one line, commas included; trailing text after any other token, or an action number its letter does not take (`C1-4`, `F2-6`), makes that piece malformed. Replies may come turns later or after `/compact`, so every batch starts from disk.
 
 **Find the doc.** `printenv CLAUDE_CODE_SESSION_ID` and `git rev-parse --show-toplevel`; the doc is the newest `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` matches. `Read` it fresh for every batch; it is the only state. No doc: `reflect: no reflection for this session — run /reflect first`.
 
 **Parse.** A token that is malformed or names an ID not in the doc is rejected in one line naming it; the rest of the batch still runs. Tokens run C items first, then F items, each in ID order. An item whose `**Status:**` is not `pending` is not acted on again: one line naming its status. `-3` works on any status.
 
-**F items** (`1` fix here · `2` file an issue · `3` explain):
+**F items** (`1` fix here · `2` file an issue · `3` explain · `4` it was me · `5` decline):
 
 - **`-1` fix here.** First print the item's `**Fix:**` text and the exact paths it will touch. Then make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), uncommitted, and print the paths touched. → `fixed`.
 - **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
+- **`-4` it was me.** `**Fix in:**` becomes `you`, and the note, when given, is saved as `**Note:**`. → `reassigned`.
+- **`-5` decline.** The note, when given, is saved as `**Note:**`, the reason. → `declined`.
+- **The linked C follows.** On `-4` or `-5`, the C the F's `**C ref:**` names moves to `dropped` when it is `pending`, and that drop never moves the F back; a C in any other status is untouched and the result line names it.
 
 **C items** (`1` apply · `2` drop · `3` explain):
 
 - **`-1` apply.** First print the item's exact `Before` and `After` as a unified diff against its `**File:**`. Then exact find-and-replace in that file: `add` replaces `Before` with `After`; `cut` removes `Before` together with one following newline (the preceding one when `Before` ends the file); `create` writes a new file holding `After`. When `Before` is not found exactly once, a `create` target already exists, or an `add`'s `After` does not start with its single-line `Before` plus a newline, → `stale` with one line saying so, and the batch continues. Otherwise → `applied`. A global item is applied only on its own explicit `-1`.
 - **`-2` drop.** → `dropped`.
-- **The linked F follows.** When a C reaches a status, the F whose `**C ref:**` names it moves in the same step: C `applied` → F `fixed`; C `dropped` or `stale` → F `dropped`.
+- **The linked F follows.** When a C reaches a status, the F whose `**C ref:**` names it moves in the same step when it is `pending`: C `applied` → F `fixed`; C `dropped` or `stale` → F `dropped`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
 
-**Rejected.** `-1` or `-2` on a `Fix in: you` item, and on an item with a `**C ref:**`, are not acted on; one line says what applies (`F2: you items take 3`; `F3: use C1-1`).
+**Rejected.** These are not acted on; one line says what applies: `-1` or `-2` on a `Fix in: you` item (`F2: you items take 3 or 5`); `-4` on one (`F2: already yours`); `-1` or `-2` on an item with a `**C ref:**` (`F3: use C1-1`); `-1` on a `Fix in: CLAUDE.md` item with none (`F1: no C item; use 2, 4 or 5`).
 
-**After each token.** As soon as a token's own side effect succeeds, `Edit` only the `**Status:**` line under that item's anchor, before the next token runs.
+**After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then the F's `**Status:**`, `**Note:**` (directly under it, neutralized per §6, replacing any Note already there) and `**Fix in:**` in one `Edit`, so a failure leaves the F either `pending` and untouched or fully moved.
 
 **After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/open-pr`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
 

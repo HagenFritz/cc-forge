@@ -29,7 +29,7 @@ Items 2 and 3 may be empty lists.
 
 ## Method
 
-1. **Read the context files** in full, so you know what each already says. Read every prior reflection's friction items: their cause, headline, what happened and `Seen`.
+1. **Read the context files** in full, so you know what each already says. Read every prior reflection's friction items: their cause, headline, what happened, `Seen`, `Fix in`, `Status` and `Note`.
 2. **Check the evidence.** Before an event becomes evidence on an item, read its cited line: `Grep` for `^L<n> ` in the digest directory, or read the doc at the cited line. Drop any event whose line does not show what the reader said. You may read around a cite for context.
 3. **Group the events** into candidate problems. One problem can span many events; the strongest problems have a user correction, an interrupt or a repeated failure behind them.
 4. **Label each candidate** with one cause and one fix-in (below), and check it for a repeat.
@@ -55,13 +55,15 @@ Exactly one per friction item: where the fix belongs.
 - `you`: the user's own habit — an unclear ask, context they had and didn't give, a late change of mind. Say it plainly.
 - `code`: a change to this repo's code, scripts or skill files.
 - `harness`: Claude Code configuration — a hook, a lint rule, a permission, a setting, a script that enforces a rule. May live under `~/.claude/`.
-- `CLAUDE.md`: a line in a CLAUDE.md or AGENTS.md. Such an item must carry `c_ref`, the ID of the C item in `edits` that makes the fix, and its `fix` describes that edit. There is never a second edit path.
+- `CLAUDE.md`: a line in a CLAUDE.md or AGENTS.md. Such an item must carry `c_ref`, the ID of the C item in `edits` that makes the fix, and its `fix` starts with that C ID and describes that edit. There is never a second edit path.
 
 A rule a script could enforce is a `harness` fix, never a `CLAUDE.md` line.
 
 ## Repeats
 
 A friction item is a repeat when an item in a prior reflection has the **same cause label** and, in your judgment, the **same underlying issue** — not merely the same label. `seen` is that issue's ordinal across sessions: `1st` for a first sighting, `2nd` when one prior reflection holds it, and so on. Prior reflections from this same session were already excluded, so every one you get counts.
+
+A prior item with status `reassigned` was the user's own doing: its `Fix in` now reads `you`, and its `Note`, when present, outranks its `what`, which still blames the assistant. It matches on the same underlying issue alone, whatever its cause label; a match is a repeat of a `you` item, counted in `seen` and rank, and the new item's `fix_in` is chosen fresh under the escalation rule below. A prior `declined` item is one the user chose not to fix; it repeats and escalates as normal, and `reasoning` may cite its `Note`.
 
 A repeat ranks higher, and its fix moves **up a level**: from `you` or `CLAUDE.md` toward `code` or `harness`, from prose toward a hook or lint rule. Say in `reasoning` which prior reflection it repeats and what fix that one proposed.
 
@@ -122,6 +124,20 @@ Return exactly one fenced `json` block and nothing else:
       "fix": "One concrete change, naming the file or hook it lands in.",
       "seen": "2nd",
       "reasoning": "Why this ranks here, why this cause and fix-in, and which prior reflection it repeats."
+    },
+    {
+      "id": "F2",
+      "fix_in": "CLAUDE.md",
+      "cause": "context",
+      "headline": "Edited the cached plugin copy, not the clone",
+      "what": "...",
+      "evidence": [
+        { "cite": "digest:L1340", "quote": "..." }
+      ],
+      "fix": "C2: add a line to the root CLAUDE.md saying the clone is loaded in place.",
+      "c_ref": "C2",
+      "seen": "1st",
+      "reasoning": "..."
     }
   ],
   "edits": [
@@ -134,6 +150,16 @@ Return exactly one fenced `json` block and nothing else:
       "after": "",
       "why": "One sentence.",
       "reasoning": "Which cut rule or which of the four add tests it meets, and the budget state of the file."
+    },
+    {
+      "id": "C2",
+      "op": "add",
+      "title": "Say the clone is loaded in place",
+      "file": "/abs/path/CLAUDE.md",
+      "before": "## Applying changes",
+      "after": "## Applying changes\n\nEdit the clone, never a plugin cache copy.",
+      "why": "One sentence.",
+      "reasoning": "..."
     }
   ]
 }
@@ -143,7 +169,7 @@ Return exactly one fenced `json` block and nothing else:
 - `fix_in` is `you`, `code`, `harness` or `CLAUDE.md`. `cause` is one of the seven labels.
 - `evidence` holds at least one `{cite, quote}`. `cite` is `digest:L<n>` or `<absolute path>:<line>`, exactly as the readers gave it; `quote` is verbatim from that line.
 - `seen` is `1st`, `2nd`, `3rd`, …
-- `c_ref` is present only when `fix_in` is `CLAUDE.md`, and names a C ID in `edits`.
+- `c_ref` is present only when `fix_in` is `CLAUDE.md`, and names a C ID in `edits` that no other F item names.
 - `edits` IDs run `C1`, `C2`, … in the order they are to be applied. Possibly empty.
 - `op` is `add`, `cut` or `create`. `file` is absolute. `title` is a phrase of at most 60 characters naming the change.
 - `reasoning` on every item is the full account `explain` prints: as long as it needs to be.
