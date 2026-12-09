@@ -30,6 +30,7 @@ Things the user will see:
 - LangSmith traces go to `<project>-wt<N>`, where `N` is the slot.
 - The web app serves its committed generated files; the stack skips the pre-dev build that would rewrite them and dirty the worktree.
 - With an HTTPS `WEB_ORIGIN` configured, web is served on that origin instead of localhost, and `up` stops when the certificate files are missing or the host doesn't resolve to 127.0.0.1.
+- Web accepts request headers up to 64 KB (`NODE_OPTIONS=--max-http-header-size=65536`), because a signed-in session cookie overflows Node's 16 KB default.
 
 ## Rules
 
