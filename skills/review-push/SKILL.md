@@ -14,7 +14,7 @@ allowed-tools: Bash, AskUserQuestion, Read, Write, Grep, Glob
 
 # Review Push
 
-Take the fixes `/review-walk` just applied and (1) commit + push them onto the open PR branch, and (2) post a PR comment that maps each review finding to its outcome. Built for the remote-review flow (Model B): a review skill → `/review-walk` → **`/review-push`**, all in one session on the review machine (e.g. a devbox VM). The review doc is local and gitignored; the PR comment is how its context reaches the branch and the landing machine.
+Take the fixes `/review-walk` just applied and (1) commit + push them onto the open PR branch, and (2) post a PR comment that maps each review finding to its outcome. Built for the remote-review flow (Model B): a review skill → `/review-walk` → **`/review-push`**, all in one session on the review machine. The review doc is local and gitignored; the PR comment is how its context reaches the branch and the landing machine.
 
 This skill **reads** the review doc — it never edits it. `/review-walk` owns the `Status:` lines; `/review-push` only reports them.
 

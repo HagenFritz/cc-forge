@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-// cc-forge — session emitter hook for the dashboard's VM rows.
+// cc-forge — session emitter hook for attn's session rows.
 //
-// Posts one state transition per hook event to a listener on
-// 127.0.0.1:45800 (DASH_EMIT_PORT overrides), which an ssh reverse forward
-// carries to the dashboard's listener on 45801 on the Mac. Those two ports are
-// the documented default pair; see dashboard/CLAUDE.md.
+// Posts one state transition per hook event to attn's listener on
+// 127.0.0.1:45800 (DASH_EMIT_PORT overrides).
 //
 // This runs inside the user's session on every prompt, so it never waits: a
 // 300 ms socket timeout, no response body read, every failure silent, exit 0
@@ -16,7 +14,6 @@ const fs = require('fs')
 const path = require('path')
 const os = require('os')
 const http = require('http')
-const { execFileSync } = require('child_process')
 
 const EMIT_EVENTS = new Set([
   'SessionStart',
@@ -31,14 +28,10 @@ const END_EVENT = 'SessionEnd'
 const EMIT_HOST = '127.0.0.1'
 const EMIT_PORT_DEFAULT = 45800
 const SOCKET_TIMEOUT_MS = 300
-const TMUX_TIMEOUT_MS = 200
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const TOKEN_RE = /^[0-9a-f]{64}$/
 const SEQ_RE = /^[0-9]{1,10}$/
-// The listener's own allow-list: a name that fails there arrives as null
-// anyway, and this one reaches an ssh argv on the Mac.
-const TMUX_SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 
 const TOKEN_MAX_BYTES = 128
 const SEQ_MAX_BYTES = 16
@@ -95,7 +88,7 @@ function writeSmallFile(file, content) {
 }
 
 function readToken() {
-  // The VM-side 0600 is load-bearing: a token any other local process can
+  // The 0600 is load-bearing: a token any other local process can
   // read defends nothing, so an over-permissive file is treated as absent.
   try {
     if (fs.lstatSync(TOKEN_PATH).mode & 0o077) return null
@@ -110,7 +103,7 @@ function readToken() {
 
 // --- Per-session sequence ------------------------------------------------
 //
-// A fresh process per event, so the counter has to outlive it. The Mac
+// A fresh process per event, so the counter has to outlive it. attn
 // accepts a lower seq again once the row has been quiet for its sticky
 // window, so a counter that resets costs one dropped event at worst.
 
@@ -129,27 +122,6 @@ function saveSeq(sessionId, seq) {
 
 function dropSeq(sessionId) {
   try { fs.unlinkSync(path.join(SEQ_DIR, sessionId)) } catch (e) { /* silent */ }
-}
-
-// --- tmux ----------------------------------------------------------------
-//
-// A session opened with plain `devbox ssh` has no tmux at all and must still
-// report, so every failure here is a null name rather than a skipped event.
-
-function tmuxSession() {
-  if (!process.env.TMUX) return null
-  const pane = process.env.TMUX_PANE
-  const args = pane ? ['display-message', '-t', pane, '-p', '#S'] : ['display-message', '-p', '#S']
-  try {
-    const out = execFileSync('tmux', args, {
-      timeout: TMUX_TIMEOUT_MS,
-      stdio: ['ignore', 'pipe', 'ignore'],
-      encoding: 'utf8',
-    }).trim()
-    return TMUX_SESSION_RE.test(out) ? out : null
-  } catch (e) {
-    return null
-  }
 }
 
 // --- Emit ----------------------------------------------------------------
@@ -195,7 +167,6 @@ function emit(data) {
     seq,
     emittedAt: Date.now(),
     cwd: typeof data.cwd === 'string' ? data.cwd.slice(0, CWD_MAX) : undefined,
-    tmuxSession: tmuxSession() || undefined,
   })
 
   const req = http.request({
@@ -230,7 +201,7 @@ process.stdin.on('end', () => {
 
   // Four exits, none of them a wait: the listener answered (headers are
   // enough — the event is applied before it replies), nothing was listening,
-  // or the forward is half-open and the socket went quiet. The wall-clock
+  // or the socket went quiet. The wall-clock
   // timer is the only one that covers a stalled connect, where the inactivity
   // timeout above never starts.
   const finish = () => process.exit(0)
