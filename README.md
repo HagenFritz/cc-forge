@@ -133,7 +133,7 @@ porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon2 porygon; }  # lap
 porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon porygon2; }  # mini
 ```
 
-A clean run prints `in sync`. Any `WARNING` line (`CONFLICT`, `UNRESOLVED`, `restored`, a kept-both `<file>.<peer>` copy, `skipped`, `promote`) makes it exit 1 and end with "finished with warnings"; the summary says what to fix by hand. State lives in `~/.local/state/cc-forge-porygon-sync/<repo>/` on each Mac, with every overwritten or deleted file kept under its `trash/`. Removing that state loses delete memory: the next run brings deleted files back and keeps both versions of differing files. `porygon-sync --help` prints the usage.
+A clean run prints `in sync`. Any `WARNING` line (`CONFLICT`, `UNRESOLVED`, `restored`, a kept-both `<file>.<peer>` copy, `skipped`, `promote`) makes it exit 1 and end with "finished with warnings"; the summary says what to fix by hand. State lives in `~/.local/state/cc-forge-porygon-sync/<repo>/` on each Mac, with every overwritten or deleted file kept under its `trash/`. Removing that state loses delete memory: the next run brings deleted files back and keeps both versions of differing files. `~/Misc/cc-forge/scripts/porygon-sync --help` prints the usage.
 
 ## Structure
 
