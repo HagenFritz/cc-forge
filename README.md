@@ -12,7 +12,7 @@ The clone is symlinked into Claude Code's skills directory and loads in place as
 ln -s /path/to/your/clone/cc-forge ~/.claude/skills/cc-forge
 ```
 
-Editing a file or pulling a commit is the deploy. `SKILL.md` edits are live immediately; agent, hook, and manifest changes need `/reload-plugins`. The dashboard is run by hand in its own terminal tab and is not plugin-loaded, so `/reload-plugins` does not apply to it. Launch it with `ccdash` — a one-line `~/.local/bin` wrapper you install once per machine, named that because `/bin/dash` shadows `dash` on PATH ([`dashboard/CLAUDE.md`](dashboard/CLAUDE.md) has the two commands) — or directly with `node dashboard/dash.js`. The table is `STATE AGE NAME SKILL AGENTS DIR SUMMARY` — SKILL is the slash command the session is on, AGENTS the number of subagents it has running, and SUMMARY wraps to two lines and is summarized by Haiku. That summary is one outbound Anthropic API call per session turn (~$0.0004, so pennies a day) billed to **your own** key, taken from `ANTHROPIC_API_KEY` or an `ANTHROPIC_API_KEY=` line in a repo-root `.env` (gitignored, so a clone needs its own); with no key configured the dashboard runs as it always did and shows the raw transcript text instead. Live keys: Up/Down to move the highlight (arrows only), Space to expand the highlighted session into one line per running agent — one session at a time — Enter to focus that session's iTerm tab, `r` to rename that tab, `q` to quit. Flags: `--once`, `--width <n>`, `--fixture <path>`, `--alert-idle` to bell on idle transitions as well as waiting ones, `--listen <port>` to move the VM listener off its default 45801, and `--no-listen` to turn it off. Devbox sessions sit in the same table by default — the `hooks/cc-forge-session-emitter.cjs` hook posts each state transition from the VM over an ssh reverse forward, so a permission prompt there rings the same bell. [`dashboard/CLAUDE.md`](dashboard/CLAUDE.md) has the ssh-config block, the shared token, and the VM-side install.
+Editing a file or pulling a commit is the deploy. `SKILL.md` edits are live immediately; agent, hook, and manifest changes need `/reload-plugins`.
 
 ## Skills
 
@@ -124,14 +124,25 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 
 `/tree` puts the issue's branch in its own worktree directory and moves the session into it; `/land` tears down its `/stack` and removes the worktree on merge.
 
+## Syncing docs between Macs
+
+`docs/` is gitignored, so brainstorms, plans, and reviews never travel through git. `scripts/porygon-sync <self> <peer>` does a two-way sync of the current repo's ignored `docs/` files between this Mac's primary checkout and the same repo's checkout on the other Mac (found at `~/<repo>`, `~/Projects/<repo>`, or `~/Misc/<repo>`); worktrees are not synced. Run it from inside any repo. Each Mac needs an SSH host entry for the other (laptop `Host porygon`, mini `Host porygon2`) and a function in `~/.zshrc`:
+
+```bash
+porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon2 porygon; }  # laptop
+porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon porygon2; }  # mini
+```
+
+A clean run prints `in sync`. Any `WARNING` line (`CONFLICT`, `UNRESOLVED`, `restored`, a kept-both `<file>.<peer>` copy, `skipped`, `promote`) makes it exit 1 and end with "finished with warnings"; the summary says what to fix by hand. State lives in `~/.local/state/cc-forge-porygon-sync/<repo>/` on each Mac, with every overwritten or deleted file kept under its `trash/`. Removing that state loses delete memory: the next run brings deleted files back and keeps both versions of differing files. `~/Misc/cc-forge/scripts/porygon-sync --help` prints the usage.
+
 ## Structure
 
 ```
 skills/          Slash commands (one SKILL.md per skill)
 agents/          Subagents grouped by category (research/review/workflow/test)
-hooks/           Hook scripts + hooks.json (auto-wired when the plugin loads; currently empty)
-dashboard/       Live terminal dashboard for monitoring sessions (run as `ccdash`, not plugin-loaded)
+hooks/           Hook scripts + hooks.json (auto-wired when the plugin loads; declares attn's session emitter)
 .claude-plugin/  Plugin manifest (makes the symlinked clone load as forge@skills-dir)
+scripts/         porygon-sync (Mac-to-Mac docs/ sync) and sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/)
 docs/            Plans, brainstorms, reviews, tests, reflections, initiatives generated at runtime
 ```
 
