@@ -77,7 +77,7 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
    - This does not touch the primary checkout's working files or currently-checked-out branch.
 
 9. **Copy `docs/` into the worktree.** Gitignored doc subdirs (brainstorms, plans, reviews, etc.) are not materialized by `git worktree add`, so the brainstorm this work starts from would be invisible from the worktree. Copy them in as real files, never symlinks: a session moved into the worktree (step 11) cannot write through a link into the primary checkout. From here on, every doc for this branch is written in the worktree.
-   - `mkdir -p {worktree-path}/docs`, then for every top-level subdirectory of `{primary-checkout-root}/docs/`, `cp -Rn {primary-checkout-root}/docs/{subdir}/ {worktree-path}/docs/{subdir}/`. Copy every subdirectory, including ones `git worktree add` already produced: a subdirectory with even one tracked file still holds ignored ones. `-n` never overwrites, so tracked files stay branch-local. Verify each is a real directory.
+   - `mkdir -p {worktree-path}/docs`, then for every top-level subdirectory of `{primary-checkout-root}/docs/`, `cp -Rn {primary-checkout-root}/docs/{subdir}/ {worktree-path}/docs/{subdir}/ || true`. Copy every subdirectory, including ones `git worktree add` already produced: a subdirectory with even one tracked file still holds ignored ones. `-n` never overwrites, so tracked files stay branch-local. macOS `cp -n` exits 1 whenever it skips an existing file, so its exit code and "not overwritten" messages are expected and never mean failure: judge success only by verifying each source subdirectory now exists as a real directory in the worktree.
    - **On any copy failure** (permissions, disk full), do not silently continue: note exactly which subdirs are missing so step 11's output reflects it.
    - The copy is a snapshot: a doc created in the primary **after** this worktree does not appear here. That is fine for the expected flow — brainstorm in the primary, `/tree`, then plan and build in the worktree — and step 11 says so. On land, `/land` copies back only docs the worktree changed (newer than main's), so the untouched snapshot never overwrites main.
 
@@ -104,7 +104,7 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
 
     Add one line: "`docs/` was copied in; write this branch's docs here."
 
-    If any copy was **not** verified (step 9 failed), print the warning before calling `EnterWorktree`: "Worktree created, but copying `docs/` failed — these files won't be visible from this worktree until you copy them manually: `<the exact cp -Rn command(s)>`." Then switch and print the same block.
+    If any copy was **not** verified (step 9 failed), print the warning before calling `EnterWorktree`: "Worktree created, but copying `docs/` failed — these files won't be visible from this worktree until you copy them manually: `<the exact cp -Rn command(s)>` (a non-zero exit from a re-run is expected when it skips existing files; check that the directory is there)." Then switch and print the same block.
 
     If `EnterWorktree` fails or the user declines it, print its error and fall back to:
     ```

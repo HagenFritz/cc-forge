@@ -89,7 +89,6 @@ esac
 EOF
 }
 
-# $1 is local or peer; the rest are state_lib arguments.
 on() {
   local where="$1" args
   shift
@@ -178,8 +177,6 @@ open_state() {
   fi
 }
 
-# Snapshots the in-scope local files into $tmp/L and peer files into $tmp/R, and
-# writes the in-scope union of local, peer and $state/base paths to $tmp/paths.
 collect() {
   local p
   mkdir -p "$tmp/raw" "$tmp/L" "$tmp/R" "$tmp/tracked"
@@ -271,8 +268,6 @@ stage_both() {
 
 has_markers() { grep -qE "^<<<<<<< ($SELF|$PEER)" "$1"; }
 
-# Classifies every path in $tmp/paths against local ($tmp/L), peer ($tmp/R) and
-# baseline ($state/base) and stages the outcome under $tmp without applying it.
 classify() {
   local p l r b n first="" rc n_l=0 n_r=0 n_b=0 work side
   local L B R
@@ -372,10 +367,9 @@ baseline_id() {
     LC_ALL=C sort | shasum -a 256 | cut -c1-64
 }
 
-# $1 is mv or cp.
 trash_put() {
-  mkdir -p "$(dirname "$trash/$3")"
-  "$1" "$2" "$trash/$3"
+  mkdir -p "$(dirname "$trash/$2")"
+  mv "$1" "$trash/$2"
 }
 
 # Runs on the peer as: bash apply.sh <checkout> <stage> <state> <stamp>. Exit 3 = peer changed since the pull.
@@ -407,8 +401,6 @@ mv "$s/base" "$st/pending"
 EOF
 }
 
-# Installs the staged peer writes and deletes and stages the peer's pending baseline in
-# one ssh call, all-or-nothing on the hash check.
 push_peer() {
   local rc=0
   mkdir -p "$tmp/push"
@@ -452,7 +444,7 @@ apply_local() {
   local p
   [ -n "$incomplete" ] || incomplete="$SELF apply incomplete"
   while IFS= read -r -d '' p; do
-    if [ -e "$root/$p" ] || [ -L "$root/$p" ]; then trash_put mv "$root/$p" "$p"; fi
+    if [ -e "$root/$p" ] || [ -L "$root/$p" ]; then trash_put "$root/$p" "$p"; fi
   done <"$tmp/local-trash-extra"
   while IFS= read -r -d '' p; do
     if local_unchanged "$p"; then
@@ -466,7 +458,7 @@ apply_local() {
     cp "$tmp/stage/local/$p" "$root/$p"
   done <"$tmp/peer-copy-write"
   while IFS= read -r -d '' p; do
-    if local_unchanged "$p"; then trash_put mv "$root/$p" "$p"; else skip_local "$p"; fi
+    if local_unchanged "$p"; then trash_put "$root/$p" "$p"; else skip_local "$p"; fi
   done <"$tmp/local-delete"
   incomplete=""
 }
