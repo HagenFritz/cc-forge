@@ -17,18 +17,20 @@ EOF
 
 tmp=""
 lock_held=""
+peer_lock_held=""
 incomplete=""
 
 cleanup() {
   local rc=$?
   if [ "$rc" -ne 0 ] && [ -n "$incomplete" ]; then echo "porygon-sync: $incomplete; rerun porygon-sync" >&2; fi
+  if [ -n "$peer_lock_held" ]; then on peer release "$repo" "$SELF $$" >/dev/null 2>&1 || true; fi
+  if [ -n "$lock_held" ]; then rm -f "$state/lock"; fi
   if [ -n "$tmp" ]; then rm -rf "$tmp"; fi
-  if [ -n "$lock_held" ]; then rm -rf "$state/lock"; fi
 }
 
-# Sets $root and $remote for the primary checkout of the current repo, or exits.
+# Sets $root, $repo and $remote for the primary checkout of the current repo, or exits.
 resolve_repo() {
-  local common repo
+  local common
   common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || {
     echo "porygon-sync: run from inside a git repo" >&2
     exit 1
@@ -46,40 +48,133 @@ resolve_repo() {
   }
 }
 
-# Sets $state, takes its lock, and checks it belongs to $remote, or exits.
-open_state() {
-  local lock pid recorded
-  state="$STATE_ROOT/$(basename "$root")"
-  lock="$state/lock"
-  mkdir -p "$state"
-  trap cleanup EXIT
-  trap 'exit 130' INT
-  trap 'exit 143' TERM HUP
-  if ! mkdir "$lock" 2>/dev/null; then
-    pid="$(cat "$lock/pid" 2>/dev/null || true)"
-    if [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; then
-      echo "porygon-sync: another sync (pid ${pid:-unknown}) holds $lock" >&2
+# The same state commands run on both Macs: bash -s <cmd> <repo> [args]. Each Mac keeps
+# base/ (docs/, id, peer-root), an optional pending/ of the same shape, a lock and trash/.
+state_lib() {
+  cat <<'EOF'
+set -euo pipefail
+s="$HOME/.local/state/cc-forge-porygon-sync/$2"
+field() { if [ -f "$1" ]; then cat "$1"; else echo -; fi; }
+case "$1" in
+  open)
+    mkdir -p "$s"
+    if [ -n "$4" ] && [ "$(readlink "$s/lock" 2>/dev/null)" = "$4" ]; then rm -f "$s/lock"; fi
+    echo "state $s"
+    # A symlink is created atomically with its target, so the owner is never half-written.
+    if ! ln -s "$3" "$s/lock" 2>/dev/null; then
+      echo "locked $(readlink "$s/lock" 2>/dev/null || echo unknown)"
+      exit 0
+    fi
+    if [ ! -d "$s/base" ] && [ -d "$s/base.old" ]; then mv "$s/base.old" "$s/base"; fi
+    echo "committed $(field "$s/base/id")"
+    echo "recorded $(field "$s/base/peer-root")"
+    echo "pending $(field "$s/pending/id")"
+    echo "pending-recorded $(field "$s/pending/peer-root")"
+    ;;
+  promote)
+    if [ "$(field "$s/base/id")" = "$3" ]; then
+      rm -rf "$s/pending"
+    elif [ "$(field "$s/pending/id")" = "$3" ]; then
+      rm -rf "$s/base.old"
+      if [ -d "$s/base" ]; then mv "$s/base" "$s/base.old"; fi
+      mv "$s/pending" "$s/base"
+      rm -rf "$s/base.old"
+    else
       exit 1
     fi
-    echo "porygon-sync: reclaiming stale lock from dead pid $pid" >&2
-    rm -rf "$lock"
-    mkdir "$lock" 2>/dev/null || {
-      echo "porygon-sync: another sync holds $lock" >&2
+    ;;
+  drop) rm -rf "$s/pending" ;;
+  release) if [ "$(readlink "$s/lock" 2>/dev/null)" = "$3" ]; then rm -f "$s/lock"; fi ;;
+esac
+EOF
+}
+
+# $1 is local or peer; the rest are state_lib arguments.
+on() {
+  local where="$1" args
+  shift
+  if [ "$where" = local ]; then
+    state_lib | /bin/bash -s -- "$@"
+  else
+    args="$(printf " '%s'" "$@")"
+    state_lib | ssh "$PEER" "/bin/bash -s --$args"
+  fi
+}
+
+field() { sed -n "s/^$2 //p" "$1"; }
+
+# Locks one side and writes its state report to $tmp/$1.state, or exits.
+take_lock() {
+  local side="$1" out="$tmp/$1.state" held owner pid stale="" host path clear
+  if [ "$side" = local ]; then host="$SELF"; else host="$PEER"; fi
+  while :; do
+    [ "$side" = local ] || peer_lock_held=1
+    on "$side" open "$repo" "$SELF $$" "$stale" >"$out" || {
+      echo "porygon-sync: could not open the sync state on $host; nothing changed" >&2
       exit 1
     }
+    held="$(field "$out" locked)"
+    if [ -z "$held" ]; then
+      [ "$side" = peer ] || lock_held=1
+      return 0
+    fi
+    owner="${held% *}" pid="${held##* }"
+    if [ -z "$stale" ] && [ "$owner" = "$SELF" ] && ! kill -0 "$pid" 2>/dev/null; then
+      echo "porygon-sync: reclaiming the lock on $host from dead pid $pid" >&2
+      stale="$held"
+      continue
+    fi
+    [ "$side" = local ] || peer_lock_held=""
+    path="$(field "$out" state)/lock"
+    if [ "$side" = local ]; then clear="rm '$path'"; else clear="ssh $PEER \"rm '$path'\""; fi
+    echo "porygon-sync: $path on $host is held by $owner (pid $pid)." >&2
+    echo "porygon-sync: if no sync is running on $owner, clear it with: $clear" >&2
+    echo "porygon-sync: running porygon-sync from $owner reclaims it" >&2
+    exit 1
+  done
+}
+
+stop_state() {
+  echo "porygon-sync: $1" >&2
+  echo "porygon-sync: to start over, remove $state on $SELF and $peer_state on $PEER." >&2
+  echo "porygon-sync: removing them loses delete memory: the next run is a first run that brings deleted files back as one-sided copies and keeps both versions of differing files" >&2
+  exit 1
+}
+
+# Sets $state, $peer_state and $committed (- on a first run), locking both Macs, or exits.
+open_state() {
+  local lc lr lp lpr pc pr pp ppr
+  state="$STATE_ROOT/$repo"
+  take_lock local
+  take_lock peer
+  peer_state="$(field "$tmp/peer.state" state)"
+  lc="$(field "$tmp/local.state" committed)" lr="$(field "$tmp/local.state" recorded)"
+  lp="$(field "$tmp/local.state" pending)" lpr="$(field "$tmp/local.state" pending-recorded)"
+  pc="$(field "$tmp/peer.state" committed)" pr="$(field "$tmp/peer.state" recorded)"
+  pp="$(field "$tmp/peer.state" pending)" ppr="$(field "$tmp/peer.state" pending-recorded)"
+
+  if [ "$lc" != - ] && [ "$lc" = "$pc" ]; then
+    [ "$lp" = - ] || on local drop "$repo"
+    [ "$pp" = - ] || on peer drop "$repo"
+  elif [ "$lp" != - ] && [ "$lp" = "$pc" ]; then
+    on local promote "$repo" "$lp"
+    lc="$lp" lr="$lpr"
+    [ "$pp" = - ] || on peer drop "$repo"
+  elif [ "$pp" != - ] && [ "$pp" = "$lc" ]; then
+    on peer promote "$repo" "$pp"
+    pc="$pp" pr="$ppr"
+    [ "$lp" = - ] || on local drop "$repo"
+  elif [ "$lc" = - ] && [ "$pc" = - ]; then
+    [ "$lp" = - ] || on local drop "$repo"
+    [ "$pp" = - ] || on peer drop "$repo"
+  else
+    stop_state "the saved states disagree: $SELF has $lc (pending $lp), $PEER has $pc (pending $pp)"
   fi
-  lock_held=1
-  echo $$ >"$lock/pid"
-  if [ ! -d "$state/base" ] && [ -d "$state/base.old" ]; then
-    mv "$state/base.old" "$state/base"
-  fi
-  mkdir -p "$state/base" "$state/trash"
-  if [ -f "$state/remote" ]; then
-    recorded="$(cat "$state/remote")"
-    [ "$recorded" = "$remote" ] || {
-      echo "porygon-sync: $state was synced with $recorded, but the $PEER checkout is now $remote; remove $state to start over" >&2
-      exit 1
-    }
+  committed="$lc"
+
+  if [ "$committed" != - ]; then
+    [ "$lr" = "$remote" ] || stop_state "$state was synced with $PEER:$lr, but the $PEER checkout is now $remote"
+    [ "$pr" = "$root" ] || stop_state "$peer_state was synced with $SELF:$pr, but the $SELF checkout is now $root"
   fi
 }
 
@@ -112,7 +207,6 @@ collect() {
     case "$p" in
       *$'\n'*)
         printf '%s\0' "$p" >>"$tmp/skipped"
-        printf 'porygon-sync: WARNING skipping name with a newline: %q\n' "$p" >&2
         continue
         ;;
       *."$SELF" | *."$PEER" | */._* | */.DS_Store) continue ;;
@@ -182,12 +276,12 @@ has_markers() { grep -qE "^<<<<<<< ($SELF|$PEER)" "$1"; }
 classify() {
   local p l r b n first="" rc n_l=0 n_r=0 n_b=0 work side
   local L B R
-  [ -f "$state/remote" ] || first=1
+  [ "$committed" != - ] || first=1
   mkdir -p "$tmp/stage/peer" "$tmp/stage/local" "$tmp/next-base" "$tmp/out" "$tmp/merge"
   : >"$tmp/peer-write" >"$tmp/peer-delete" >"$tmp/local-write" >"$tmp/local-delete" \
-    >"$tmp/local-trash-extra" >"$tmp/peer-copy-write" >"$tmp/base-trash" \
+    >"$tmp/local-trash-extra" >"$tmp/peer-copy-write" \
     >"$tmp/expected.sha256" >"$tmp/expected-absent"
-  for n in pulled pushed merged conflict unresolved deleted-local deleted-peer restored peer-copy; do
+  for n in pulled pushed merged conflict unresolved deleted-local deleted-peer restored peer-copy moved; do
     : >"$tmp/out/$n"
   done
 
@@ -199,8 +293,7 @@ classify() {
     done <"$tmp/paths"
     if [ "$n_b" -gt 0 ] && { [ "$n_l" -eq 0 ] || [ "$n_r" -eq 0 ]; }; then
       if [ "$n_l" -eq 0 ]; then side="$SELF ($root)"; else side="$PEER ($remote)"; fi
-      echo "porygon-sync: $side has no synced docs/ files but the last sync had $n_b; refusing to delete them all. Remove $state to force a fresh first run" >&2
-      exit 1
+      stop_state "$side has no synced docs/ files but the last sync had $n_b; refusing to delete them all"
     fi
   fi
 
@@ -264,7 +357,6 @@ classify() {
       if cmp -s "$R" "$B"; then
         expect_peer_hash "$p"
         printf '%s\0' "$p" >>"$tmp/peer-delete"
-        printf '%s\0' "$p" >>"$tmp/base-trash"
         note deleted-peer "$p"
       else
         stage_local_write "$p" "$R"
@@ -275,45 +367,60 @@ classify() {
   done <"$tmp/paths"
 }
 
+baseline_id() {
+  (cd "$1" && if [ -d docs ]; then find docs -type f -exec shasum -a 256 {} +; fi) |
+    LC_ALL=C sort | shasum -a 256 | cut -c1-64
+}
+
 # $1 is mv or cp.
 trash_put() {
   mkdir -p "$(dirname "$trash/$3")"
   "$1" "$2" "$trash/$3"
 }
 
-# Runs on the peer as: bash apply.sh <checkout> <stage>. Exit 3 = peer changed since the pull.
+# Runs on the peer as: bash apply.sh <checkout> <stage> <state> <stamp>. Exit 3 = peer changed since the pull.
 write_apply_script() {
   cat >"$1" <<'EOF'
 set -euo pipefail
 cd "$1"
-s="$2"
+s="$2" st="$3" t="$3/trash/$4"
 if [ -s "$s/expected.sha256" ]; then
   sha256sum --quiet --strict -c "$s/expected.sha256" >/dev/null 2>&1 || exit 3
 fi
 while IFS= read -r -d '' p; do
   if [ -e "$p" ] || [ -L "$p" ]; then exit 3; fi
 done <"$s/expected-absent"
+trash() {
+  mkdir -p "$(dirname "$t/$1")"
+  mv "$1" "$t/$1"
+}
 while IFS= read -r -d '' p; do
+  if [ -e "$p" ] || [ -L "$p" ]; then trash "$p"; fi
   mkdir -p "$(dirname "$p")"
   mv -f "$s/files/$p" "$p"
 done <"$s/peer-write"
 while IFS= read -r -d '' p; do
-  rm -f -- "$p"
+  trash "$p"
 done <"$s/peer-delete"
+rm -rf "$st/pending"
+mv "$s/base" "$st/pending"
 EOF
 }
 
-# Installs the staged peer writes and deletes in one ssh call, all-or-nothing on the hash check.
+# Installs the staged peer writes and deletes and stages the peer's pending baseline in
+# one ssh call, all-or-nothing on the hash check.
 push_peer() {
   local rc=0
-  [ -s "$tmp/peer-write" ] || [ -s "$tmp/peer-delete" ] || return 0
   mkdir -p "$tmp/push"
   mv "$tmp/stage/peer" "$tmp/push/files"
   cp "$tmp/peer-write" "$tmp/peer-delete" "$tmp/expected.sha256" "$tmp/expected-absent" "$tmp/push/"
+  cp -R "$tmp/next-base" "$tmp/push/base"
+  printf '%s\n' "$new_id" >"$tmp/push/base/id"
+  printf '%s\n' "$root" >"$tmp/push/base/peer-root"
   write_apply_script "$tmp/push/apply.sh"
   tar -C "$tmp/push" -cf - --no-xattrs --no-mac-metadata --no-fflags . |
     ssh "$PEER" "s=\$(mktemp -d ~/.porygon-sync-stage.XXXXXX) && trap 'rm -rf \"\$s\"' EXIT &&
-      tar -C \"\$s\" -xf - && bash \"\$s/apply.sh\" '$remote' \"\$s\"" || rc=$?
+      tar -C \"\$s\" -xf - && bash \"\$s/apply.sh\" '$remote' \"\$s\" '$peer_state' '$stamp'" || rc=$?
   case "$rc" in
     0) incomplete="$PEER updated, $SELF apply incomplete" ;;
     3)
@@ -321,7 +428,7 @@ push_peer() {
       exit 1
       ;;
     *)
-      echo "porygon-sync: push to $PEER failed (exit $rc); $SELF and baseline untouched, $PEER may be partly updated; rerun porygon-sync" >&2
+      echo "porygon-sync: push to $PEER failed (exit $rc); $SELF and both baselines untouched, $PEER may be partly updated; rerun porygon-sync" >&2
       exit 1
       ;;
   esac
@@ -335,18 +442,15 @@ local_unchanged() {
   fi
 }
 
-# Leaves a local file that moved mid-run alone and keeps its old baseline entry, so
-# the next run merges against the right base instead of overwriting the peer's edit.
 skip_local() {
   note moved "$1"
-  rm -f "$tmp/next-base/$1"
-  if [ -f "$state/remote" ] && [ -f "$state/base/$1" ]; then stage_base "$1" "$state/base/$1"; fi
+  warn_line skipped "$1" "($SELF file changed during sync; left alone — rerun)"
+  warned=1
 }
 
 apply_local() {
   local p
   [ -n "$incomplete" ] || incomplete="$SELF apply incomplete"
-  : >"$tmp/out/moved"
   while IFS= read -r -d '' p; do
     if [ -e "$root/$p" ] || [ -L "$root/$p" ]; then trash_put mv "$root/$p" "$p"; fi
   done <"$tmp/local-trash-extra"
@@ -367,11 +471,13 @@ apply_local() {
   incomplete=""
 }
 
-# A crash leaves either base or base.old in place; open_state restores base.old.
+# A crash leaves either base or base.old in place; the next open restores base.old.
 swap_base() {
   rm -rf "$state/base.new" "$state/base.old"
   cp -R "$tmp/next-base" "$state/base.new"
-  mv "$state/base" "$state/base.old"
+  printf '%s\n' "$new_id" >"$state/base.new/id"
+  printf '%s\n' "$remote" >"$state/base.new/peer-root"
+  if [ -d "$state/base" ]; then mv "$state/base" "$state/base.old"; fi
   mv "$state/base.new" "$state/base"
   rm -rf "$state/base.old"
 }
@@ -397,11 +503,37 @@ group_label() {
   esac
 }
 
-# Sets $warned when any conflict, unresolved, restored, kept-both or skipped line printed.
+# Runs before anything is applied, so a crash later cannot lose a warning or the exit code.
+report_warnings() {
+  local g p
+  warned=""
+  for g in conflict unresolved restored peer-copy; do
+    while IFS= read -r -d '' p; do
+      if [ "$g" = peer-copy ] && in_list "$p" "$tmp/out/unresolved"; then continue; fi
+      case "$g" in
+        conflict) warn_line CONFLICT "$p" "(conflict markers on both sides)" ;;
+        unresolved) warn_line UNRESOLVED "$p" "(still had conflict markers; $PEER copy at $p.$PEER)" ;;
+        restored)
+          if in_list "$p" "$tmp/peer-write"; then
+            warn_line restored "$p" "(to $PEER: edited here, deleted there)"
+          else
+            warn_line restored "$p" "(to $SELF: edited there, deleted here)"
+          fi
+          ;;
+        peer-copy) warn_line ".$PEER" "$p" "(kept $SELF copy; $PEER copy at $p.$PEER)" ;;
+      esac
+      warned=1
+    done <"$tmp/out/$g"
+  done
+  while IFS= read -r -d '' p; do
+    warn_line skipped "$(printf '%q' "$p")" "(name contains a newline)"
+    warned=1
+  done <"$tmp/skipped"
+}
+
 summarize() {
   local p g f n any="" total parts="" n_conflict=0 n_kept=0
-  warned=""
-  total=$(($(find "$state/base" -type f | wc -l)))
+  total=$(($(find "$tmp/next-base" -type f | wc -l)))
   for f in "$tmp"/out/* "$tmp/skipped"; do [ ! -s "$f" ] || any=1; done
   if [ -z "$any" ]; then
     echo "porygon-sync: in sync ($total files)"
@@ -415,34 +547,17 @@ summarize() {
       if [ "$g" = peer-copy ] && in_list "$p" "$tmp/out/unresolved"; then continue; fi
       case "$g" in
         pulled | pushed | merged) summary_line "$g" "$p" ;;
-        conflict) warn_line CONFLICT "$p" "(conflict markers on both sides)" ;;
-        unresolved) warn_line UNRESOLVED "$p" "(still had conflict markers; $PEER copy at $p.$PEER)" ;;
         deleted-local) summary_line deleted "$p" "(on $SELF, as on $PEER)" ;;
         deleted-peer) summary_line deleted "$p" "(on $PEER, as on $SELF)" ;;
-        restored)
-          if in_list "$p" "$tmp/peer-write"; then
-            warn_line restored "$p" "(to $PEER: edited here, deleted there)"
-          else
-            warn_line restored "$p" "(to $SELF: edited there, deleted here)"
-          fi
-          ;;
-        peer-copy) warn_line ".$PEER" "$p" "(kept $SELF copy; $PEER copy at $p.$PEER)" ;;
-        moved) warn_line skipped "$p" "($SELF file changed during sync; left alone — rerun)" ;;
       esac
       n=$((n + 1))
     done <"$tmp/out/$g"
     if [ "$g" = moved ]; then
-      while IFS= read -r -d '' p; do
-        warn_line skipped "$(printf '%q' "$p")" "(name contains a newline)"
-        n=$((n + 1))
-      done <"$tmp/skipped"
+      while IFS= read -r -d '' p; do n=$((n + 1)); done <"$tmp/skipped"
     fi
     case "$g" in
       conflict) n_conflict=$n ;;
       unresolved | peer-copy) n_kept=$((n_kept + n)) ;;
-    esac
-    case "$g" in
-      conflict | unresolved | restored | peer-copy | moved) [ "$n" -eq 0 ] || warned=1 ;;
     esac
     [ "$n" -eq 0 ] || parts+="${parts:+, }$n $(group_label "$g")"
   done
@@ -454,7 +569,10 @@ summarize() {
   if [ "$n_kept" -gt 0 ]; then
     echo "porygon-sync: merge each <file>.$PEER into <file> by hand, then delete the .$PEER copy (it never syncs)"
   fi
-  if [ -d "$trash" ]; then echo "porygon-sync: deleted and replaced files saved in $trash"; fi
+  if [ -d "$trash" ]; then echo "porygon-sync: $SELF's deleted and replaced files saved in $trash"; fi
+  if [ -n "$pushed" ] && [ -s "$tmp/expected.sha256" ]; then
+    echo "porygon-sync: $PEER's deleted and replaced files saved in $peer_state/trash/$stamp"
+  fi
   if [ -n "$warned" ]; then echo "porygon-sync: finished with warnings; see the WARNING lines above" >&2; fi
 }
 
@@ -472,17 +590,34 @@ SELF="$1"
 PEER="$2"
 
 resolve_repo
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+tmp="$(mktemp -d)"
 open_state
 export COPYFILE_DISABLE=1
-tmp="$(mktemp -d)"
-trash="$state/trash/$(date +%Y%m%d-%H%M%S)"
+stamp="$(date +%Y%m%d-%H%M%S)"
+trash="$state/trash/$stamp"
+pushed=""
 collect
 classify
-# Before the push: once the peer deletes a file, the baseline copy is its only one.
-while IFS= read -r -d '' p; do trash_put cp "$state/base/$p" "$p"; done <"$tmp/base-trash"
-push_peer
-apply_local
-swap_base
-[ -f "$state/remote" ] || printf '%s\n' "$remote" >"$state/remote"
+report_warnings
+new_id="$(baseline_id "$tmp/next-base")"
+# An unchanged baseline means nothing to write on either side, so no state is touched.
+if [ "$new_id" != "$committed" ]; then
+  push_peer
+  pushed=1
+  apply_local
+  if [ -s "$tmp/out/moved" ]; then
+    on peer drop "$repo" >/dev/null 2>&1 || true
+    echo "porygon-sync: a $SELF file changed during sync, so neither Mac's baseline moved; rerun porygon-sync" >&2
+  else
+    swap_base
+    if ! on peer promote "$repo" "$new_id"; then
+      warn_line promote "$PEER" "(its new baseline is still pending; rerun porygon-sync from either Mac)"
+      warned=1
+    fi
+  fi
+fi
 summarize
 [ -z "$warned" ] || exit 1
