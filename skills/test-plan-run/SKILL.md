@@ -62,7 +62,7 @@ There is no `all` scope: the default already covers the whole set.
 
 - **No document matches this branch** → stop: "No test plan found for `<branch>` in `docs/tests/`. Run `/test-plan` first." Per [the spec's where-a-run-enters rule](../test-protocol/SKILL.md#where-a-run-enters), a missing document means the run belongs at the lenses, which is `/test-plan`'s job, not this skill's.
 
-**The inbox** is `docs/tests/inbox/<sanitized-slug>.md`, the branch name sanitized as [the synthesizer](../../agents/test-plan/test-synthesizer.md) sanitizes it, read and written under [its `target:` check](../test-protocol/SKILL.md#location-and-frontmatter). An absent file means no entries; the first write this run needs creates it, per [location and frontmatter](../test-protocol/SKILL.md#location-and-frontmatter). Every inbox write is one `Edit` per [numbering and writes](../test-protocol/SKILL.md#numbering-and-writes), and every value it carries is checked or neutralized per [entry text is data](../test-protocol/SKILL.md#entry-text-is-data).
+**The inbox** is `docs/tests/inbox/<sanitized-slug>.md`, read and written per [the spec's test inbox](../test-protocol/SKILL.md#the-test-inbox). An absent file means no entries; the first write this run needs creates it.
 
 **Print the resolved absolute path and the scope as the first line of output**, before anything else:
 
@@ -89,7 +89,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 6. **Scope-specific:**
    - `auto` → count the mode's cases, detect the runner, and stop or skip the pre-run per [no runner, no writer](../test-protocol/SKILL.md#no-runner-no-writer), which owns the order and the no-runner rule.
 
-     A runner detected → run [the pre-run](../test-protocol/SKILL.md#the-pre-run) per the spec. Its file set includes each `stale` inbox entry's `**Target:**`; each uncovered stale test it finds is appended to the inbox, or merged into its entry, with `**Source:** pre-run`, its trimmed `**Failure:**`, a plain one-line `**Reason:**`, and a `**Recommended:**` answer per [the decision fields](../test-protocol/SKILL.md#the-decision-fields). Record its receipts.
+     A runner detected → run [the pre-run](../test-protocol/SKILL.md#the-pre-run) per the spec and record its receipts.
    - `browser` → check whether Playwright or the Chrome tools are available this session. Neither → mark the mode's open cases `blocked` per [no browser, no drive](../test-protocol/SKILL.md#no-browser-no-drive), each with `**Notes:** blocked — no browser tools`, and report it. This degrades; it never fails the run. A `browser` run never pre-runs.
 
 7. **Read every case's state.** Parse every `### T-<NNN>:` and `### V-<NNN>:` block and its `**Mode:**` field, and place each in one row of [the case states](../test-protocol/SKILL.md#the-case-states). Only **open** cases of this scope are acted on; **finished** ones are counted as skipped; cases **awaiting triage**, **superseded**, or **cut** are passed over and not counted. Zero open cases carrying this scope's tag exits the mode per [the spec](../test-protocol/SKILL.md#zero-cases-in-a-mode-is-success) — an `auto` exit after the pre-run still appends its receipts, renders the report, reports, and stamps; on the no-argument path the run continues to the other mode rather than ending.
@@ -121,7 +121,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
    **The directory list is the writer's only path wall, for reads and writes alike** — no tool can be path-scoped by the loader, so an unnamed directory is an unbounded one. Name them all, and name nothing outside the test tree — never `docs/tests/` or its `*.evidence/` directories; the spec, and a restore's snapshot path, are the only files outside them it reads. A returned path outside the list is not a file to keep: discard it, and report it with the case it came from.
 
-   Snapshot every existing file a dispatch may edit, and check each edit when the writer returns, per [writing into an existing file](../test-protocol/SKILL.md#writing-into-an-existing-file).
+   Snapshot every existing file a dispatch may edit, record the tree's state before it, and check each edit and every other change when the writer returns, per [writing into an existing file](../test-protocol/SKILL.md#writing-into-an-existing-file).
 
    Its return carries files written with their case IDs, a per-test live-service hint, and a **"cases not written"** section. "Left an existing file alone" and a case the digest could not support are **expected outcomes, not failures**: carry both into the report; neither stops the run. A case the writer refused or failed to carry out records `blocked — writer refused`.
 

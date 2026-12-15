@@ -241,15 +241,13 @@ th { color:var(--mute); font-weight:600; font-size:12px; }
   const select = n => { const r = document.createRange(); r.selectNodeContents(n); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
   document.querySelectorAll('button[data-copy]').forEach(b => b.addEventListener('click', async e => {
     e.stopPropagation();
-    try { await navigator.clipboard.writeText(b.dataset.copy); }
+    try { await navigator.clipboard.writeText(b.dataset.copy); flash(b); }
     catch (err) { const c = b.nextElementSibling && b.nextElementSibling.querySelector('code'); if (c) select(c); }
-    flash(b);
   }));
   const tmpl = document.getElementById('tmpl'), copy = document.getElementById('copy');
   if (tmpl && copy) copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(tmpl.textContent); }
+    try { await navigator.clipboard.writeText(tmpl.textContent); flash(copy); }
     catch (err) { select(tmpl); }
-    flash(copy);
   });
 }
 </script>

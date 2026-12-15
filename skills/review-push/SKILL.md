@@ -44,7 +44,7 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
 
 ### Phase 3: Parse outcomes
 
-7. Read the full doc. For every issue heading (`### P<X>-<N>: <title>`), capture its `Status:` and, when present, `Category:`, `File(s):`, `Tracking:`, `Skip reason:`, `Applied:`, `**Sent to tests:**`. A `**Sweep:**` line reading `sent to tests: I-<NNN>`, or ending `test sent as I-<NNN>`, counts as a `Sent to tests:` value; a `**Sweep:**` line beginning `implemented` counts as `Applied:`.
+7. Read the full doc. For every issue heading (`### P<X>-<N>: <title>`), capture its `Status:` and, when present, `Category:`, `File(s):`, `Tracking:`, `Skip reason:`, `Applied:`, `**Sent to tests:**`. A `**Sweep:**` line beginning `implemented` counts as `Applied:`.
 8. Bucket by terminal status:
    - `done` — a fix was applied. A `done` finding with a `Sent to tests:` value also goes in the **Sent to tests** bucket; one with no `Applied:` is **sent to tests only** — no code changed, so it is not counted as fixed and contributes no files to stage.
    - `deferred` — carried with a `Tracking:` issue ref (written by `/review-walk`, which files an issue on defer).

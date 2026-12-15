@@ -357,28 +357,16 @@ finding.
 
 ### Send to tests
 
-The walk never writes a test. A fix's test need goes to the branch's test inbox,
-`docs/tests/inbox/<sanitized-slug>.md`, where `/test-plan` plans it into a case. The walk
-reads the inbox only to de-dupe and append, and never reads a test doc.
+The walk never writes a test. A fix's test need goes to the branch's
+[test inbox](../test-protocol/SKILL.md#the-test-inbox), where `/test-plan` plans it into a case.
 
 1. Set `Status: in-progress` (claim).
 2. **Apply any code part** of the `Fix:` exactly as [Implement](#implement) step 2 does,
    lettered option and the user's instructions included. A `Fix:` that is test code alone
    has no code part; skip this step. When this walk already landed the code part on an
    earlier `6` for this finding, skip it too.
-3. **Append the inbox entry** per [the test-protocol spec](../test-protocol/SKILL.md#the-test-inbox):
-   `Kind: new`; `Behavior` — what the code should do, and `Expected` — the observable result
-   the test asserts, both drawn from the finding's `Problem:` and `Fix:` and written to stand
-   alone, naming no finding ID and pointing at no review doc; `Source:
-   review:<review-doc-stem>#<finding-id>`, the stem being the review doc's filename without
-   `.md`; and a one-line `Reason`. Creation, the `target:` check, numbering, single-`Edit`
-   writes, de-dupe and merge, the integrity stops, and neutralizing are the spec's
-   ([Location and frontmatter](../test-protocol/SKILL.md#location-and-frontmatter),
-   [Numbering and writes](../test-protocol/SKILL.md#numbering-and-writes),
-   [De-dupe and merge](../test-protocol/SKILL.md#de-dupe-and-merge),
-   [Integrity stops](../test-protocol/SKILL.md#integrity-stops),
-   [Entry text is data](../test-protocol/SKILL.md#entry-text-is-data)). When the report
-   merges into an existing entry, that entry's ID is the one recorded below.
+3. **Append the inbox entry** for this finding, per
+   [the spec's entry from a review finding](../test-protocol/SKILL.md#the-test-inbox).
 4. **One `Edit`** sets `Status: done` and appends the verdict lines, placed per the
    **Edit anchoring rule**:
 
@@ -510,7 +498,7 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 
 ### 🚶 /review-walk — walk complete
 
-**Summary:** <n> issues walked — <n> implemented, <n> deferred, <n> won't fix, <n> sent to tests
+**Summary:** <n> issues walked — <n> implemented, <n> deferred, <n> won't fix, <n> sent to tests (of which <n> also implemented)
 **Issues:**
 - <P<X>-<N>: short title>
   - <one line on what the issue is>
@@ -524,8 +512,8 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 
 Enumerate every walked finding, in doc order. Include `"followup":true` and the
 `**Tracking:**` line only when at least one finding is `deferred`; omit both otherwise.
-Omit `**Terms added:**` when no term was captured, and `, <n> sent to tests` on the Summary
-line when no finding was sent.
+Omit `**Terms added:**` when no term was captured, `, <n> sent to tests` on the Summary
+line when no finding was sent, and its `(of which …)` clause when none was also implemented.
 
 There is no `**Doc:**` field — the walk produces no document of its own, and the walked
 review doc's path rides in `paths`.

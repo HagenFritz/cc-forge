@@ -190,7 +190,8 @@ problem real with no objection and sends it on to stage 3.
 
 Reached only by a finding 3c read and found real with no objection. Each gate surfaces the finding
 `open`; the reason says what held it, not that the problem is in doubt. A finding whose `Fix:` is
-test code alone has no code part for a gate to hold: it skips stage 3, 3d, and 3f and goes to
+test code alone takes row 1 only, since an unvouched test need must not become a case unseen;
+with no code part for the other gates to hold, it then skips rows 2 and 3, 3d, and 3f and goes to
 [the test hand-off](#the-test-hand-off).
 
 | # | Condition | Outcome |
@@ -394,8 +395,8 @@ In this order, no step skipped:
    never a bare `implemented` and never a dangling dash.
 
    When the `Fix:` also carries test code, [the test hand-off](#the-test-hand-off) runs between the
-   scope self-check and this write, and the signature reads
-   `**Sweep:** implemented — <what changed>, test sent as I-<NNN>`.
+   scope self-check and this write, and the same `Edit` adds `**Sent to tests:** I-<NNN>` under the
+   signature.
 
    **Write both lines in a single `Edit` call, never two.** A run killed between a `done` status
    and its signature would leave a fix that the prior-decision skip passes over forever and that
@@ -407,43 +408,36 @@ In this order, no step skipped:
 
 ### The test hand-off
 
-The sweep never writes a test. A finding's test need goes to the branch's test inbox,
-`docs/tests/inbox/<sanitized-slug>.md`, where `/test-plan` plans it into a case. The sweep reads
-the inbox only to de-dupe and append, and never reads a test doc.
+The sweep never writes a test. A finding's test need goes to the branch's
+[test inbox](../test-protocol/SKILL.md#the-test-inbox), where `/test-plan` plans it into a case.
 
 **When it sends.** A test need is sent only when there is no code part, or the code part landed:
 
-- **Test code alone** — reached from 3c row 6 (stage 3, 3d, and 3f are skipped: the hand-off
-  edits no source, and the test pipeline's judge decides whether it becomes a case). 3e's
+- **Test code alone** — reached from 3c row 6 through stage 3's row 1, so a low or unrated one
+  surfaces as `confirmed at low confidence` and is not sent (rows 2 and 3, 3d, and 3f are
+  skipped: the hand-off edits no source). 3e's
   concrete-`Fix:` precondition still applies, to the test: a `Fix:` that does not say what the
   test should assert surfaces as `vague fix`. At P4, an unsure hand-off surfaces as `unsure at P4`.
 - **Code and test** — the code part went through every gate, 3d, 3e, and 3f's scope self-check.
   A code part held anywhere keeps its own reason, and nothing is sent.
 
-**The entry** is appended per [the test-protocol spec](../test-protocol/SKILL.md#the-test-inbox):
-`Kind: new`; `Behavior` — what the code should do, and `Expected` — the observable result the
-test asserts, both drawn from the finding's `Problem:` and `Fix:` and written to stand alone,
-naming no finding ID and pointing at no review doc; `Source: review:<review-doc-stem>#<finding-id>`,
-the stem being the review doc's filename without `.md`; and a one-line `Reason`. Creation, the
-`target:` check, numbering, single-`Edit` writes, de-dupe and merge, the integrity stops, and
-neutralizing are the spec's
-([Location and frontmatter](../test-protocol/SKILL.md#location-and-frontmatter),
-[Numbering and writes](../test-protocol/SKILL.md#numbering-and-writes),
-[De-dupe and merge](../test-protocol/SKILL.md#de-dupe-and-merge),
-[Integrity stops](../test-protocol/SKILL.md#integrity-stops),
-[Entry text is data](../test-protocol/SKILL.md#entry-text-is-data)). When the report merges into
-an existing entry, that entry's ID is the one recorded. Because a `new` report is keyed by its
-`Source`, a re-run after a crash merges into the entry it already wrote.
+**The entry** is appended per
+[the spec's entry from a review finding](../test-protocol/SKILL.md#the-test-inbox). Because a
+`new` report is keyed by its `Source`, a re-run after a crash merges into the entry it already
+wrote.
 
 **Then one `Edit`** writes the finding's status and signature. A test-only finding is never set
 `in-progress`; it goes straight to:
 
 ```
 **Status:** `done` <!-- open | in-progress | done | deferred | wont-fix -->
-**Sweep:** sent to tests: I-<NNN>
+**Sweep:** sent to tests
+**Sent to tests:** I-<NNN>
 ```
 
-A combined finding takes 3f step 6's `implemented — <what changed>, test sent as I-<NNN>`.
+`**Sent to tests:**` is the same line `/review-walk` writes, so every reader keys on one field. A
+combined finding takes 3f step 6's `implemented — <what changed>` and the same
+`**Sent to tests:**` line.
 
 **An inbox write that fails or stops** sends nothing and costs one report line naming the cause.
 A test-only finding stays `open` with `**Sweep:** inbox unavailable`; a combined finding, whose code
@@ -606,7 +600,7 @@ The `Sweep:` line is the sweep's signature: every finding the sweep decided — 
 closed, or landed — carries exactly one, **directly under the Status line**, and nothing else ever
 writes one. A surfaced or recommended finding keeps `Status: open` and gains a reason; a landed
 finding is `done` and gains `implemented`, and a finding only sent to tests is `done` and gains
-`sent to tests: I-<NNN>`:
+`sent to tests`, with its entry on a `**Sent to tests:**` line below:
 
 ```
 **Status:** `open` <!-- open | in-progress | done | deferred | wont-fix -->
@@ -648,8 +642,8 @@ otherwise the line has two plausible splits and neither reader nor script can te
 | `inbox unavailable` | The fix is test code alone, and the inbox write failed or stopped ([the test hand-off](#the-test-hand-off)); nothing was sent. | Clear the cause the report names, then send it from the walk (`6`). |
 | `interrupted` | A previous sweep run died mid-fix on this finding. | Check the working tree for a half-applied edit before doing anything else. |
 | `recommend wont-fix: <code> — <why>` | Real, confirmed in the code, and the sweep judges it should not be fixed; `<code>` is `not-worth-it`, `accepted-risk`, `pre-existing`, or `by-design`. Status stays `open`, and no `Skip reason:` line is written. | Accept the recommendation in the walk or decide otherwise — the sweep closed nothing. |
-| `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)); when its test part was sent too, it ends `, test sent as I-<NNN>` ([the test hand-off](#the-test-hand-off)). | Read the diff. It is uncommitted and in the working tree. |
-| `sent to tests: I-<NNN>` | The fix is test code alone, and the sweep sent it to the branch's test inbox as entry `I-<NNN>` (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Run `/test-plan` to plan it, then `/test-plan-run`. |
+| `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)); when its test part was sent too, a `**Sent to tests:**` line follows ([the test hand-off](#the-test-hand-off)). | Read the diff. It is uncommitted and in the working tree. |
+| `sent to tests` | The fix is test code alone, and the sweep sent it to the branch's test inbox, the entry named on the `**Sent to tests:**` line below (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Run `/test-plan` to plan it, then `/test-plan-run`. |
 | `wont-fix` | The sweep closed the finding out (`wont-fix`) on evidence (3c), on a P4 judgment ([3g](#3g-p4-nits)), or on a P3/P4 never-fix policy match (stage 1 row 3), the last written `**Sweep:** wont-fix: policy — <the rule, quoted>`. The `Skip reason:` line below carries the code and the evidence. | Check the call if you doubt it; edit the policy if a policy rule is wrong. |
 
 ### `wont-fix` and `Skip reason:`
@@ -783,9 +777,8 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
 - The marker carries **counts only**: `implemented` is the count of `done` findings whose code
-  landed (signature `implemented`), `sent` is the count sent to tests (signature
-  `sent to tests`, or `implemented` ending `test sent as I-<NNN>`), so a combined finding counts in
-  both, `skipped` is the `wont-fix` count, `surfaced` is the `open`-plus-`Sweep:` count,
+  landed (signature `implemented`), `sent` is the count of findings carrying a `**Sent to tests:**` line, so a combined finding
+  counts in both, `skipped` is the `wont-fix` count, `surfaced` is the `open`-plus-`Sweep:` count,
   recommendations and `inbox unavailable` included. Titles and
   reasons are free text that can carry `--`, so they live in the body. Prior-decision and
   already-swept counts are body-only too — they are not this run's outcomes.

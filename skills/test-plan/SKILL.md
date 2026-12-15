@@ -51,7 +51,7 @@ Run these before anything is dispatched:
 - **Default branch** — the diff base for the digest, the blast-radius lens, and the judge.
 - **Origin documents** — the newest `docs/plans/*.md` whose frontmatter names this branch's issue or whose title matches the branch, and the brainstorm its `origin:` field names. An argument-supplied path skips this discovery.
 - **Test doc** — the newest `docs/tests/*.md` whose `target:` matches this branch, found as [the target-match gate](../test-protocol/SKILL.md#the-target-match-gate) finds one. No match means none.
-- **Inbox** — `docs/tests/inbox/<sanitized-slug>.md`, the slug sanitized as [the synthesizer](../../agents/test-plan/test-synthesizer.md) sanitizes it, read under [its `target:` check](../test-protocol/SKILL.md#location-and-frontmatter). An absent file means no entries; this skill never creates it.
+- **Inbox** — `docs/tests/inbox/<sanitized-slug>.md`, per [the spec's location and frontmatter](../test-protocol/SKILL.md#location-and-frontmatter). An absent file means no entries; this skill never creates it.
 - **Linked issue** — the issue number from the branch name, the stamp's target.
 
 Then, in this order:
@@ -68,7 +68,7 @@ Then, in this order:
 
 Descend [the spec's spec-lens input ladder](../test-protocol/SKILL.md#spec-lens-input-ladder) over what step 1 found, build the requirement list it defines, and record which rung yielded it — the completion report and the lens brief both name it. Keep the list: the report in step 11 shows each requirement's full text from it.
 
-**The ladder's last rung is a stop**, in both modes. With no requirement list from the plan or the brainstorm, emit the stop message that fits — no doc at all, or a doc that names no `R`-ID — and end the run. Dispatch no lens, build no digest, write nothing past step 1's inbox repairs.
+**The ladder's last rung is a stop** whenever the run will dispatch a lens, in both modes; on the nothing-to-plan path no list is not a stop, and the report renders without requirement text. With no requirement list from the plan or the brainstorm, emit the stop message that fits — no doc at all, or a doc that names no `R`-ID — and end the run. Dispatch no lens, build no digest, write nothing past step 1's inbox repairs.
 
 Carry only the fields for the units this branch's diff touches, per [the brief-is-bounded rule](../test-protocol/SKILL.md#the-brief-is-bounded).
 

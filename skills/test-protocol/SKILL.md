@@ -544,6 +544,14 @@ write to it first.
 | `review:<review-doc-stem>#<finding-id>` | `/review-walk` and `/review-sweep`; stable only for that review doc file |
 | `triage:<case-id>` | [triage](#triage), for a case that had no entry |
 
+**An entry from a review finding** — what `/review-walk` and `/review-sweep` append — is
+`Kind: new`, with `Behavior` (what the code should do) and `Expected` (the observable result
+the test asserts) both drawn from the finding's `Problem:` and `Fix:` and written to stand
+alone, naming no finding ID and pointing at no review doc; `Source:
+review:<review-doc-stem>#<finding-id>`, the stem being the review doc's filename without
+`.md`; and a one-line `Reason`. When it merges into an existing entry, that entry's ID is
+the one the finding records.
+
 **Only these writers append**, and there is no manual way to add an entry. Only the test
 pipeline moves an entry past `open`.
 
@@ -565,7 +573,8 @@ pipeline moves an entry past `open`.
 - **IDs are `I-<NNN>`**, from `I-001`: the highest ID in the file plus one, read fresh
   immediately before the write. Never renumbered, never removed.
 - **Every change after creation is one `Edit`** on an exact anchor — an append anchors on
-  the file's last line, a field change on the entry's heading through the line it
+  the last entry's heading through the file's last line (on a file with no entry, its
+  `# Test inbox` line), a field change on the entry's heading through the line it
   changes. Never a whole-file `Write` after creation.
 - **An `Edit` whose anchor no longer matches** means another writer got there first:
   re-read the file and decide again — numbering, de-dupe, and merge.
@@ -576,7 +585,9 @@ A `stale` report is keyed by its `Target`, a `new` report by its `Source`. A rep
 key matches an existing entry merges into it, by the entry's state:
 
 - `open` — its source is added, its reason merged into the `Reason` line, and a newer
-  `Failure` replaces the old.
+  `Failure` replaces the old. A [pre-run](#the-pre-run) merge also sets the entry's
+  `Reason` and `Recommended` from this failure, replacing any earlier ones, so an entry it
+  turns into an [item](#items) always carries a recommendation.
 - `planned` or `done` — its source is added, nothing else.
 - `dropped` — its source is added, and the entry stays `dropped`.
 
@@ -649,6 +660,10 @@ doc. It is idempotent and prints one line per repair, `reconciled I-<NNN>: <what
   `**Case:**` cleared.
 - An `**Inbox:**` reference that names no entry is removed from its case.
 - A `done` entry whose case is neither finished nor superseded returns to `planned`.
+- A `planned` entry whose case is finished, or superseded by a `**Triage:**` line of `bug`,
+  becomes `done`; one whose case's `**Triage:**` is `drop` becomes `dropped`, with
+  `**Note:** triage drop — <note>`; one whose case's `**Triage:**` is `update` is re-pointed
+  at the case that line names, still `planned`.
 - A `planned` entry whose case is [cut](#the-case-states) becomes `dropped`, with
   `**Note:** walk cut — <code>` or `**Note:** judge cut — <code>` from the line that cut it.
 
@@ -1169,9 +1184,9 @@ so a cut or superseded case is never read as anything else:
 |---|---|---|
 | cut | its `**Walk:**` or `**Judge:**` line begins `cut` | never touches it |
 | superseded | a `**Triage:**` line of `bug`, `update`, or `drop`, per [triage](#triage) | never acts on it again, past the triage pass that wrote the line |
-| finished | `Status: pass` with `**Filter:**` `kept`, `deleted`, `updated`, `still valid`, or `reruns incomplete — <n>/3`; a `browser` case at `pass` | skips it and counts it skipped |
-| awaiting triage | `Status: fail` (`**Filter:** regression` included); `**Filter:** discarded — <filter>`; `Status: blocked` with a case block | skips it until [triage](#triage) answers it |
-| open | `Status: untested` with no `**Filter:**` line; `**Filter:** reopened — retry`, written by [triage](#triage); `Status: blocked` with an environment block | acts on it |
+| finished | `Status: pass` with `**Filter:**` `kept`, `deleted`, `updated`, `still valid`, or `reruns incomplete` (any count); a `browser` case at `pass` | skips it and counts it skipped |
+| awaiting triage | an `auto` case at `Status: fail` (`**Filter:** regression` included); `**Filter:** discarded — <filter>`; `Status: blocked` with a case block | skips it until [triage](#triage) answers it |
+| open | `Status: untested` with no `**Filter:**` line; `**Filter:** reopened — retry`, written by [triage](#triage); `Status: blocked` with an environment block; a `browser` case at `Status: fail`, which triage never reaches | acts on it; a failed `browser` case is driven again on the next `browser` run |
 
 **`blocked` splits two ways** by its reason:
 
@@ -1367,8 +1382,10 @@ writer's context, and the orchestrator already holds `Bash`.
 **Generated tests are not sandboxed.** They run in the user's shell with the user's
 environment, credentials, and network — the same privileges `/work` has always had, stated
 here because the code being run was written by an agent minutes earlier and read by no one.
-Before a file is executed for the first time, the orchestrator greps it the way it already
-greps for live-service markers, and **discards without running it** any test that reaches
+Before a file is executed for the first time, and before any run that follows a writer
+edit of an existing file (the hunks the edit changed, against their snapshot), the
+orchestrator greps it the way it already greps for live-service markers, and **discards
+without running it** any test that reaches
 outside the repository: an outbound network call to a host the repo's conventions do not
 declare, a read of a credential path (`~/.ssh`, `~/.aws`, `~/.config/gh`, a `.env` outside
 the repo), a write or delete outside the repo's test directories and the system temp
@@ -1379,7 +1396,8 @@ plausible accident, not a determined one.
 Every newly written test passes all three before it is kept:
 
 1. **Collect or compile.** The test is discovered by the runner and the file parses.
-2. **Pass.** The test runs green.
+2. **Pass.** The runner reports this exact test as passed. A test it reports skipped,
+   xfailed, or deselected has not passed, whatever the exit code.
 3. **3 consecutive reruns.** The test passes 3 more times in a row. The count is fixed
    and not configurable; receipts written before it was fixed keep their own counts.
 
@@ -1416,7 +1434,10 @@ and an empty test passes all three filters better than a real one — nothing ab
 pass, or rerun determinism can tell `assert True` from an assertion. So before a fixed file
 re-enters step 1, the orchestrator counts the assertions in it, in the repo's idiom, and
 compares that against the version that failed. A file that comes back with **fewer
-assertions than it went in with, or with none at all**, is discarded rather than re-run,
+assertions than it went in with, or with none at all**, is discarded rather than re-run.
+A hunk that adds a skip or xfail marker, `.skip`, `.only`, or `.todo`, an early `return`
+ahead of an assertion, or an `except` around one counts as removing every assertion it
+guards, here and wherever this spec counts assertions. The discard is recorded
 with `**Filter:** discarded — assertions weakened`. This is the same principle as the
 visibility wall: a rule the agent has every incentive to break is enforced by the caller,
 not by the instruction. A failure at step 2 goes straight to the writer's one fix round; a failure at
@@ -1478,6 +1499,21 @@ open for the next run.
 **A whole-file delete stays the orchestrator's** — a file the writer created this run, and
 a whole-file [delete](#delete) target — since the writer holds no tool that deletes a
 file. A case the writer refuses or fails to carry out records `blocked — writer refused`.
+
+**Restoring is the orchestrator's when the writer cannot.** When a writer dispatch fails or
+is refused after a snapshot was taken, the orchestrator copies the snapshot back over the
+file itself; a snapshot left under `docs/tests/.raw/<sanitized-slug>/revise/` when a run
+starts means an earlier edit was cut short, so the orchestrator copies it back, reports the
+path, and deletes it. Putting a file back to its snapshot is not editing a test.
+
+**Nothing outside the dispatch's files may change.** Before each writer dispatch the
+orchestrator records `git status --porcelain` and a checksum of every file under the named
+test directories. After it returns, a path that changed and is neither a file the writer
+returned as new nor a snapshotted, checked file is put back — a tracked file that was clean
+before the dispatch with `git checkout -- '<path>'`, a new file deleted, and a file that was
+dirty before with no snapshot reported by path — and the dispatch's cases record
+`discarded — edited outside target` (`T-NNN`) or `blocked — edited outside target`
+(`V-NNN`).
 
 ## Executing revise cases
 
@@ -1606,12 +1642,16 @@ Each failing test is classified the way [the gate](#the-gate) splits its outcome
   pre-run derives the repo's live-service markers itself, first, since it runs before the
   writer's conventions are gathered.
 
-A failing test is **covered** when any of these targets it:
+A failing test is **covered** when something already expects it to fail:
 
-- a `V-NNN` block, whatever its action or its `**Filter:**` line — `updated` included;
-- a `dropped` inbox entry;
+- a `V-NNN` block that is not yet finished, per [the case states](#the-case-states), or one
+  at `**Filter:** regression`;
 - an inbox entry or a case whose `**Triage:**` line is `bug`, per [triage](#triage) — the
-  test is meant to fail until the code is fixed.
+  test is meant to fail until the code is fixed;
+- an inbox entry dropped by a triage `drop`.
+
+A finished `V-NNN` (`updated`, `still valid`, `deleted`) and an entry dropped for any
+other reason expected the test to pass, so a fresh failure of it is uncovered.
 
 A whole-file target covers every test in the file. A stale test nothing covers is an
 **uncovered stale test**.
@@ -1667,7 +1707,8 @@ Both first run [the integrity stops](#integrity-stops) and
 `/test-plan`:
 
 - **No document matches the current branch** → **full mode.** Every `planned` inbox entry
-  returns to `open`, its `**Case:**` cleared; `done` and `dropped` entries stay. Then the
+  returns to `open`, its `**Case:**` cleared; `done` and `dropped` entries keep their state
+  but have their `**Case:**` cleared too, since the new document numbers its cases afresh. Then the
   full pipeline runs, with the open entries passed to the blast-radius lens and the
   synthesizer. Deleting the document is how a user asks for a full re-plan; the reset is
   judged on the document's absence when `/test-plan` starts.
@@ -1732,7 +1773,7 @@ user leaves out of a paste.
 ### The decision fields
 
 On every case it leaves awaiting triage, the run writes three lines directly under
-`**Filter:**` (under `**Triage:**` when one stands), replacing any earlier three, after
+`**Filter:**`, replacing any earlier three, after
 the case's [evidence](#evidence) and in the same `Edit` as its `Status:`:
 
 ```markdown
@@ -1749,6 +1790,11 @@ the case's [evidence](#evidence) and in the same `Edit` as its `Status:`:
   concrete enough to carry out: an `update` names the new expectation, a `drop` its reason.
   The answer part holds no ` — `, so the first ` — ` ends it; `<why>` is one plain line
   naming what in the output, the case, or the plan supports it.
+- **`update` and `drop` need an intended change.** Because a blank line takes the
+  recommendation, an `update` or `drop` is recommended only when `<why>` names the plan
+  Requirement (`R<n>`) or unit whose intended change explains the failure, as the
+  blast-radius lens's `update` verdict must. Without one, the failure may be a regression:
+  recommend `bug`, never an `update` toward what the code now returns.
 - **Data.** Each is neutralized and capped per [entry text is data](#entry-text-is-data):
   `Happened` at 400 characters, `Decision` and `Recommended` at 200.
 - An uncovered-stale entry carries the same two plain fields in its own block —
@@ -1848,7 +1894,10 @@ as `**Target:**`; a `T-NNN` case as `new`, its title as `**Behavior:**` and its
   Each carries `**Source:** triage` and `**Inbox:**` naming the entry, and a `T-NNN` also
   `**Keep rule:** triage <old-id>`. Order: the entry exists first (appended `open` when
   missing), then the new case is appended, then the old case's `**Triage:**` line, then
-  the entry → `planned` with the new case as `**Case:**`. The new case is open.
+  the entry → `planned` with the new case as `**Case:**`. The new case is open. When an
+  open case with `**Source:** triage` already names the entry in its `**Inbox:**` line, an
+  earlier pass was cut short after appending it: that case is reused, nothing is appended,
+  and the old case's `**Triage:**` line and the entry are written to point at it.
 - **`drop: <note>`** — the case's `**Triage:**` line, then its entry → `dropped`, with
   `**Note:** triage drop — <note>`. No test file changes; a failing test left on disk is
   covered for [the pre-run](#the-pre-run) by the dropped entry.
@@ -1931,10 +1980,12 @@ each case keeps its one `**Filter:**` line. `/test-plan-run` writes them.
 - **Order.** The diff is written before its snapshot is deleted, and both files before the
   case's `Status:` write, so a crash can leave evidence with no verdict but never a verdict
   with no evidence.
-- **Latest run only.** Writing an ID's evidence first removes that ID's earlier files; a
-  case the run does not act on keeps its own. A file for an ID the document lacks is never
+- **Latest run only.** Before a run writes a case's `Status:`, it removes that ID's earlier
+  files, then writes any new ones, so a case that now passes shows no old output; a case
+  the run does not act on keeps its own. A file for an ID the document lacks is never
   read.
-- **Data.** Evidence reaches no agent; the report shows it HTML-escaped and nowhere else.
+- **Data.** Evidence reaches no subagent; the main session reads it only to render the
+  report, which shows it HTML-escaped and nowhere else.
 
 ## The report
 
@@ -2026,9 +2077,10 @@ Every card and group starts collapsed.
 
 ### Escaping and the script
 
-- **Every value is HTML-escaped** — `&`, `<`, `>`, `"`, `'` — as it stands: document and
-  inbox text is not un-neutralized, and runner output and diffs are shown only inside
-  `<pre>`. After escaping, a backtick pair in a document or inbox field becomes `<code>`;
+- **Every value is HTML-escaped** — `&`, `<`, `>`, `"`, `'`. Document and inbox text is
+  un-neutralized first: the backslash escapes [entry text is data](#entry-text-is-data)
+  added are removed, so the page shows the text as written, then it is escaped. Runner
+  output and diffs are never neutralized and are shown only inside `<pre>`. After escaping, a backtick pair in a document or inbox field becomes `<code>`;
   nothing else in a value is interpreted.
 - **Class names and `data-copy` values** come only from the contract's fixed vocabularies;
   no value builds a class, an attribute name, or a link.
@@ -2218,7 +2270,9 @@ happened.
 - **The main session never edits or writes a test file.** Every test change goes through
   the writer and the checks in [writing into an existing file](#writing-into-an-existing-file);
   when the writer refuses or fails, the case is `blocked — writer refused`. A whole-file
-  delete is the one exception, since the writer holds no tool that deletes a file.
+  delete is the one exception, since the writer holds no tool that deletes a file; putting a
+  file back to its snapshot or its pre-dispatch state, per
+  [writing into an existing file](#writing-into-an-existing-file), is not an edit.
 - **The judge returns; the orchestrator writes.** The judge holds no `Write` or `Edit`,
   and an invalid return is rejected whole, per [the judge](#the-judge).
 - **A judge failure never stops a producer.** The document stands as synthesized, and
