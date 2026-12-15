@@ -71,11 +71,11 @@ Optional keys:
 | work | `unit-blocked` | ⚠️ | **Blocked:** reason; optional `blocked_by` |
 | deep-review | `review-written` | 🔍 | Severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 and P4 roll-up rows) + the dropped-count line |
 | quick-review | `review-written` | ⚡ | Same shape as deep-review's row: severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 and P4 roll-up rows) + the dropped-count line |
-| review-walk | `review-walk-complete` | 🚶 | Summary line + every walked issue as "what — status: why"; tracking refs for deferred items filed as issues; terms added to the glossary |
-| review-sweep | `sweep-complete` | 🧹 | Counts implemented / skipped / surfaced (marker keys); doc path; a **P4:** tally line when the run decided any P4; surfaced findings listed as "id: title — reason" in the body |
-| test-plan | `test-plan-written` | 🧪 | Doc path, case counts by mode plus revise count (no cut case counted), dropped count, the judge line (the doc's `judged:` value), lenses that contributed |
+| review-walk | `review-walk-complete` | 🚶 | Summary line with a sent-to-tests count when any + every walked issue as "what — status: why"; tracking refs for deferred items filed as issues; terms added to the glossary |
+| review-sweep | `sweep-complete` | 🧹 | Counts implemented (code landed only) / skipped / surfaced / sent (sent to the test inbox) (marker keys); doc path; a **Sent to tests:** line when any; a **P4:** tally line when the run decided any P4; surfaced findings listed as "id: title — reason" in the body |
+| test-plan | `test-plan-written` | 🧪 | Doc path, the mode (full or inbox) in the heading, case counts by mode plus revise count (no cut case counted), dropped count, the judge line (the doc's `judged:` value; in inbox mode the batch's counts and judge), lenses that contributed |
 | test-plan-walk | `test-plan-walk-complete` | 🚶 | Summary line + counts of cases kept and cut; cut counts per reason code; terms added to the glossary |
-| test-plan-run | `tests-run` | 🧾 | Doc path, scope (`scope` in the marker), result counts, revised counts, uncovered stale tests count, receipts line, discarded tests |
+| test-plan-run | `tests-run` | 🧾 | Doc path, scope (`scope` in the marker), result counts, revised counts, receipts line, discarded tests, uncovered stale tests count (appended to the test inbox), and on a triage pass a **Triage:** line counting the pasted answers |
 | side-quest | `side-quest-filed` | 🧭 | What was found, tracking-issue link (`tracking`, `followup:true`) |
 | open-pr | `pr-created` | 🚀 | PR link (`pr`), one-line summary |
 | land | `pr-merged` | ✅ | 2-3 sentence summary of what landed + follow-ups (`pr`) |

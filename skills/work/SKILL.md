@@ -74,7 +74,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 5. **Create the Work Doc**
 
-   Once the user has approved the start, create the run's work doc in `docs/work/` per [the work-protocol spec](../work-protocol/SKILL.md#the-document) — its filename, frontmatter (`base:` is `git rev-parse HEAD` now), four sections, and empty-section placeholders are all the spec's. Seed `## Decisions` from the `Deferred to Implementation` questions resolved in step 1. When the input is a spec or todo file with no plan units, the Deviations section takes the spec's no-plan state and no observer runs this run.
+   Once the user has approved the start, create the run's work doc in `docs/work/` per [the work-protocol spec](../work-protocol/SKILL.md#the-document) — its filename, frontmatter (`base:` is `git rev-parse HEAD` now), three sections, and empty-section placeholders are all the spec's. Seed `## Decisions` from the `Deferred to Implementation` questions resolved in step 1. When the input is a spec or todo file with no plan units, the Deviations section takes the spec's no-plan state and no observer runs this run.
 
    **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched. Each such dispatch passes `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md`, resolved to an absolute path, as its first value.
 
@@ -117,7 +117,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The work doc update** — after the commit and the digest, one update per [the spec's lifecycle](../work-protocol/SKILL.md#lifecycle):
    - Rewrite `## Changes` from git and the accumulated per-file summary lines.
-   - Merge the worker's stale tests into `## Tests to Revisit`.
+   - Append the worker's stale tests to the branch's test inbox, `docs/tests/inbox/<sanitized-slug>.md`, per [the test-protocol spec](../test-protocol/SKILL.md#the-test-inbox): each as a `Kind: stale` entry with its `Target`, `Source: work:<unit>` (the unit's ordinal), and a one-line `Reason`, and no `Recommended`; a target the spec's pattern refuses is a report line, never appended. An inbox write that fails or stops is a report line — the unit is already committed and the run continues.
    - Rewrite `## Decisions` from the digest.
    - Turn the observer's return into cards: assign each its number and fill its `Reason:` per [the spec's `Reason:` rule](../work-protocol/SKILL.md#reason), and card every deviation the worker reported that the observer missed and that is still in the committed diff.
    - Write the unit's [observed marker](../work-protocol/SKILL.md#the-observed-marker).

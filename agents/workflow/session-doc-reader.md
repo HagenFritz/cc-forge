@@ -20,12 +20,15 @@ You never receive the main session's own account of the work, and you never ask 
 Read each doc with `Read`, in parts with `offset` and `limit` if it is long. Take events only from these fields:
 
 - **work** docs: every `D` card under `## Deviations` (`### D<severity>-<n>: <title>`). One event per card, with its severity, `**Category:**` and `**Status:**` (`open | kept | reverted | fixed`) in `what`.
-- **review** docs: every finding (`### P<tier>-<n>: <title>`). One event per finding, with its tier and `Status:` in `what`, plus its `Skip reason:` when present and its `**Sweep:**` line when present.
+- **review** docs: every finding (`### P<tier>-<n>: <title>`). One event per finding, with its tier and `Status:` in `what`, plus its `Skip reason:` when present and its `**Sweep:**` line when present. A `**Sent to tests:**` line is a hand-off, not friction: it is never an event of its own.
 - **test** docs:
   - a case whose `**Judge:**` line says `cut`, with the reason;
   - a case whose `**Filter:**` line says `discarded`, with the filter;
   - a `V-NNN` revise case whose `**Action:**` is `regression`;
-  - a case whose `**Status:**` is `fail` or `blocked`.
+  - a case whose `**Status:**` is `fail` or `blocked`;
+  - a case carrying a `**Triage:**` line, reported with its answer (`bug`, `update`, or `drop`) and note, as a decision the user made, not as open friction.
+
+  An environment block — `**Status:** blocked` whose reason is an `environment error`, a `timeout`, no browser tools, or the stack not running — is not an event: the case stays open and retries next run. Neither is `**Filter:** reopened — retry`, which is a retry, not a failure.
 - **plan** and **brainstorm** docs: every unit or requirement whose `**Reviewed:**` is `modified` or `retired`.
 
 Nothing else in a doc is an event. Never describe a doc from its file name, path or date. A doc you could not read goes in `notRead`.
@@ -52,7 +55,7 @@ Return exactly one fenced `json` block and nothing else:
 ```
 
 - `doc_kind` is the doc's `kind` from your input.
-- `field` names the field the event came from: `D card`, `Status`, `Skip reason`, `Sweep`, `Judge`, `Filter`, `Action` or `Reviewed`.
+- `field` names the field the event came from: `D card`, `Status`, `Skip reason`, `Sweep`, `Judge`, `Filter`, `Action`, `Triage` or `Reviewed`.
 - `what` is one plain sentence. Include the item's ID (`D2-1`, `P1-3`, `T-004`, `R7`, unit 3) and its title. No cause, no blame, no fix.
 - `cite` is `<absolute path>:<line>`, the line holding the field.
 - `quote` is optional: at most about 150 characters, copied verbatim from the cited line.

@@ -2,25 +2,22 @@
 name: work-protocol
 description: >
   Shared specification for the work document — the durable record /work writes
-  while it builds, and that the test skills read one section of. Owns the rules every
-  writer and reader obeys identically: the filename and frontmatter, the four sections and
-  their formats, the D-card, the severity rubric and Status vocabulary, the scope-observer
-  dispatch contract and its visibility wall, the observed-unit marker and resume, the
-  reader's target match, the reply verbs, and the terminal one-liners. Not user-invocable;
-  the callers cite it and restate none of it.
+  while it builds. Owns the rules every writer obeys identically: the filename and
+  frontmatter, the three sections and their formats, the D-card, the severity rubric and
+  Status vocabulary, the scope-observer dispatch contract and its visibility wall, the
+  observed-unit marker and resume, the reply verbs, and the terminal one-liners. Not
+  user-invocable; the callers cite it and restate none of it.
 user-invocable: false
 disable-model-invocation: true
 ---
 
 # Work Protocol Specification (v1)
 
-`/work` writes one work document while it builds; the test callers read one section of
-it.
+`/work` writes one work document while it builds; no other skill reads it.
 
 | Caller | Does | With the doc |
 |---|---|---|
 | [`work`](../work/SKILL.md) | builds a plan unit by unit, confirm-gated | writes it, one per run; acts on deviations when the user replies |
-| [`test-plan`](../test-plan/SKILL.md), [`test-plan-run`](../test-plan-run/SKILL.md) | produce and run the test plan | read `## Tests to Revisit` only, per [readers](#readers) |
 
 This file is the single source of truth for every rule that applies to more than one of
 them. Callers embed only their own prose — where in their loop each step fires, their own
@@ -43,8 +40,6 @@ every command; **the observer** means
   observer cannot check statically is skipped silently — behavior is the test plan's
   domain, not this doc's.
 - **No interactive deviation walk.** Cards are resolved by a one-line reply, never walked.
-- **Reads go one way: test → work.** The test callers read this doc's `## Tests to
-  Revisit`; a work doc never reads a test doc or a review doc.
 
 ## Prerequisites
 
@@ -65,7 +60,7 @@ docs/work/YYYY-MM-DD-NNN-<slug>-work.md
 `<slug>` is the branch name sanitized exactly as `agents/test-plan/test-synthesizer.md`
 sanitizes it, so `feat/foo` becomes `feat-foo`. `NNN` is the highest same-date sequence in
 `docs/work/` plus 1, starting at `001`; a sequence segment that is not a zero-padded
-integer is ignored. Readers discover docs by this convention — never change it.
+integer is ignored. [Resume](#resume) finds docs by this convention — never change it.
 
 ### Frontmatter
 
@@ -80,7 +75,7 @@ status: in-progress   # in-progress | complete
 ---
 ```
 
-- `target:` is the gate every reader checks. See [readers](#readers).
+- `target:` is what [resume](#resume) matches against the current branch.
 - `base:` makes every Changes number recomputable from git alone, so resume never trusts
   in-context state.
 - `status:` becomes `complete` only after [the wrap-up pass](#wrap-up-mode) has been
@@ -91,8 +86,8 @@ status: in-progress   # in-progress | complete
 - **Created once the run is approved to start** — at the end of `/work`'s Phase 1 — with
   frontmatter, empty sections, and `## Decisions` seeded from any resolved `Deferred to
   Implementation` questions. A blocked first unit or a kill still leaves a doc.
-- **Updated after every unit's commit**: `## Changes` rewritten, `## Tests to Revisit`
-  merged, `## Decisions` rewritten, new cards appended, and the unit's
+- **Updated after every unit's commit**: `## Changes` rewritten, `## Decisions`
+  rewritten, new cards appended, and the unit's
   [observed marker](#the-observed-marker) written. The doc is written incrementally, never
   only at the end, so a compaction or a kill loses at most one unit's record — and resume
   rebuilds that from git.
@@ -100,12 +95,14 @@ status: in-progress   # in-progress | complete
 
 ### Sections
 
-Exactly four, in this order, every heading always present:
+Exactly three, in this order, every heading always present:
 
 1. `## Changes`
-2. `## Tests to Revisit`
-3. `## Decisions`
-4. `## Deviations`
+2. `## Decisions`
+3. `## Deviations`
+
+Stale tests workers report never enter the doc: `/work` appends them to the branch's test
+inbox, per [`test-protocol`](../test-protocol/SKILL.md#the-test-inbox).
 
 ## Changes
 
@@ -128,24 +125,6 @@ may truncate; the doc may not.
 **Rewritten wholesale on every update**, never patched: numbers from git, summaries from
 the accumulated lines. A total line follows the table:
 `N files changed, X insertions(+), Y deletions(-)`.
-
-## Tests to Revisit
-
-Existing tests the change may have made stale. Workers report them in their return
-contract; the orchestrator records them. One entry per test:
-
-```markdown
-- `<absolute path>[::<test name>]` (Unit <ordinal>[, <ordinal>…]) — <one sentence on why>
-```
-
-- `::<test name>` names one test; without it the entry means the whole file.
-- **De-duped by path.** A second report of the same `<path>[::<name>]` merges into the
-  existing entry: its unit ordinal is added and its reason merged into the sentence, never
-  a second entry.
-- Entries are appended, never removed by a writer. Judging them — `delete`, `redundant`,
-  `regression`, `update`, or `still valid` — belongs to the test pipeline under
-  [`test-protocol`](../test-protocol/SKILL.md), not to this doc.
-- No entries: `_None reported._` under the heading.
 
 ## Decisions
 
@@ -364,23 +343,11 @@ The user replies with a verb and a card ID
   `## Changes`, and moves the card's `Status:`.
 - **Warn before dispatching** when a test doc (`docs/tests/*.md` with a matching
   `target:`) or an open PR already exists for the branch — both describe the tree the fix
-  or revert is about to change.
+  or revert is about to change. Only the test doc's existence and its `target:` are
+  checked; its contents are never read.
 - A verb that does not apply to the card is not acted on; the reply names the verbs that
   do.
 - **Silence leaves `open`.** No reply is ever inferred.
-
-## Readers
-
-The test callers find the doc by auto-discovery: the newest `docs/work/*.md`, by
-lexicographic sort over the filename convention, whose `target:` matches the current
-branch.
-
-- **A mismatch or no doc means no work doc is passed** — never a stop, never a warning
-  that halts. The lens simply runs without one.
-- **Only the blast-radius lens receives it, and only for `## Tests to Revisit`.**
-  `/test-plan-run`'s pre-run also reads that section's paths, and nothing else. The spec
-  lens never does. What the lens does with the entries is
-  [`test-protocol`](../test-protocol/SKILL.md)'s.
 
 ## Terminal one-liners
 
@@ -399,8 +366,8 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **The observer never sees the worker's return.** Controlled through the brief for the
   current `/work` unit; instruction-only for earlier `Reason:` lines, the digest, and earlier units' commit
   messages — and the spec says so rather than pretending otherwise.
-- **Write after every unit's commit, never only at the end.** Changes, Decisions, Tests to
-  Revisit, cards, and the marker, in one update.
+- **Write after every unit's commit, never only at the end.** Changes, Decisions, cards,
+  and the marker, in one update.
 - **Numbers come from git.** Changes is recomputed from `base:`, never carried in context.
 - **Cards are never renumbered, re-graded, or deleted.** `n` is per severity, discovery
   order, and resumes at highest + 1.
@@ -408,5 +375,4 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **Deviations stay in the doc.** Never a PR body, never a stamp, never a new issue-log
   event.
 - **Only a user reply moves a card off `open`.**
-- **Readers match `target:` and read one section.** No match means no doc, never a stop;
-  only the blast-radius lens reads it, and never the spec lens.
+- **No other skill reads the doc.** Stale tests go to the test inbox, never here.
