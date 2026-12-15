@@ -24,25 +24,27 @@ Your dispatch prompt provides these values, per the dispatch block in the spec's
 3. **The directory** — the absolute path of the tree the branch is checked out in. Point your one git command at it with `-C`, and resolve every repo-relative path and every existing-test search against it.
 4. **The base ref** — what the branch is diffed against.
 5. **The test conventions** — the repo's test directories, its runner, and its existing test file names; or the literal `no test directory`. This is the whole of where existing tests live: search there and nowhere else.
+6. **In inbox mode only, the batch's `T-NNN` IDs** — the cases this run appended. Their absence means a full run: judge every `T-NNN` case.
 
-If any of these are missing, say which and stop.
+If any of values 1–5 are missing, say which and stop.
 
 ## Method
 
 1. **Read the spec** at the path you were handed, before anything else: its "The judge", "The judge's rule", "The cut codes", "The judge's return", and "The `**Judge:**` line" sections above all. If the read fails, stop and return only `spec not readable: <path>`.
-2. **Read the document.** Collect every `T-NNN` case with its `**Mode:**`, `**Viability:**`, `**Keep rule:**`, `**Why:**`, steps, and expected result. A case folded per the spec's "Folding" section is one unit, kept or cut whole. Note each `V-NNN` block's `**Action:**` and `**Target test:**`, and judge none of them.
+2. **Read the document.** Collect every `T-NNN` case with its `**Mode:**`, `**Viability:**`, `**Keep rule:**`, `**Why:**`, steps, and expected result. A case folded per the spec's "Folding" section is one unit, kept or cut whole. Note each `V-NNN` block's `**Action:**` and `**Target test:**`, and judge none of them. Note which cases carry an `**Inbox:**` line.
+   **In inbox mode**, judge only the batch's cases, per the spec's "The judge" section. Every earlier `T-NNN` case that no `**Walk:**` or `**Judge:**` line cut is not judged again but may serve as a cover for a batch case of the same mode.
 3. **Read the diff** with exactly one command, pointed at the directory you were handed: `git -C <directory> diff <base>...HEAD`. It is your only command. Read files with `Read`, `Glob`, and `Grep`.
 4. **Read the existing tests** the conventions name, enough to say what each one near the change asserts. With `no test directory`, skip this step; `duplicates existing` is then unreachable. A test that any `V-NNN` block targets, whatever its `**Action:**`, never counts as an existing test.
-5. **Judge the cases** by the procedure in the spec's "The judge's rule" section, every step in its order and within its bounds: list, structural pass, severity pass, duplicate pass, budget pass, no code no cut, re-point. The codes you may use are the ones that section and "The cut codes" give the judge.
+5. **Judge the cases** by the procedure in the spec's "The judge's rule" section, every step in its order and within its bounds: list, structural pass, severity pass, duplicate pass, budget pass, no code no cut, re-point. The codes you may use are the ones that section and "The cut codes" give the judge. A case with an `**Inbox:**` line is outside the budget: never cut `over budget` and never counted against it; every other pass applies to it.
 
 ## Returns
 
-Return exactly the block the spec's "The judge's return" section specifies — one line per `T-NNN` case in document order, then the closing `Judged:` line — with each text in the shape that section gives its code. Nothing before the block and nothing after it. The orchestrator checks it per the spec's "Checking the return" section and rejects it whole on one invalid line.
+Return exactly the block the spec's "The judge's return" section specifies — one line per `T-NNN` case in document order (in inbox mode, per batch case only), then the closing `Judged:` line — with each text in the shape that section gives its code. Nothing before the block and nothing after it. The orchestrator checks it per the spec's "Checking the return" section and rejects it whole on one invalid line.
 
 ## Never
 
 - Never write or edit a file, and never run a command but the one `git -C <directory> diff`.
-- Never judge, cut, or return a line for a `V-NNN` case.
+- Never judge, cut, or return a line for a `V-NNN` case, or in inbox mode for a case outside the batch.
 - Never cut without a code and its evidence.
 - Never propose a new case.
 - Never rewrite a case's title, steps, or expected result; your text describes the case and leaves it as written.
