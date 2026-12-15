@@ -44,25 +44,25 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
 
 ### Phase 3: Parse outcomes
 
-7. Read the full doc. For every issue heading (`### P<X>-<N>: <title>`), capture its `Status:` and, when present, `Category:`, `File(s):`, `Tracking:`, `Skip reason:`.
+7. Read the full doc. For every issue heading (`### P<X>-<N>: <title>`), capture its `Status:` and, when present, `Category:`, `File(s):`, `Tracking:`, `Skip reason:`, `Applied:`, `**Sent to tests:**`. A `**Sweep:**` line reading `sent to tests: I-<NNN>`, or ending `test sent as I-<NNN>`, counts as a `Sent to tests:` value; a `**Sweep:**` line beginning `implemented` counts as `Applied:`.
 8. Bucket by terminal status:
-   - `done` — a fix was applied.
+   - `done` — a fix was applied. A `done` finding with a `Sent to tests:` value also goes in the **Sent to tests** bucket; one with no `Applied:` is **sent to tests only** — no code changed, so it is not counted as fixed and contributes no files to stage.
    - `deferred` — carried with a `Tracking:` issue ref (written by `/review-walk`, which files an issue on defer).
    - `wont-fix` — skipped with a reason (`<code> — <free text>`; older docs may carry free text only or none).
    - `open` / `in-progress` — **not terminal.** If any remain, the walk isn't finished. Warn: "N issues are still open/in-progress — the walk isn't complete. Push the fixes done so far anyway?" via `AskUserQuestion`: **Push what's done** / **Cancel** (go finish `/review-walk` first).
-9. **If zero `done` issues:** there are no fixes to commit. Skip Phase 4 (no commit/push); still offer to post a comment recording what was deferred/skipped so the PR reflects the review outcome. If there's also nothing deferred/skipped, stop: "The review produced no changes — nothing to push or report."
+9. **If zero fixed issues** (every `done` one is sent to tests only, or there are none): there are no fixes to commit. Skip Phase 4 (no commit/push); still offer to post a comment recording what was sent to tests/deferred/skipped so the PR reflects the review outcome. If there's also nothing sent to tests/deferred/skipped, stop: "The review produced no changes — nothing to push or report."
 
 ### Phase 4: Commit and push the fixes
 
-10. `git status --porcelain`. Reconcile against the `done` issues' `File(s):`:
-    - **Uncommitted changes present** (the walk applied fixes but didn't commit them): stage only the files the `done` issues touched — never `git add -A` blindly. If changed files fall outside every `done` issue's `File(s):`, list them and ask via `AskUserQuestion`: **Include them** (they're part of the fix) / **Stage only cited files** / **Cancel** (let me look first). Never silently commit unrelated working-tree changes.
+10. `git status --porcelain`. Reconcile against the fixed issues' `File(s):` — a sent-to-tests-only finding changed no code, so its files are not staged on its account:
+    - **Uncommitted changes present** (the walk applied fixes but didn't commit them): stage only the files the fixed issues touched — never `git add -A` blindly. If changed files fall outside every fixed issue's `File(s):`, list them and ask via `AskUserQuestion`: **Include them** (they're part of the fix) / **Stage only cited files** / **Cancel** (let me look first). Never silently commit unrelated working-tree changes.
     - **Clean tree** (the walk already committed each fix — review-walk's implement path may have): skip staging/commit, go to the push step. Confirm there are local commits ahead of the PR's remote tip before pushing (`git fetch origin <headRefName>` then `git log origin/<headRefName>..HEAD --oneline`); if none, there's nothing to push — go to Phase 5 to post the comment only.
 11. **Commit** (only when staging happened). Message body lists the fixed findings so the commit log carries the same context as the comment:
     ```
     git commit -m "$(cat <<'EOF'
     fix: address review findings (P<X>-<N>, P<Y>-<M>)
 
-    <one line per done issue: P<X>-<N> <title>>
+    <one line per fixed issue: P<X>-<N> <title>>
 
     Co-Authored-By: Claude <noreply@anthropic.com>
     EOF
@@ -75,7 +75,7 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
 
 13. Compose the comment from the parsed outcomes — this is the deliverable, so make it scannable:
     ```markdown
-    ## Review pass — <N> fixed, <M> deferred, <K> skipped
+    ## Review pass — <N> fixed, <T> sent to tests, <M> deferred, <K> skipped
 
     Applied from `<review-doc-basename>` (walked with /review-walk).
 
@@ -90,6 +90,11 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
     - ...
 
     </details>
+
+    ### Sent to tests
+    - **P2-4 <title>** — sent to tests only; a test for it is queued for the branch's test plan (`<file>`)
+    - **P3-1 <title>** — fixed above; its test is queued for the branch's test plan (`<file>`)
+    - ...
 
     ### Deferred
     - **P2-1 <title>** — <the `Tracking:` ref as a link, e.g. #42> (`<file>`)
@@ -107,11 +112,12 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
 
     </details>
     ```
-    Omit any section with no members. P4 `done` and P4 `wont-fix` items never render as top-level bullets: each bucket's P4s go in its one `<details>` block, after its P1–P3 bullets, so a pile of nits stays one collapsed line. A section whose only members are P4s keeps its heading and holds just the block; a deferred P4 renders as a normal bullet. The header counts include P4s. A skip reason that quotes the local review policy (`by-design — review policy: …`) renders as `by-design — per local review policy`, so the private rule text never reaches the PR. For "Fixed", describe what changed in plain terms — derive it from the issue's `Fix:` field and the actual diff hunk for that file, not a verbatim paste of the reviewer's problem statement.
+    Omit any section with no members. A sent-to-tests-only finding is never listed under "Fixed" or counted in `<N>`; a fixed finding whose test was also sent is listed in both sections. The `I-<NNN>` inbox ID stays out of the comment: the inbox is a local, gitignored file. P4 `done` and P4 `wont-fix` items never render as top-level bullets: each bucket's P4s go in its one `<details>` block, after its P1–P3 bullets, so a pile of nits stays one collapsed line. A section whose only members are P4s keeps its heading and holds just the block; a deferred P4 renders as a normal bullet. The header counts include P4s. A skip reason that quotes the local review policy (`by-design — review policy: …`) renders as `by-design — per local review policy`, so the private rule text never reaches the PR. For "Fixed", describe what changed in plain terms — derive it from the issue's `Fix:` field and the actual diff hunk for that file, not a verbatim paste of the reviewer's problem statement.
 14. **Confirm before posting** via `AskUserQuestion`. Set the `preview` field on the **Post comment** option to a metadata stub only — never the comment. The comment is far larger than the preview panel and will fail to render:
     ```
     PR: #<N> <pr-title>
     Fixed: <N>
+    Sent to tests: <T>
     Deferred: <M>
     Skipped: <K>
     ```
@@ -132,7 +138,7 @@ This skill **reads** the review doc — it never edits it. `/review-walk` owns t
 - **User-invoked only** — by slash command or plain-English ask, either one. Never start it on your own initiative, and never from inside another skill.
 - Read-only on the review doc — never edit `Status:` or any field. That's `/review-walk`'s job.
 - Push onto the PR feature branch only — never `main`, never force-push, never `--no-verify`.
-- Stage only files the `done` issues touched (plus explicitly-confirmed extras); never `git add -A`.
+- Stage only files the fixed issues touched (plus explicitly-confirmed extras); never `git add -A`.
 - Outcomes come from the doc's `Status:` lines — do not reclassify a finding or infer a status the doc doesn't state.
 - Only claim "pushed" / "commented" after the operation actually succeeds; on failure, report the true state and the recovery command.
 - Depends on `gh`; if unavailable, stop and say so.

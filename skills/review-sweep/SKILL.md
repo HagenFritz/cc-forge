@@ -189,7 +189,9 @@ problem real with no objection and sends it on to stage 3.
 ### Stage 3: Edit gates
 
 Reached only by a finding 3c read and found real with no objection. Each gate surfaces the finding
-`open`; the reason says what held it, not that the problem is in doubt.
+`open`; the reason says what held it, not that the problem is in doubt. A finding whose `Fix:` is
+test code alone has no code part for a gate to hold: it skips stage 3, 3d, and 3f and goes to
+[the test hand-off](#the-test-hand-off).
 
 | # | Condition | Outcome |
 |---|-----------|---------|
@@ -339,16 +341,17 @@ been edited yet.
   correctly", "add validation", "consider refactoring") is not actionable unattended: surface with
   `vague fix`.
 
-- **No test code.** The sweep writes no tests. A finding whose `Fix:` adds or edits test code, on
-  its own or alongside a code change, surfaces with `test-only fix` and is never set
-  `in-progress` — no code lands ahead of its test. Test code is as
-  [the reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers) defines it.
+- **Test code goes to the inbox.** The sweep writes no tests. When a finding's `Fix:` adds or
+  edits test code beside a code change, only the code part is judged here and implemented in 3f;
+  the test part goes to [the test hand-off](#the-test-hand-off) once the code part lands. Test
+  code is as [the reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers) defines it.
 
 ### 3f. Implement
 
 The **touched set** is the run's own footprint: the union of the cited paths of every finding that
-has reached `done` this run. It starts empty, and a finding's paths join it at the moment that
-finding is set `done` — never earlier, so a reverted finding contributes nothing. It is the sweep's
+has reached `done` this run with code landed. It starts empty, and a finding's paths join it at
+the moment that finding is set `done` — never earlier, so a reverted finding contributes nothing,
+and a finding only sent to tests edited nothing and contributes nothing. It is the sweep's
 edits and only the sweep's edits, which is what makes the scope self-check in 3f.4 exact and the run
 report's file list honest.
 
@@ -366,7 +369,8 @@ In this order, no step skipped:
    second finding is implemented: files an earlier `done` finding edited are in neither the baseline
    nor this finding's citation, and without it they would read as extras and trip a false revert.
    **Any path outside that union is a tripwire** — including a new untracked file, since the sweep
-   creates none. A tripwire means the fix reached past its citation and the finding was not the
+   creates none. The test inbox is exempt: [the test hand-off](#the-test-hand-off) may create or
+   change it, and it is never a tripwire. A tripwire means the fix reached past its citation and the finding was not the
    small, bounded thing it looked like.
 5. **On a tripwire: revert, then surface.** Restore the finding's cited paths
    (`git checkout -- <paths>`), re-apply the saved patch (`git apply <patch>`), and delete any
@@ -389,6 +393,10 @@ In this order, no step skipped:
    empty**: a one-token diff still gets a clause (`implemented — removed the fallback branch`),
    never a bare `implemented` and never a dangling dash.
 
+   When the `Fix:` also carries test code, [the test hand-off](#the-test-hand-off) runs between the
+   scope self-check and this write, and the signature reads
+   `**Sweep:** implemented — <what changed>, test sent as I-<NNN>`.
+
    **Write both lines in a single `Edit` call, never two.** A run killed between a `done` status
    and its signature would leave a fix that the prior-decision skip passes over forever and that
    no later reader can attribute — one atomic write is what makes that state unreachable.
@@ -396,6 +404,51 @@ In this order, no step skipped:
    Every finding the sweep lands carries this line. It is how a later reader — or a later
    analysis of the doc — tells a sweep fix from a `/review-walk` fix: the walk never writes
    `Sweep:`, and the sweep never writes `Applied:`.
+
+### The test hand-off
+
+The sweep never writes a test. A finding's test need goes to the branch's test inbox,
+`docs/tests/inbox/<sanitized-slug>.md`, where `/test-plan` plans it into a case. The sweep reads
+the inbox only to de-dupe and append, and never reads a test doc.
+
+**When it sends.** A test need is sent only when there is no code part, or the code part landed:
+
+- **Test code alone** — reached from 3c row 6 (stage 3, 3d, and 3f are skipped: the hand-off
+  edits no source, and the test pipeline's judge decides whether it becomes a case). 3e's
+  concrete-`Fix:` precondition still applies, to the test: a `Fix:` that does not say what the
+  test should assert surfaces as `vague fix`. At P4, an unsure hand-off surfaces as `unsure at P4`.
+- **Code and test** — the code part went through every gate, 3d, 3e, and 3f's scope self-check.
+  A code part held anywhere keeps its own reason, and nothing is sent.
+
+**The entry** is appended per [the test-protocol spec](../test-protocol/SKILL.md#the-test-inbox):
+`Kind: new`; `Behavior` — what the code should do, and `Expected` — the observable result the
+test asserts, both drawn from the finding's `Problem:` and `Fix:` and written to stand alone,
+naming no finding ID and pointing at no review doc; `Source: review:<review-doc-stem>#<finding-id>`,
+the stem being the review doc's filename without `.md`; and a one-line `Reason`. Creation, the
+`target:` check, numbering, single-`Edit` writes, de-dupe and merge, the integrity stops, and
+neutralizing are the spec's
+([Location and frontmatter](../test-protocol/SKILL.md#location-and-frontmatter),
+[Numbering and writes](../test-protocol/SKILL.md#numbering-and-writes),
+[De-dupe and merge](../test-protocol/SKILL.md#de-dupe-and-merge),
+[Integrity stops](../test-protocol/SKILL.md#integrity-stops),
+[Entry text is data](../test-protocol/SKILL.md#entry-text-is-data)). When the report merges into
+an existing entry, that entry's ID is the one recorded. Because a `new` report is keyed by its
+`Source`, a re-run after a crash merges into the entry it already wrote.
+
+**Then one `Edit`** writes the finding's status and signature. A test-only finding is never set
+`in-progress`; it goes straight to:
+
+```
+**Status:** `done` <!-- open | in-progress | done | deferred | wont-fix -->
+**Sweep:** sent to tests: I-<NNN>
+```
+
+A combined finding takes 3f step 6's `implemented — <what changed>, test sent as I-<NNN>`.
+
+**An inbox write that fails or stops** sends nothing and costs one report line naming the cause.
+A test-only finding stays `open` with `**Sweep:** inbox unavailable`; a combined finding, whose code
+already landed, is written `done` with the plain `implemented — <what changed>` signature, and the
+report line says its test was not sent.
 
 ### 3g. P4 nits
 
@@ -418,8 +471,8 @@ subagent, nothing to pass to turn it on. Each goes through the same three stages
   `unsure at P4`.
 
 Everything else holds unchanged: every stage-1 exit, every stage-3 gate, both 3e preconditions
-(`vague fix`, `test-only fix`), the 3f steps and scope self-check, and step 4's Files rule — no
-commits, no tests run. The P3 rule does not move: a medium-confidence Small P3 still surfaces as
+(`vague fix`, and test code going to [the test hand-off](#the-test-hand-off)), the 3f steps and
+scope self-check, and step 4's Files rule — no commits, no tests run. The P3 rule does not move: a medium-confidence Small P3 still surfaces as
 `unverified at P3`.
 
 ### 3h. The second opinion
@@ -429,7 +482,8 @@ one verdict on each finding a human still has to decide. It recommends only: **i
 changes a finding's status or code**, and nothing edits code on its say.
 
 **Eligible:** every finding at `Status: open` that carries a `**Sweep:**` line and no `**Fable:**`
-line, P1 through P4 — this run's and earlier runs' alike, whatever its `Sweep:` reason. The pass runs whenever one eligible finding exists, even when stage 1 skipped everything;
+line, P1 through P4 — this run's and earlier runs' alike, whatever its `Sweep:` reason. A finding
+sent to tests is `done` and so never eligible. The pass runs whenever one eligible finding exists, even when stage 1 skipped everything;
 with none, it is skipped and the report says nothing about it.
 
 **Dispatch.** Split the eligible IDs, in doc order, into batches of at most 15, and dispatch one
@@ -551,7 +605,8 @@ between turns.
 The `Sweep:` line is the sweep's signature: every finding the sweep decided — surfaced, recommended,
 closed, or landed — carries exactly one, **directly under the Status line**, and nothing else ever
 writes one. A surfaced or recommended finding keeps `Status: open` and gains a reason; a landed
-finding is `done` and gains `implemented`:
+finding is `done` and gains `implemented`, and a finding only sent to tests is `done` and gains
+`sent to tests: I-<NNN>`:
 
 ```
 **Status:** `open` <!-- open | in-progress | done | deferred | wont-fix -->
@@ -568,7 +623,7 @@ line per finding, ever — a re-run skips a finding that already has one rather 
 second.
 
 The reason comes from this fixed vocabulary. Every reason belongs to a finding left `open` except
-the two terminal signatures, `implemented` and `wont-fix`.
+the three terminal signatures, `implemented`, `sent to tests`, and `wont-fix`.
 
 **The line's grammar is `**Sweep:** <token>[: <value>][ — <free text>]`** — always one line. The
 token comes from the table below and is the only part a reader may key on. `<value>` is the bounded
@@ -590,10 +645,11 @@ otherwise the line has two plausible splits and neither reader nor script can te
 | `sensitive path: <path>` | A cited path is a migration, a CI workflow, or a `.yaml`/`.yml`/`.tf` file; the sweep did not read the code. | Read it and decide — an unattended edit here has too large a blast radius. |
 | `overlaps surfaced P1-<N>` | A cited file also holds a P1 the sweep left `open`, not fixed. | Settle P1-`<N>` first; then this one is likely trivial. |
 | `depends on: <id>` | Its fix needs finding `<id>`'s fix first, and that one did not land. | Settle `<id>` first; then this one is likely trivial. |
-| `test-only fix` | The fix adds or edits test code, which the sweep never writes. Nothing was edited, including any code change the fix paired with the test. | Decide it in the walk, or re-run `/test-plan` if it matters. |
+| `inbox unavailable` | The fix is test code alone, and the inbox write failed or stopped ([the test hand-off](#the-test-hand-off)); nothing was sent. | Clear the cause the report names, then send it from the walk (`6`). |
 | `interrupted` | A previous sweep run died mid-fix on this finding. | Check the working tree for a half-applied edit before doing anything else. |
 | `recommend wont-fix: <code> — <why>` | Real, confirmed in the code, and the sweep judges it should not be fixed; `<code>` is `not-worth-it`, `accepted-risk`, `pre-existing`, or `by-design`. Status stays `open`, and no `Skip reason:` line is written. | Accept the recommendation in the walk or decide otherwise — the sweep closed nothing. |
-| `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)). | Read the diff. It is uncommitted and in the working tree. |
+| `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)); when its test part was sent too, it ends `, test sent as I-<NNN>` ([the test hand-off](#the-test-hand-off)). | Read the diff. It is uncommitted and in the working tree. |
+| `sent to tests: I-<NNN>` | The fix is test code alone, and the sweep sent it to the branch's test inbox as entry `I-<NNN>` (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Run `/test-plan` to plan it, then `/test-plan-run`. |
 | `wont-fix` | The sweep closed the finding out (`wont-fix`) on evidence (3c), on a P4 judgment ([3g](#3g-p4-nits)), or on a P3/P4 never-fix policy match (stage 1 row 3), the last written `**Sweep:** wont-fix: policy — <the rule, quoted>`. The `Skip reason:` line below carries the code and the evidence. | Check the call if you doubt it; edit the policy if a policy rule is wrong. |
 
 ### `wont-fix` and `Skip reason:`
@@ -622,11 +678,13 @@ Its codes are `/review-walk`'s, per [skip-reason format](../review-walk/SKILL.md
 
 The sweep **creates no files** — not a test file, not a fixture, not a helper module. Every edit is
 to a file that already exists and that the finding cited. The scope self-check treats a new
-untracked file as a tripwire precisely so this cannot happen by accident.
+untracked file as a tripwire precisely so this cannot happen by accident. The one exception is the
+branch's test inbox, which [the test hand-off](#the-test-hand-off) creates when it is absent, per
+the test-protocol spec.
 
 Edits are left **uncommitted**. The sweep never runs `git add`, `git commit`, `git push`, or
 `git stash`, and never files an issue. Its only writes are to the reviewed source files, to the
-review doc, and — at the end of the run — one stamp on the linked issue per
+review doc, to the test inbox, and — at the end of the run — one stamp on the linked issue per
 [the issue-log spec](../issue-log/SKILL.md).
 
 ## Step 5: The Report
@@ -645,6 +703,10 @@ members.
    `git status --porcelain` and the diff rather than from `File(s):`; and one plain sentence of what
    changed. Write that sentence in what-changed terms drawn from the `Fix:` intent and the real diff
    hunk — not a paste of the reviewer's problem statement.
+
+   **Sent to tests.** Per finding sent this run, test-only and combined alike: id, title, the
+   `I-<NNN>` entry, and whether its code landed too. Then one line per hand-off that failed, naming
+   the finding and the cause, and whether its code landed.
 
 4. **`wont-fix`.** Per finding: id, title, its code, and the `Skip reason:` text. Each code is a
    different claim, so the report labels every close by its code and never lumps them together.
@@ -677,6 +739,7 @@ members.
 11. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
+    - `/test-plan` when this run sent anything to tests, then `/test-plan-run`.
     - Then `/review-push` when `gh pr view --json number` finds an open PR for the current branch,
       or `/open-pr` when it does not.
 
@@ -694,16 +757,17 @@ mechanics, marker encoding, and failure handling are defined in
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"review-sweep","event":"sweep-complete","implemented":<n>,"skipped":<n>,"surfaced":<n>,"paths":["docs/reviews/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"review-sweep","event":"sweep-complete","implemented":<n>,"skipped":<n>,"surfaced":<n>,"sent":<n>,"paths":["docs/reviews/<file>.md"]} -->
 
 ### 🧹 /review-sweep — <n> implemented, <n> surfaced
 
 **Doc:** docs/reviews/<file>.md
 **Implemented:** <n> — <P1-2, P3-1>
+**Sent to tests:** <n> — <P2-4 as I-003, P3-1 as I-004>
 **Won't fix:** <n> — <n> misread, <n> already-fixed, <n> tracked-elsewhere, <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
 **Recommended won't-fix:** <n> — <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
 **Surfaced:** <n> — left open for a human
-**P4:** <n> — <n> implemented, <n> won't fix, <n> surfaced
+**P4:** <n> — <n> implemented, <n> sent to tests, <n> won't fix, <n> surfaced
 
 <details><summary>Surfaced findings</summary>
 
@@ -718,13 +782,17 @@ Compose the body below, write it to a temp file with the Write tool, and post:
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-- The marker carries **counts only**: `implemented` is the `done` count, `skipped` is the `wont-fix`
-  count, `surfaced` is the `open`-plus-`Sweep:` count, recommendations included. Titles and
+- The marker carries **counts only**: `implemented` is the count of `done` findings whose code
+  landed (signature `implemented`), `sent` is the count sent to tests (signature
+  `sent to tests`, or `implemented` ending `test sent as I-<NNN>`), so a combined finding counts in
+  both, `skipped` is the `wont-fix` count, `surfaced` is the `open`-plus-`Sweep:` count,
+  recommendations and `inbox unavailable` included. Titles and
   reasons are free text that can carry `--`, so they live in the body. Prior-decision and
   already-swept counts are body-only too — they are not this run's outcomes.
 - `**Won't fix:**` counts its codes from each close's `Skip reason:` line. It and
   `**Recommended won't-fix:**` list only the codes with a non-zero count, and each line is omitted
-  when its count is zero. `**P4:**` is a tally of P4s already counted in the lines above, and is
+  when its count is zero; so is `**Sent to tests:**`, and the `**P4:**` line's `sent to tests`
+  clause. `**P4:**` is a tally of P4s already counted in the lines above, and is
   omitted when this run decided none. The `<details>` list holds every finding left `open`, recommendations
   included; drop the block when there are none.
 - With zero implemented the stamp still posts, reading `0 implemented, <n> surfaced`.
@@ -741,7 +809,7 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
   `Effort:` value — it only decides whether each one is settled by evidence, worth a won't-fix
   recommendation, or cheap and certain enough to land.
 - **Git and file writes are bounded by step 4's Files rule** — no commits, no `git add`, no new
-  files, no issues filed, the stamp the only GitHub write. In addition: no `git stash`, no
+  files but the test inbox, no issues filed, the stamp the only GitHub write. In addition: no `git stash`, no
   `git checkout` of a path the sweep did not itself edit this run, and no branch or history
   operation of any kind.
 - **Every revert is patch-based.** Restore, then re-apply the saved patch. A bare `git checkout --`
