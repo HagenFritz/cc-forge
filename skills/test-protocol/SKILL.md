@@ -186,14 +186,29 @@ and reading widely is its job.
 and duplicating it wastes the de-dupe budget rather than adding coverage. Its regression
 cases are `named risk` candidates, held to [the adjacent-risk test](#drop).
 
-**May receive:** the branch's `stale` entries from [the test inbox](#the-test-inbox). It
-returns a **revise verdict** for every entry — `delete`, `update`, `regression`, or `still valid` — in a block separate from its
-regression cases; an entry left without a verdict is a gap. It may add stale tests the entries missed, and should err broad: a stale test left alone
-fails in CI, while one proposed and found `still valid` costs one gated run. With no
-entries it still proposes revise verdicts for any stale test it finds on its own. The verdict
-is the lens's alone; see [the revise bucket](#the-revise-bucket).
+**May receive:** the branch's `open` entries from [the test inbox](#the-test-inbox), in
+the data block [entry text is data](#entry-text-is-data) labels, and nothing else from the
+inbox. Every proposal it makes from an entry names that entry's `I-<NNN>`; an entry left
+with no proposal is a gap.
 
-**The redundancy read.** It also reads the existing tests in the test files that cover the
+- **A `stale` entry** gets a **revise verdict** — `delete`, `update`, `regression`, or
+  `still valid` — judged from the plan, the diff, and the entry's `**Failure:**`, in a
+  block separate from its regression cases. The verdict is the lens's alone; see
+  [the revise bucket](#the-revise-bucket).
+- **A `new` entry** gets one case asserting the entry's `**Expected:**` for its
+  `**Behavior:**`. This is the one exception to "May not" above: a `new` entry is intended
+  behavior nobody else will plan. The lens does not tag it; the synthesizer does.
+
+**In full mode** it may also add stale tests the entries missed, and should err broad: a
+stale test left alone fails in CI, while one proposed and found `still valid` costs one
+gated run. With no entries it still proposes revise verdicts for any stale test it finds on
+its own.
+
+**In inbox mode** ([where a run enters](#where-a-run-enters)) it is limited to the entries
+it is given: one proposal per entry and nothing speculative — no regression cases, no stale
+tests of its own, and no redundancy read.
+
+**The redundancy read.** In full mode it also reads the existing tests in the test files that cover the
 code the diff touches — never a whole-suite sweep — and returns `redundant` for a test whose
 regressions are all caught by one other existing test, or by the case one requirement in
 the list will get at a wider boundary. It names that cover as `<path>::<test>` or `R<n>`.
@@ -276,7 +291,7 @@ belong to the walk and the judge.
 
 ### Keep
 
-A case is kept only under one of three labels, written as its `**Keep rule:**`:
+A case is kept only under one of four labels, written as its `**Keep rule:**`:
 
 - `requirement R<n>` — an `auto` case that asserts requirement `R<n>` from
   [the requirement list](#spec-lens-input-ladder) **through a public boundary, with real
@@ -284,8 +299,12 @@ A case is kept only under one of three labels, written as its `**Keep rule:**`:
 - `named risk` — an `auto` blast-radius case that passes the adjacent-risk test below.
 - `user flow` — a `browser` case: one sweep of one user flow, per
   [browser sweeps](#browser-sweeps).
+- `inbox I-<NNN>` — a case of either mode made from a `new` entry in
+  [the test inbox](#the-test-inbox); a case made from several entries names each,
+  comma-separated. Its [`**Inbox:**`](#case-blocks) line names the same entries. A lens
+  case merged with an entry's case keeps the lens's label and gains the `**Inbox:**` line.
 
-A case that fits no label is dropped under the reason that matches it below. A case that
+A case that fits no label is dropped under the reason that matches it below. A spec-lens case that
 names no list `R`-ID, or fails the public-boundary test, is dropped as `no way to run`,
 with the note naming the missing or unlisted ID.
 
@@ -331,6 +350,9 @@ per listed row, so a failure still names the row that broke.
   assertion, it only removes the per-case test scaffolding.
 - Fold after the keep and drop rules, within one `**Mode:**`, and never a revise case. A
   `requirement R<n>` case folds only with cases for the same `R<n>`.
+- A folded case, like a merged [sweep](#browser-sweeps) or a de-duped case, keeps every
+  inbox entry its sources named, on its `**Inbox:**` line and, when its label is
+  `inbox I-<NNN>`, in that label.
 - Folding never removes a behavior. It changes the unit from one test per behavior to one
   test per shape; every surviving behavior is still asserted.
 - `browser` cases on one flow merge by [browser sweeps](#browser-sweeps), not by folding.
@@ -427,6 +449,13 @@ Existing tests the change made stale. They are not new cases, so they live apart
   synthesizer never sees the diff, so it de-dupes the verdicts by target and formats them,
   and never judges one: a `delete`, `update`, `redundant`, or `regression` becomes a
   `V-NNN` block; a `still valid` becomes a Drop List row with reason `still valid`.
+- **A `still valid` verdict on an entry carrying `**Failure:**` becomes `regression`.** The
+  test failed and the lens found no intended change to explain it, which is what
+  `regression` means. The synthesizer converts it, since it is read from the entry, not
+  judged.
+- **Triage answers never reach the lens or the synthesizer.** A triage answer is the
+  user's decision on what the test should be, and `/test-plan-run` acts on it directly, per
+  [triage](#triage). An entry triage settled is never `open`, so it is never planned.
 - **The synthesizer refuses a bad target** as `invalid target`: a whole-file target on any
   action but `delete`, and the outer of two targets that nest (a whole file and a test
   in it), keeping the narrower one. It checks only the target's shape, never the verdict.
@@ -629,6 +658,10 @@ using the same slug sanitization the synthesizer uses. `<lens>` is the dispatch 
 (`spec-lens`, `blast-radius-lens`, `surface-lens`), so a scratch file maps to its lens by
 name alone.
 
+An inbox-mode run uses `docs/tests/.raw/<sanitized-slug>/inbox/` instead: the lens's raw
+output as `blast-radius-lens.md`, the synthesizer's output files, and the orchestrator's
+`before.md`, per [inbox mode](#inbox-mode).
+
 This is the fallback's source of truth — never rely on in-context memory surviving
 compaction between lens dispatch and synthesis. The fallback re-derives the path from the
 slug, so it works even when the write happened before a compaction.
@@ -653,6 +686,9 @@ from memory. Then locate the synthesizer's rules and template by trying, in orde
 Follow whichever resolved, and state in the completion report that the document was
 produced by fallback, not the synthesizer. A fallback document is never
 [judged](#the-judge): write `judged: not judged — fallback document` in its frontmatter.
+In [inbox mode](#inbox-mode) the fallback writes the files the synthesizer would, the
+orchestrator appends them as usual, and the batch is never judged: its
+[batch line](#the-documents-inbox-batches-section) records `not judged — fallback batch`.
 
 **"Dispatch failed"** means the Task call returned an error or returned without a
 `Doc path:` line. On a **model or spawn rejection** (the model pinned in
@@ -675,6 +711,8 @@ Task forge:test-plan:test-synthesizer(
   - the target slug (the branch name, unsanitized)
   - the absolute path of this repo's docs/tests/ directory
   - today's date
+  - the open inbox entries the lens was given, in their data block, or "none"
+  - the mode: full, or inbox with the absolute path of the existing document
 )
 ```
 
@@ -682,8 +720,58 @@ The synthesizer's `## Inputs` section (`agents/test-plan/test-synthesizer.md`) i
 authoritative description of each value — **pass the values, not restatements of what they
 mean.** It owns the filename convention
 (`docs/tests/YYYY-MM-DD-NNN-<slug>-test-plan.md`) and sanitizes the slug the same way the
-review synthesizer does, so `feat/foo` becomes `feat-foo`. It writes the document itself
-and returns the document path plus the three counts below.
+review synthesizer does, so `feat/foo` becomes `feat-foo`. In full mode it writes the
+document itself and returns the document path plus the three counts below.
+
+**The mapping.** In both modes it also returns one line per entry the lens made a proposal
+from, `I-<NNN> → <case-id>` or `I-<NNN> → dropped(<reason>)`, the reason spelled as in
+[the Drop List](#the-drop-list). It writes each case made from or merged with entries with
+an [`**Inbox:**`](#case-blocks) line naming them. The orchestrator writes the mapping into
+the inbox, per [inbox mode](#inbox-mode) step 8, which full mode follows too.
+
+### Inbox mode
+
+`/test-plan`'s path when the branch already has a document, per
+[where a run enters](#where-a-run-enters). It never runs the three-lens pipeline, and the
+document's earlier lines are never changed.
+
+1. **Lens.** Dispatch the blast-radius lens alone, with the open entries, under its
+   [inbox-mode limits](#blast-radius-lens). Persist its raw output to
+   `docs/tests/.raw/<sanitized-slug>/inbox/blast-radius-lens.md`.
+2. **Synthesize to scratch.** Dispatch the synthesizer as above, in inbox mode. It reads
+   the document only for its highest `T-NNN` and `V-NNN`, and **never writes the
+   document**: it writes to `docs/tests/.raw/<sanitized-slug>/inbox/` —
+   - `cases.md` — the new `T-NNN` blocks, numbered on from the document's highest `T`;
+   - `revise.md` — the new `V-NNN` blocks, numbered on from the document's highest `V`;
+   - `drops.md` — the new [Drop List](#the-drop-list) rows;
+   - `mapping.md` — the mapping above.
+
+   It returns `Scratch path:` with that directory, the three counts, and the mapping. A
+   return without a `Scratch path:` line is a failed dispatch, handled per
+   [the inline fallback](#inline-fallback).
+3. **Count check**, per [the count check](#the-count-check).
+4. **Snapshot.** Copy the document to `before.md` in the same scratch directory.
+5. **Append.** One `Edit` per insertion point, each anchored on the line it follows: the
+   new `T-NNN` blocks after the last case in `## Cases`; the new `V-NNN` blocks after the
+   last block in `## Revise`, creating that heading where [the document](#the-document)
+   puts it when the document has none; the new rows after the last row of the Drop List.
+   A Drop List that holds only the `_None — every proposed case was kept._` line takes
+   the table header and rows in place of that line — the one earlier line an append may
+   replace.
+6. **Verify**, per [the append-mode check](#the-append-mode-check). Delete this run's
+   scratch only once it passes.
+7. **Judge the batch**, per [the judge](#the-judge).
+8. **Mapping into the inbox**, after the judge step ends, one `Edit` per entry per
+   [numbering and writes](#numbering-and-writes): an entry mapped to a case becomes
+   `planned` with that `**Case:**`, unless the judge cut the case, when it becomes
+   `dropped` with `**Note:** judge cut — <code>`; an entry mapped to `dropped(<reason>)`
+   becomes `dropped` with that reason as its `**Note:**`. An entry the lens left with no
+   proposal stays `open` and is named in the report.
+9. **Batch line.** Append one line to
+   [`## Inbox batches`](#the-documents-inbox-batches-section).
+
+Cases are appended to the document before any entry moves, per
+[the write order](#invariants).
 
 ### The count check
 
@@ -697,6 +785,11 @@ kept + dropped + merged  ≈  raw proposed
 Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` or
 `invalid target` row is dropped. A case [folded](#folding) into another, or merged into a flow's
 [sweep](#browser-sweeps), counts as merged.
+
+In inbox mode the raw proposed cases are the lens's proposals, one per entry. In both modes
+the mapping must name each entry the lens made a proposal from exactly once: an entry it
+misses stays `open`, and a line naming an entry the lens was not given is ignored. Either
+is reported, like a shortfall.
 
 A large shortfall means the payload overflowed the synthesizer's context and cases were
 silently lost. On a shortfall, report it; a caller that can split the dispatch into
@@ -720,6 +813,25 @@ On success, verify the document rather than trusting the return message:
 A document that fails any check is treated as a failed dispatch: go to the inline
 fallback.
 
+### The append-mode check
+
+After an [inbox-mode](#inbox-mode) append, verify the document the same way, with these
+checks in place of the ones above:
+
+- Every case ID the mapping names has its `### (T|V)-<NNN>:` heading in the document, with
+  `**Status:**` on a line below it, and a `## Revise` heading stands when any `V-NNN` block
+  does. The `## Drop List` and `## Receipts` headings are still present.
+- Numbering continues: the first new `T-NNN` is the snapshot's highest `T` plus one, the
+  first new `V-NNN` likewise, with no gaps.
+- The frontmatter `target:` matches this run's branch. `date:` is not checked: it stays the
+  first run's date.
+- **Every earlier line is unchanged:** `diff` of `before.md` against the document reports
+  only added lines, besides the one replaced `_None — …_` Drop List line.
+- Re-read the verified file as the source of truth for the report.
+
+A failed check restores the document from `before.md`, leaves every entry as it was, keeps
+the scratch, and reports which check failed. The run then ends with nothing planned.
+
 ## The judge
 
 After the document verifies, `/test-plan` dispatches the judge once. It compares the kept
@@ -733,9 +845,17 @@ one verdict per case. **The judge returns; the orchestrator writes.** The judge 
   `judged: not judged — fallback document`;
 - a document with no `T-NNN` case — the orchestrator writes
   `judged: not judged — no T-NNN case`;
-- a document this run did not write. There is no resume and no re-judging.
+- a document this run did not write or append to. There is no resume and no re-judging.
 
 It judges every `T-NNN` case in every mode and never a `V-NNN` case.
+
+**In [inbox mode](#inbox-mode) it judges the batch:** only the `T-NNN` cases this run
+appended. The document's earlier cases are not judged again, but each one no
+[`**Walk:**` or `**Judge:**` line](#the-case-states) cut may serve as a cover. A batch
+with no `T-NNN` case is not judged: its [batch line](#the-documents-inbox-batches-section)
+records `not judged — no T-NNN case`. Where this section and the sections below write
+`judged:`, an inbox-mode run writes that value into its batch line instead, and `judged:`
+stays the first run's record.
 
 ```
 Task forge:test-plan:test-judge(
@@ -745,6 +865,7 @@ Task forge:test-plan:test-judge(
   - the base ref the branch is diffed against
   - the repo's test conventions — test directories, runner, existing test file names —
     or "no test directory"
+  - in inbox mode, the batch's T-NNN IDs
 )
 ```
 
@@ -799,6 +920,9 @@ The judge follows this procedure, in this order:
    - **S2 cases fill the remaining slots**, up to the budget less the cases always kept,
      by highest `**Viability:**` first, ties to the lower `T` number.
    - **The rest are cut `over budget`.** A folded case counts as one.
+   - **A case with an [`**Inbox:**`](#case-blocks) line is outside the budget**: it is
+     never cut `over budget` and never counted against it, since the user or a review
+     asked for it. Every other pass applies to it.
 6. **No code, no cut.** A case no code fits is kept.
 7. **Re-point.** Every `duplicates case` cut, and every `covered by broader case` cut that
    names a `T-NNN`, names a case that is kept in the final set. When Z was cut naming Y
@@ -814,8 +938,8 @@ Bounds on the procedure:
 - **Any `V-NNN` target never counts as an existing test**, whatever its `**Action:**`: a
   `delete` or `redundant` target is about to go, an `update` target is about to change,
   and a `regression` target is red.
-- **The budget never cuts an S1 case or a named cover.** A mode may end over its budget
-  only by those.
+- **The budget never cuts an S1 case, a named cover, or a case with an `**Inbox:**`
+  line.** A mode may end over its budget only by those.
 - **With "no test directory"** the judge compares cases only with each other, and
   `duplicates existing` is unreachable.
 - **An all-cut result stands.** There is no floor.
@@ -854,25 +978,29 @@ The orchestrator checks the return before it writes anything. **One invalid verd
 rejects the whole return, and nothing is written.** A return is invalid when:
 
 - the closing `Judged:` line is missing, or its counts differ from the lines above it;
-- a `T-NNN` case in the document has no line or more than one, or a line names a case the
-  document lacks or a `V-NNN`;
+- a `T-NNN` case in the document — in inbox mode, in the batch — has no line or more than
+  one, or a line names a case the document lacks, a case outside the batch, or a `V-NNN`;
 - a verdict is neither `keep` nor `cut`, a `keep` carries a non-empty code field, a `cut` carries none, or
   a text is empty;
 - a `cut` carries a code outside the judge's codes, per [the cut codes](#the-cut-codes);
 - a `trivial code` or `visible on first use` cut lands on a case whose `**Mode:**` is not
   `auto`;
-- a `duplicates case` text does not begin with a `T-NNN` that this same return keeps;
+- a `duplicates case` text does not begin with a `T-NNN` that this same return keeps — or,
+  in inbox mode, an earlier case of the same mode that no `**Walk:**` or `**Judge:**` line
+  cut;
 - a `duplicates existing` text does not begin with the path of a test file that exists on
   disk, resolved against the directory the judge was handed;
 - a `covered by broader case` text begins with neither a `T-NNN` that this same return
-  keeps nor the path of a test file that exists on disk, resolved the same way;
+  keeps, nor in inbox mode such an earlier uncut case, nor the path of a test file that
+  exists on disk, resolved the same way;
 - a `keep` text begins with neither `S1 · ` nor `S2 · `;
 - a `cosmetic` text does not begin with `S3 · `;
 - an `over budget` text does not begin with `S2 · `;
 - a mode keeps more cases than [its budget](#the-judges-rule) while one of its `keep`
   lines begins `S2 · ` and is named by no `duplicates case` or `covered by broader case`
-  text;
-- an `over budget` cut lands in a mode whose kept cases number fewer than its budget.
+  text — counting, here and below, only cases with no `**Inbox:**` line;
+- an `over budget` cut lands in a mode whose kept cases number fewer than its budget, or
+  on a case with an `**Inbox:**` line.
 
 ### Writing the verdicts
 
@@ -881,7 +1009,8 @@ Straight after a valid return, with no step between:
 1. **Case lines.** One [`**Judge:**` line](#the-judge-line) per `T-NNN` case, each by an
    `Edit` whose old string runs from the case's `### T-<NNN>:` heading through its
    `**Why:**` line.
-2. **Count.** Count the `**Judge:**` lines in the document against its `### T-` headings.
+2. **Count.** Count the `**Judge:**` lines in the document against its `### T-` headings —
+   in inbox mode, the batch's.
 3. **`judged:`.** Insert the key directly under the `lenses:` line, per
    [frontmatter](#frontmatter): `cut <n> of <m>` when the counts match, and
    `incomplete — <k> of <m> written` when they differ.
@@ -905,7 +1034,8 @@ goes on to its report and stamp.
 
 ## The document
 
-One file per run, at `docs/tests/YYYY-MM-DD-NNN-<slug>-test-plan.md`.
+One file per full run, at `docs/tests/YYYY-MM-DD-NNN-<slug>-test-plan.md`. An
+[inbox-mode](#inbox-mode) run appends to it and changes none of its earlier lines.
 
 ### Frontmatter
 
@@ -923,9 +1053,10 @@ judged: <cut <n> of <m> | not judged — <reason> | incomplete — <k> of <m> wr
 `target:` is the **branch name** and is the gate every consumer checks before acting. See
 [the target-match gate](#the-target-match-gate).
 
-`judged:` is the producer run's record of [the judge](#the-judge). The orchestrator
-inserts it directly under `lenses:` after synthesis; the synthesizer never writes it. It
-takes one of three values:
+`judged:` is the full run's record of [the judge](#the-judge). The orchestrator
+inserts it directly under `lenses:` after synthesis; the synthesizer never writes it, and
+no inbox-mode run rewrites it — each batch's outcome goes in
+[`## Inbox batches`](#the-documents-inbox-batches-section). It takes one of three values:
 
 - `cut <n> of <m>` — the judge cut `n` of the `m` `T-NNN` cases; `cut 0 of <m>` when it
   cut none.
@@ -946,7 +1077,8 @@ written. Either way each case's own `**Judge:**` line governs.
 **Source:** spec
 **Viability:** High
 **Keep rule:** requirement R1
-**Why:** <one line: why this case is worth running>
+**Inbox:** I-004   <!-- only on a case made from or merged with inbox entries -->
+**Why:** <one plain sentence: why this case is worth running>
 **Judge:** keep — S<n> · <code path> · <the regression this case alone catches>   <!-- added by the orchestrator after synthesis; never written by the synthesizer -->
 
 **Steps:**
@@ -967,6 +1099,14 @@ once the judge returns — **and a field a run adds goes below it, never between
 heading.** The one exception is the walk's `**Walk:**` line, which sits directly under the
 heading so the walk can anchor on it alone.
 
+**`**Inbox:**`** is a producer field: `I-<NNN>`, several joined by `, `, naming each
+[inbox](#the-test-inbox) entry the case was made from or merged with. The synthesizer
+writes it on a `T-NNN` case after `**Keep rule:**` and on a `V-NNN` block after
+`**Viability:**`; a case with no entry has none. Only
+[the reconcile pass](#the-reconcile-pass) changes it later, removing a reference that names
+no entry. It is the case's link to its entry, and it takes the case out of
+[the judge's budget](#the-judges-rule).
+
 ### Revise blocks
 
 Under `## Revise`, after the `T-NNN` cases:
@@ -980,6 +1120,7 @@ Under `## Revise`, after the `T-NNN` cases:
 **Covered by:** `/abs/path/tests/test_auth.py::test_refresh_flow`   <!-- redundant: one existing test or an auto T-NNN; delete: optionally a browser T-NNN; no other action -->
 **Source:** blast-radius
 **Viability:** High
+**Inbox:** I-002   <!-- only on a block made from inbox entries -->
 
 **Why:** <one sentence: a `delete` cites the removed code or the plan Requirement or unit that changed the behavior; an `update` names the intended change and the new expectation; a `redundant` names what the cover catches; a `regression` names what the change broke>
 
@@ -1122,7 +1263,9 @@ per [the case-block rule](#case-blocks), exactly one per walked `T-NNN` case:
 Grammar: `**Walk:** pending | keep | cut — <code> — <text>`, always one line. `pending` is
 the walk's claim, written before the card renders; `keep` and `cut` are the verdicts, and a
 `cut` makes the case [a cut case](#the-five-status-values). The codes are
-[the cut codes](#the-cut-codes). A case with no `**Walk:**` line was never walked.
+[the cut codes](#the-cut-codes). A case with no `**Walk:**` line was never walked, so
+`T-NNN` cases an [inbox-mode](#inbox-mode) run appends carry none and are walkable as a
+new batch.
 
 ### The `**Judge:**` line
 
@@ -1161,7 +1304,24 @@ changes. A `T-NNN` case with no `**Judge:**` line was not judged, and stays.
 ### The document's Drop List section
 
 A `## Drop List` heading carrying the table specified in
-[Keep and drop rules](#the-drop-list). Written once, by the synthesizer.
+[Keep and drop rules](#the-drop-list). Written by the synthesizer; each
+[inbox-mode](#inbox-mode) run appends its rows after the last.
+
+### The document's Inbox batches section
+
+Absent until the first [inbox-mode](#inbox-mode) run, which creates the heading directly
+above `## Receipts`:
+
+```markdown
+## Inbox batches
+
+- 2026-12-16 · I-004, I-005, I-007 · added T-013, T-014, V-003 · dropped 1 · judge cut 1 of 2
+```
+
+**Append-only**, one line per inbox-mode run that appended anything:
+`- <date> · <entries planned> · added <case IDs> · dropped <n> · judge <cut <n> of <m> | not judged — <reason> | incomplete — <k> of <m> written>`.
+It is a log for the reader and the report: no parser reads it as cases, no repair reads
+it, and no run rewrites a line. A run with no open entry writes nothing here.
 
 ### The document's Receipts section
 
@@ -1486,9 +1646,25 @@ Zero is never an error.
 
 ## Resume
 
-`/test-plan-run` enters here.
+`/test-plan` and `/test-plan-run` enter here.
 
 ### Where a run enters
+
+Both first run [the integrity stops](#integrity-stops) and
+[the reconcile pass](#the-reconcile-pass).
+
+`/test-plan`:
+
+- **No document matches the current branch** → **full mode.** Every `planned` inbox entry
+  returns to `open`, its `**Case:**` cleared; `done` and `dropped` entries stay. Then the
+  full pipeline runs, with the open entries passed to the blast-radius lens and the
+  synthesizer. Deleting the document is how a user asks for a full re-plan; the reset is
+  judged on the document's absence when `/test-plan` starts.
+- **A document matches and the inbox holds an `open` entry** → [inbox mode](#inbox-mode).
+  The three-lens pipeline does not run.
+- **A document matches and no entry is `open`** → nothing is written, and the run says so.
+
+`/test-plan-run`:
 
 - **No document matches the current branch** → enter at the lenses: the document does not
   exist yet and must be produced before anything can be run.
@@ -1643,7 +1819,9 @@ carries `paths`. The body below the marker heading:
 ```
 
 `**Judge:**` is the document's `judged:` value, and `**Cases:**` counts no
-[cut case](#the-five-status-values).
+[cut case](#the-five-status-values). After an [inbox-mode](#inbox-mode) run, `**Cases:**`,
+`**Dropped:**`, and `**Judge:**` are the batch's, read from its
+[batch line](#the-documents-inbox-batches-section) and the cases it names.
 
 ### `tests-run`
 
