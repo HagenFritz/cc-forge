@@ -6,7 +6,8 @@ description: >
   what each may see, the surface digest, the tag vocabulary, the keep and drop rules, the
   Drop List, the cut codes, the revise bucket, the test inbox, the scratch contract, the
   synthesizer dispatch and count check, the judge and its Judge line, the document shape,
-  the case states, the assurance filters and revise execution, the re-run semantics, the receipts, the
+  the case states, the assurance filters and revise execution, the re-run semantics, triage,
+  the evidence sidecars, the receipts, the run report and its template, the
   completion report, and the two stamps' shared bodies. Not user-invocable; the test
   skills cite it and restate none of it.
 user-invocable: false
@@ -22,9 +23,9 @@ and a run that acts on them.
 
 | Caller | Does | Produces |
 |---|---|---|
-| [`test-plan`](../test-plan/SKILL.md) | dispatches the three lenses, the synthesizer, and the judge, stops for review | `docs/tests/*.md` |
+| [`test-plan`](../test-plan/SKILL.md) | dispatches the three lenses, the synthesizer, and the judge, stops for review | `docs/tests/*.md`; [the report](#the-report) |
 | [`test-plan-walk`](../test-plan-walk/SKILL.md) | walks every `T-NNN` case the judge did not cut with a human, keep or cut, before any run | `**Walk:**` in that doc |
-| [`test-plan-run`](../test-plan-run/SKILL.md) | runs one scope (`auto` or `browser`) over an existing doc | `Status:`, `**Filter:**`, `## Receipts` in that doc; test files on disk |
+| [`test-plan-run`](../test-plan-run/SKILL.md) | runs one scope (`auto` or `browser`) over an existing doc, or applies a pasted [triage](#triage) reply | `Status:`, `**Filter:**`, `## Receipts` in that doc; test files on disk; [evidence](#evidence); [the report](#the-report) |
 
 `/test-plan` and `/test-plan-run` also read and write the branch's
 [test inbox](#the-test-inbox), which `/work` and the reviews append to.
@@ -271,7 +272,8 @@ Every case block carries three fields the tag drives:
 
 - `**Mode:**` — the tag itself: `auto` or `browser`.
 - `**Source:**` — the lens that proposed it: `spec`, `blast-radius`, or `surface`. A case
-  merged from two lenses names both, comma-separated.
+  merged from two lenses names both, comma-separated. A
+  [triage-bound case](#what-each-answer-does) carries `triage`.
 - `**Viability:**` — the synthesizer's judgment of how much the case is worth:
   `Critical | High | Medium | Low | Negligible`. A case at `Low` or `Negligible` is a drop
   candidate under the rules below, not an automatic drop.
@@ -303,6 +305,9 @@ A case is kept only under one of four labels, written as its `**Keep rule:**`:
   [the test inbox](#the-test-inbox); a case made from several entries names each,
   comma-separated. Its [`**Inbox:**`](#case-blocks) line names the same entries. A lens
   case merged with an entry's case keeps the lens's label and gains the `**Inbox:**` line.
+
+A [triage-bound case](#what-each-answer-does) carries `triage <case-id>`, written by the
+run, never by the synthesizer.
 
 A case that fits no label is dropped under the reason that matches it below. A spec-lens case that
 names no list `R`-ID, or fails the public-boundary test, is dropped as `no way to run`,
@@ -514,7 +519,7 @@ write to it first.
 
 **State:** `open`   <!-- open | planned | done | dropped -->
 **Case:** T-012
-**Triage:** <the answer that settled it>
+**Triage:** <the latest triage answer>
 **Note:** <why it was dropped, or the triage note>
 ```
 
@@ -550,8 +555,8 @@ pipeline moves an entry past `open`.
 - `done` — its case finished, per [the case states](#the-case-states), or
   [triage](#triage) settled it. The run moves it right after the case's own `Status:`
   write.
-- `dropped` — closed, with the reason in `**Note:**`: a Drop List row, a judge cut, or a
-  triage `drop`. A dropped entry never reopens.
+- `dropped` — closed, with the reason in `**Note:**`: a Drop List row, a walk or judge cut,
+  or a triage `drop`. A dropped entry never reopens.
 
 [Triage](#triage) moves entries by its own answers.
 
@@ -644,6 +649,8 @@ doc. It is idempotent and prints one line per repair, `reconciled I-<NNN>: <what
   `**Case:**` cleared.
 - An `**Inbox:**` reference that names no entry is removed from its case.
 - A `done` entry whose case is neither finished nor superseded returns to `planned`.
+- A `planned` entry whose case is [cut](#the-case-states) becomes `dropped`, with
+  `**Note:** walk cut — <code>` or `**Note:** judge cut — <code>` from the line that cut it.
 
 ## The raw scratch contract
 
@@ -1161,7 +1168,7 @@ so a cut or superseded case is never read as anything else:
 | State | The case's lines | A run |
 |---|---|---|
 | cut | its `**Walk:**` or `**Judge:**` line begins `cut` | never touches it |
-| superseded | a `**Triage:**` line of `bug`, `update`, or `drop`, per [triage](#triage) | never acts on it again |
+| superseded | a `**Triage:**` line of `bug`, `update`, or `drop`, per [triage](#triage) | never acts on it again, past the triage pass that wrote the line |
 | finished | `Status: pass` with `**Filter:**` `kept`, `deleted`, `updated`, `still valid`, or `reruns incomplete — <n>/3`; a `browser` case at `pass` | skips it and counts it skipped |
 | awaiting triage | `Status: fail` (`**Filter:** regression` included); `**Filter:** discarded — <filter>`; `Status: blocked` with a case block | skips it until [triage](#triage) answers it |
 | open | `Status: untested` with no `**Filter:**` line; `**Filter:** reopened — retry`, written by [triage](#triage); `Status: blocked` with an environment block | acts on it |
@@ -1174,8 +1181,8 @@ so a cut or superseded case is never read as anything else:
   available or the stack was not running.
 - **Case block** — every other reason: `edited outside target`, `assertions weakened`,
   `update did not pass`, `cover missing`, `writer refused`, `remaining file does not
-  collect`, `outside test directories`, `no tests collected`, and `bad test ID`. It awaits
-  triage.
+  collect`, `outside test directories`, `no tests collected`, `bad test ID`, and
+  `bug not reproduced`, per [triage](#what-each-answer-does). It awaits triage.
 
 **A finished case's `Status:` is never written again**, whatever has changed on the branch
 since. A later failure of its test is CI's to show. A run writes `Status:` only on a case
@@ -1233,8 +1240,11 @@ are owned by the section that writes it; this table only pairs each outcome with
 | `deleted` | `pass` | [delete](#delete) and [redundant](#redundant) |
 | `updated` | `pass` | [update](#update) |
 | `still valid` | `pass` | [the gate](#the-gate) |
-| `regression` | `fail` | [regression](#regression) |
-| `blocked — <reason>` | `blocked` | [the gate](#the-gate), [delete](#delete), [update](#update), [redundant](#redundant), and [writing into an existing file](#writing-into-an-existing-file) |
+| `regression` | `fail` | [regression](#regression) and [triage](#what-each-answer-does) |
+| `blocked — <reason>` | `blocked` | [the gate](#the-gate), [delete](#delete), [update](#update), [redundant](#redundant), [writing into an existing file](#writing-into-an-existing-file), and [triage](#what-each-answer-does) |
+
+[Triage](#what-each-answer-does) is the one writer that rewrites a case's `**Filter:**`
+line: in place, so the case still carries exactly one.
 
 This is the same signature-line-under-
 `Status:` shape `/review-sweep` writes with `**Sweep:**` —
@@ -1609,10 +1619,11 @@ A whole-file target covers every test in the file. A stale test nothing covers i
 Nothing is written into the cases or the Drop List. Each uncovered stale test is appended
 to [the test inbox](#the-test-inbox) as a `stale` entry, under its de-dupe and merge
 rules, with `Source: pre-run`, its trimmed `Failure`, a `Reason` that says in one plain
-line why it looks stale, and a `Recommended` answer. An inconclusive test is never
-appended. The findings also land in [the receipts'](#the-receipts) `Uncovered stale tests`
-field, recomputed on every `auto` run, and drive
-[the completion report's](#the-completion-report) heading and next steps.
+line why it looks stale, and a `Recommended` answer, per
+[the decision fields](#the-decision-fields); while `open`, it is a [triage item](#items).
+An inconclusive test is never appended. The findings also land in
+[the receipts'](#the-receipts) `Uncovered stale tests` field, recomputed on every `auto`
+run.
 
 ## Preflights
 
@@ -1699,13 +1710,185 @@ parametrized test carries its one ID, with the rows as parameter ids. That is ho
 receipts map a runner's output back to cases, and how a re-run knows which cases already
 have a test on disk. A test with no case ID is not resumable.
 
+## Triage
+
+The user's decisions on what a run could not settle. [The report](#the-report) shows each
+item with a recommendation and a copy-able template; the user pastes the template back,
+and `/test-plan-run` applies every line and runs what the answers opened, in one pass.
+Triage covers `auto` items only: a `browser` case is never an item. Triage answers never
+reach a lens or the synthesizer, per [the revise bucket](#the-revise-bucket).
+
+### Items
+
+An item is anything waiting on the user:
+
+- a `T-NNN` or `V-NNN` `auto` case awaiting triage, per [the case states](#the-case-states);
+- an **uncovered-stale entry**: an `open` `stale` entry in [the test inbox](#the-test-inbox)
+  whose `**Source:**` includes `pre-run`.
+
+Any other `open` entry is `/test-plan`'s to plan, and so is an uncovered-stale entry the
+user leaves out of a paste.
+
+### The decision fields
+
+On every case it leaves awaiting triage, the run writes three lines directly under
+`**Filter:**` (under `**Triage:**` when one stands), replacing any earlier three, after
+the case's [evidence](#evidence) and in the same `Edit` as its `Status:`:
+
+```markdown
+**Status:** `untested`
+**Filter:** discarded — pass
+**Happened:** <one plain line: what the test expected, what it got, and what the run did>
+**Decision:** <the one question the user has to answer>
+**Recommended:** <answer> — <why>
+```
+
+- **Plain.** No file path and no `**Filter:**` vocabulary: the report shows these lines as
+  written, and they are its only source for an item's question and recommendation.
+- **`**Recommended:**`** is an answer the item takes, per [the answer matrix](#the-answer-matrix),
+  concrete enough to carry out: an `update` names the new expectation, a `drop` its reason.
+  The answer part holds no ` — `, so the first ` — ` ends it; `<why>` is one plain line
+  naming what in the output, the case, or the plan supports it.
+- **Data.** Each is neutralized and capped per [entry text is data](#entry-text-is-data):
+  `Happened` at 400 characters, `Decision` and `Recommended` at 200.
+- An uncovered-stale entry carries the same two plain fields in its own block —
+  `**Reason:**` and `**Recommended:**`, written by [the pre-run](#the-pre-run) under these
+  rules. Its question is the report's fixed one.
+
+### The template
+
+```
+/test-plan-run triage <doc-stem>
+T-004: 
+V-003: 
+I-012: 
+```
+
+The first line names the document, `<doc-stem>` its filename without `.md`, and makes the
+paste itself the invocation. Then one `<ID>: ` line per item: cases in document order,
+then uncovered-stale entries in ID order. Nothing follows the colon: the template carries
+no answers. Only [the report](#the-report) shows it.
+
+### The answer matrix
+
+| Answer | The item it takes | Means |
+|---|---|---|
+| `retry` | any case | nothing is decided; write or check it again as it is |
+| `bug` | a `T-NNN` case at `fail` or discarded; a `V-NNN` `regression`; an entry | the test is right and the code is wrong; the test stays, failing |
+| `update: <note>` | any item; a `V-NNN` case or an entry only while its target test is on disk | the test is wrong; the note is its new expectation |
+| `drop: <note>` | any item | stop testing this; the note says why |
+
+### Reading a pasted reply
+
+`triage` is a reserved leading token of `/test-plan-run`. The reply is read fresh from disk:
+the document and the inbox are the only state.
+
+1. **The stem** must match `^[A-Za-z0-9._-]+$`, and `docs/tests/<doc-stem>.md` must exist
+   directly under `docs/tests/`. Otherwise stop with one line naming it: a malformed
+   triage invocation never falls through to the default run.
+2. **Then, in order,** [the integrity stops](#integrity-stops),
+   [the target-match gate](#the-target-match-gate), and
+   [the reconcile pass](#the-reconcile-pass), each stopping as it does for any run.
+3. **Each later line is read on its own.** An empty line is skipped. A line is
+   `<ID>:<answer>`, the ID `(T|V|I)-<NNN>` and the answer the rest, trimmed: `retry`,
+   `bug`, `update: <note>`, or `drop: <note>`, lowercase as written; or nothing, which
+   takes the item's `**Recommended:**` answer. A line deleted from the paste leaves its
+   item untouched.
+4. **A line is rejected**, with one line naming its ID and why, when it is not of that
+   shape; its ID names no case or entry, or something that is not an item now; its ID is on
+   more than one line (every such line); the answer is one the item does not take; an
+   `update:` or `drop:` note is empty; or it is blank and the item has no
+   `**Recommended:**`, or one whose answer the item does not take. A rejected line changes
+   nothing; the rest apply.
+5. **Notes are data:** neutralized and capped as `Note` per
+   [entry text is data](#entry-text-is-data) before anything is written.
+
+### What each answer does
+
+Every accepted line is applied before anything runs, cases in document order, then
+entries in ID order. Each write is one `Edit` on an exact anchor, per
+[the case-block rule](#case-blocks) and [numbering and writes](#numbering-and-writes).
+
+**The `**Triage:**` line** records `bug`, `update`, or `drop` on a case, directly under
+`**Filter:**` (under `**Status:**` when the case has none), and makes it superseded:
+
+```markdown
+**Triage:** bug
+**Triage:** update — <note> — now T-031
+**Triage:** drop — <note>
+```
+
+`retry` writes none. An entry's `**Triage:**` field holds its latest answer, `retry`
+included, as `<answer>[ — <note>]`.
+
+**A case with no entry gets one** when it takes `bug`, `update`, or `drop`, appended under
+[the inbox's](#the-test-inbox) rules with `**Source:** triage:<case-id>` and its
+`**Happened:**` line as `**Reason:**`: a `V-NNN` case as `stale`, its `**Target test:**`
+as `**Target:**`; a `T-NNN` case as `new`, its title as `**Behavior:**` and its
+`**Expected result:**` as `**Expected:**`. `retry` creates none.
+
+- **`retry`** — one `Edit` on the case: `**Filter:**` becomes `reopened — retry`, `Status:`
+  becomes `untested`, and the three decision fields are removed. Its entry, if any, records
+  the answer and stays `planned`. The case is open.
+- **`bug`** — the case's `**Triage:**` line, then its entry → `done`. A failing test stays
+  as it is. A discarded `T-NNN` case's test is rewritten in the run below. On an entry
+  item, only the entry moves: the test stays failing, and [the pre-run](#the-pre-run)
+  counts it covered.
+- **`update: <note>`** — writes a **triage-bound case**, the one case block the run writes,
+  since it is the user's answer verbatim, numbered on from the document's highest `T` or
+  `V` and appended where [inbox mode](#inbox-mode) step 5 appends, with `Status: untested`
+  and no `**Filter:**`:
+  - from a `T-NNN` case, a `T-NNN` copying its title, `**Mode:**`, `**Viability:**`,
+    `**Why:**`, and `**Steps:**`, with the note as its `**Expected result:**`;
+  - from a `V-NNN` case or an entry, a `V-NNN` `update` on the same target test, titled as
+    the case or the entry, with the note as its `**Expected result:**` and a `**Why:**`
+    that says triage found the test wrong and what it should now expect, `**Viability:**`
+    the case's or `Medium`.
+
+  Each carries `**Source:** triage` and `**Inbox:**` naming the entry, and a `T-NNN` also
+  `**Keep rule:** triage <old-id>`. Order: the entry exists first (appended `open` when
+  missing), then the new case is appended, then the old case's `**Triage:**` line, then
+  the entry → `planned` with the new case as `**Case:**`. The new case is open.
+- **`drop: <note>`** — the case's `**Triage:**` line, then its entry → `dropped`, with
+  `**Note:** triage drop — <note>`. No test file changes; a failing test left on disk is
+  covered for [the pre-run](#the-pre-run) by the dropped entry.
+
+### Running what triage opened
+
+Once every line is applied, the same invocation runs `auto`, per
+[what a re-run does](#what-a-re-run-does) and the rest of this spec, over only the cases
+this paste reopened or created, with [the pre-run](#the-pre-run) as on every `auto` run.
+
+Each discarded `T-NNN` case answered `bug` runs here too: the writer rewrites its test to
+the case's `**Expected result:**`, checked as any writer edit is, per
+[writing into an existing file](#writing-into-an-existing-file) and
+[the fix round](#classifying-a-collect-failure-and-the-one-fix-round), and the orchestrator
+collects it and runs it once, capped at `test_timeout`.
+
+- **Fails cleanly** → `Status: fail`, `**Filter:** regression`, the test kept failing.
+- **Anything else** → the test is removed as a discard is, the `**Triage:**` line comes off,
+  and the case records `Status: blocked`, `**Filter:** blocked — bug not reproduced`, with
+  fresh decision fields; its entry returns to `planned`. It awaits triage again.
+
+Then the run ends as any run does: [evidence](#evidence), its receipts block,
+[the report](#the-report), the completion report, and the stamp.
+
+### Result lines
+
+One line per pasted line, in paste order, before the completion report:
+`<ID>: <answer> → <what changed>`, or `<ID>: rejected — <why>`. An answer taken from a blank
+line names itself `<answer> (recommended)`.
+
 ## The receipts
 
-`## Receipts` in the document and the receipts section of the completion report carry the
-same fields. **Never the sentence "tests pass" on its own** — a claim with no evidence
-behind it is what the receipts exist to replace.
+`## Receipts` in the document carries these fields, and [the report](#the-report) and
+[the completion report](#the-completion-report) are read from them. **Never the sentence
+"tests pass" on its own** — a claim with no evidence behind it is what the receipts exist
+to replace.
 
-Per run:
+Per run, one block opening with a `### Run <YYYY-MM-DD> — <auto | browser | triage>`
+heading (a [triage](#triage) pass is `triage`); a block written before the heading existed
+reads as one untitled block:
 
 - **Command** — the exact command run, verbatim.
 - **Exit code** — the integer the command returned.
@@ -1723,19 +1906,157 @@ Per run:
 - **Uncovered stale tests** — `auto` runs only, from [the pre-run](#the-pre-run): each
   pre-run command with its exit code, then each uncovered stale test as `<file>::<test>`,
   then each inconclusive one as `<file>::<test> — inconclusive: <reason>`, or `none`.
+- **Triage** — triage passes only: each pasted line's [result line](#result-lines).
 
 The block is appended, never rewritten. An earlier run's receipts stay exactly as written.
+
+## Evidence
+
+Runner output and before/after changes for [the report's](#the-report) drilldowns, kept
+beside the document and never in it, so the document stays what every reader parses and
+each case keeps its one `**Filter:**` line. `/test-plan-run` writes them.
+
+- **Paths:** `docs/tests/<doc-stem>.evidence/<ID>.output.txt` and
+  `docs/tests/<doc-stem>.evidence/<ID>.diff`, gitignored with the rest of `docs/tests/`.
+- **`<ID>.output.txt`** — for a case the run records `fail` (`regression` included),
+  discarded, or `blocked` after something ran: the runner output trimmed as
+  [update's](#update) brief is — the assertion message, the expected and actual values, and
+  the failing line in the test file, or the import line a collection error failed on —
+  never a traceback line from an implementation file, and at most 40 lines. When one
+  command's output cannot be split per case, the trimmed shared output is stored under each
+  ID, its first line `shared output: <IDs>`.
+- **`<ID>.diff`** — for a case recorded `updated` or `deleted`: the unified diff of its
+  file from the snapshot to the result. A whole-file delete records one line,
+  `deleted <repo-relative path>`.
+- **Order.** The diff is written before its snapshot is deleted, and both files before the
+  case's `Status:` write, so a crash can leave evidence with no verdict but never a verdict
+  with no evidence.
+- **Latest run only.** Writing an ID's evidence first removes that ID's earlier files; a
+  case the run does not act on keeps its own. A file for an ID the document lacks is never
+  read.
+- **Data.** Evidence reaches no agent; the report shows it HTML-escaped and nowhere else.
+
+## The report
+
+One local HTML page per test document, `docs/tests/<doc-stem>.html`, beside it and
+gitignored with it. It is not a test document: only a `.md` file directly under
+`docs/tests/` is.
+
+**Who renders it.** `/test-plan` once its document verifies, in either mode, and on its
+nothing-to-plan exit when a document exists; `/test-plan-run` at the end of every run, a
+[triage](#triage) pass included, after its last document and inbox write and before its
+completion report. Each render overwrites the page; then the caller opens it, with `open`
+on macOS and `xdg-open` elsewhere.
+
+**Inputs, and only these:** the document as written, the branch's
+[inbox](#the-test-inbox), the document's [evidence](#evidence), and
+[the requirement list](#spec-lens-input-ladder) built from the plan or brainstorm the caller
+discovers as `/test-plan` does. Never an agent's return or a run's memory, so rendering the
+same inputs twice gives the same page. Every plain line shown is a field some step wrote;
+the only fixed text is the template's.
+
+**The template** is `report-template.html` beside this spec,
+`${CLAUDE_SKILL_DIR}/../test-protocol/report-template.html` from a caller. `Read` it,
+replace each slot comment with the snippets its filler contract defines, and `Write` the
+result. The contract owns the markup; this section owns what goes in each slot.
+
+### What it shows
+
+`auto` cases only: a `browser` case is in no section and no count. Each case shows in one
+outcome, read from [the case states](#the-case-states):
+
+| Outcome | The case | Section |
+|---|---|---|
+| failed | awaiting triage at `Status: fail` | Needs your decision |
+| discarded | `**Filter:** discarded — <filter>` | Needs your decision |
+| blocked | `Status: blocked` with a case block | Needs your decision |
+| blocked | `Status: blocked` with an environment block | Not run |
+| passed | finished at `kept`, `reruns incomplete`, or `still valid` | Passed |
+| changed | finished at `updated` or `deleted` | Changed |
+| known bug | `**Triage:** bug` | Known bugs |
+| superseded | `**Triage:** update` or `drop` | Not tested |
+| not run | `untested` with no `**Filter:**`, or `reopened — retry` | Not run |
+| cut | its `**Walk:**` or `**Judge:**` line begins `cut` | Not tested |
+
+A changed case's label is `updated`, `deleted`, or `removed as redundant` (a `redundant`
+case at `deleted`).
+
+### The slots
+
+Twelve, in page order. An empty section shows the contract's none line.
+
+- `header` — the document's `title:`.
+- `meta` — `target:`, the newest receipts block's date and scope or `not run yet`, the
+  document's path, and its `judged:` value or `no judge record`.
+- `stats` — one count per outcome: needs you (every item, per [triage](#items)), passed,
+  changed, failed, blocked, discarded, known bugs, not run, and not tested (cut cases,
+  Drop List rows, and superseded cases).
+- `needs-you` — every case item as a card, in document order, then every uncovered-stale
+  entry in one group, each row showing its `**Reason:**` under the test's name.
+- `triage` — [the template](#the-template), as selectable text with a copy button; with no
+  item, the none line and no template.
+- `known-bugs`, `passed`, `changed`, `not-run` — case cards, in document order.
+- `inbox` — every entry: ID, state, kind, target or behavior, source, and case.
+- `not-tested` — three tables: cases cut by the walk or the judge, with code and text; the
+  Drop List rows, with reason and note; superseded cases, with answer and note.
+- `receipts` — every `auto` and `triage` receipts block, newest first.
+
+Every card and group starts collapsed.
+
+### A case card
+
+- **The lead line:** `**Happened:**` on an item; otherwise the contract's fixed sentence for
+  the case's `**Filter:**` outcome, or for `untested` with none.
+- **Decision needed**, on an item only: `**Decision:**` as the question; each answer the
+  item takes, per [the answer matrix](#the-answer-matrix), with its fixed meaning and a
+  copy button in front that copies `retry`, `bug`, `update: `, or `drop: `; then
+  `Recommended: <answer>. <why> A blank line takes this.` from `**Recommended:**`. An
+  uncovered-stale entry's card asks the contract's fixed question and reads its
+  `**Recommended:**` the same way.
+- **Why this test matters:** the case's `**Why:**`; for `requirement R<n>`, that
+  requirement's full text from the requirement list, or the ID alone when the list lacks
+  it; for any other keep rule, the contract's fixed meaning; and from a `**Judge:** keep`
+  line, the regression it catches with its severity in words — S1 `silent or
+  irreversible`, S2 `visible the first time it is used`.
+- **Then:** the steps; the expected result; the runner output from `<ID>.output.txt`; the
+  change from `<ID>.diff`; for a case with `**Inbox:**`, each entry's `**Source:**`; and for
+  a revise case, its action, its target test's name and file name, and its new expectation.
+- **Never:** a `**Filter:**` or `**Judge:**` line as written, or a file path other than a
+  target test's file name.
+
+### Escaping and the script
+
+- **Every value is HTML-escaped** — `&`, `<`, `>`, `"`, `'` — as it stands: document and
+  inbox text is not un-neutralized, and runner output and diffs are shown only inside
+  `<pre>`. After escaping, a backtick pair in a document or inbox field becomes `<code>`;
+  nothing else in a value is interpreted.
+- **Class names and `data-copy` values** come only from the contract's fixed vocabularies;
+  no value builds a class, an attribute name, or a link.
+- **The template's one `<script>` is used unchanged:** it holds only the copy handlers, and
+  no document-derived text is ever placed inside it. Its Content-Security-Policy meta
+  allows inline script and style and nothing else; keep it.
+- **The selectable template text is the guaranteed path** when the clipboard is refused on
+  a local file.
+
+### Failure posture
+
+A render or open failure is one report line, `report not rendered: <why>` or
+`report not opened: <path>`. It never stops a run, changes the document, or skips the
+stamp.
 
 ## The completion report
 
 `/test-plan` and `/test-plan-run` emit this; the walk ends with its
 [walk-protocol](../walk-protocol/SKILL.md) summary instead. The sections and field names are fixed here; only the prose
-wording is the caller's own.
+wording is the caller's own. Both name [the report](#the-report); a report that was not
+rendered is named by its failure line instead.
+
+`/test-plan`:
 
 ````markdown
-## ✅ <Test plan written | Test run complete>
+## ✅ Test plan written
 
-**Target:** <branch> **Document:** `docs/tests/<filename>`
+**Target:** <branch> **Document:** `docs/tests/<filename>` **Report:** `docs/tests/<doc-stem>.html`
 
 ### Cases
 
@@ -1744,10 +2065,6 @@ wording is the caller's own.
 | auto | n | n | n | n | n | n |
 | browser | n | n | n | n | n | n |
 | revise | n | n | n | n | n | n |
-
-### Receipts
-
-<the fields above, one block per run this invocation performed>
 
 ### Dropped
 
@@ -1764,30 +2081,62 @@ wording is the caller's own.
 that fed the spec lens — `plan` or `brainstorm`>
 ````
 
-A producer run reports empty `Receipts` — nothing has been run yet — and never omits the
-heading.
-
-**While any uncovered stale test stands**, a consumer run's heading is
-`## ⚠️ Test run complete — <n> uncovered stale tests` instead, `<n>` read from this run's
-`Uncovered stale tests` field. Inconclusive tests never change the heading.
-
 **The `Cases` table counts survivors**: no [cut case](#the-five-status-values) is in any
 of its numbers.
 
 **The `Judge` section is read from the document** — the `judged:` key and the
 `**Judge:** cut` lines actually present — so a report never says "not judged" while the
 document holds cuts. A document with no `judged:` key reports "no judge record". When
-every `T-NNN` case was cut, the report says so in plain words.
+every `T-NNN` case was cut, the report says so in plain words. After an
+[inbox-mode](#inbox-mode) run, `Cases`, `Dropped`, and `Judge` are the batch's: `Judge`
+reads this run's [batch line](#the-documents-inbox-batches-section), not `judged:`, and
+lists the batch's cuts.
+
+`/test-plan-run`, a [triage](#triage) pass included, after any result lines:
+
+````markdown
+## ✅ Test run complete
+
+**Target:** <branch> **Document:** `docs/tests/<filename>` **Report:** `docs/tests/<doc-stem>.html`
+
+- passed <n>
+- changed <n>
+- failed <n>
+- blocked <n>
+- discarded <n>
+- known bugs <n>
+- not run <n>
+- not tested <n>
+- skipped <n>
+
+**Ran:** `<command>` → exit <code>, <n> passed, <n> failed
+
+**Needs your decision:** <ID> (<outcome>), …
+````
+
+- **One count per outcome**, per [what the report shows](#what-it-shows), over the whole
+  document's `auto` cases, plus `skipped`: the finished cases this run passed over. A
+  `browser` run counts its own scope's cases by `Status:` instead, since the report does
+  not cover them.
+- **`Ran:`** is one line per command in this invocation's receipts block — never the
+  sentence "tests pass" — and `none` when it ran nothing.
+- **`Needs your decision:`** names every [item](#items), uncovered-stale entries as
+  `<ID> (<file>::<test>)`, or reads `nothing`.
+- **While any item stands**, the heading is
+  `## ⚠️ Test run complete — <n> need your decision` instead. Inconclusive pre-run tests
+  never change the heading.
 
 ### The next-steps block
 
 Each caller ends at a different place, and each states only its own:
 
-- `/test-plan` → "review the document, walk it with `/test-plan-walk` if you want, then
-  `/test-plan-run`."
-- `/test-plan-run` → `/open-pr`. While any uncovered stale test stands, first name each
-  one as `<file>::<test>`, then the two ways out: fix or delete it by hand, or re-run
-  `/test-plan` so the blast-radius lens can propose a revise case for it.
+- `/test-plan` → "review the document and its report, walk it with `/test-plan-walk` if
+  you want, then `/test-plan-run`."
+- `/test-plan-run`, in order, every line that applies:
+  - while any [item](#items) stands → "open the report, read the cards, copy its triage
+    template, and paste it here";
+  - while the inbox holds an `open` entry that is not an item → `/test-plan`, to plan it;
+  - otherwise → `/open-pr`.
 
 A caller may **append** its own follow-on offer after this block; it never rewrites the
 line above it.
@@ -1836,10 +2185,12 @@ The body below the marker heading, and nothing else belongs in it:
 **Receipts:** `<command>` → exit <code>, <n> passed
 **Discarded:** <n> (<case id: filter>, …)
 **Uncovered:** <n> uncovered stale tests
+**Triage:** <n> retry / <n> bug / <n> update / <n> drop / <n> rejected
 ```
 
 `**Uncovered:**` counts [the pre-run's](#the-pre-run) uncovered stale tests; a `browser`
-stamp carries `0`.
+stamp carries `0`. `**Triage:**` appears only on a [triage](#triage) pass, whose `scope`
+is `auto`, and counts its pasted lines by answer, a blank line under the answer it took.
 
 Both terminal outcomes stamp — including a run that wrote nothing, ran nothing, or found
 zero cases in its mode. A stop before the preflight passes posts no stamp, because no run
@@ -1893,8 +2244,14 @@ happened.
 - **Only the new tests are run, never the suite.** The gate runs one original target, and
   [the pre-run](#the-pre-run), the one exception, runs each touched test file once. CI
   runs the suite once, off `/open-pr`'s push.
-- **An uncovered stale test never reads as green.** While any stands, the report heading
-  says so, per [the completion report](#the-completion-report).
+- **Nothing waiting on the user reads as green.** While any [triage item](#items) stands,
+  the completion report's heading says so, per
+  [the completion report](#the-completion-report).
+- **A triage answer is the user's decision.** `/test-plan-run` applies it directly and
+  runs what it opened, per [triage](#triage); no lens or synthesizer sees it.
+- **The report is rendered, never composed.** Every line it shows comes from the document,
+  the inbox, or the evidence, per [the report](#the-report); evidence is written before the
+  verdict it supports, per [evidence](#evidence).
 - **Breadth-first: every test reaches pass before any reruns.** The phase clock cuts only
   reruns; a test that never passed is discarded as `timeout`, never shipped.
 - **The revise verdict is the blast-radius lens's.** The synthesizer formats it; the spec

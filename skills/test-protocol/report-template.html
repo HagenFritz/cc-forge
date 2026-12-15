@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!--
+Filler contract. Replace each slot comment in the body with the snippets below, HTML-escaping
+every <value> per the test-protocol spec's "The report" section; after escaping, a backtick
+pair in a document or inbox field becomes <code>…</code>. What goes in each slot is the
+spec's; the markup is this contract's. Leave the <head>, the <h2> headings, and the
+<script> exactly as they are.
+
+slot:header     -> <h1>Test run · <title:></h1>
+slot:meta       -> <code><target:></code> · <newest receipts block: date — scope | not run yet> · <code>docs/tests/<doc-stem>.md</code> · judged <judged: | no judge record>
+slot:stats      -> nine tiles, in this order:
+  <div class="stat s-need"><b><n></b><span>needs you</span></div>
+  <div class="stat s-pass"><b><n></b><span>passed</span></div>
+  <div class="stat s-chg"><b><n></b><span>changed</span></div>
+  <div class="stat s-fail"><b><n></b><span>failed</span></div>
+  <div class="stat s-blk"><b><n></b><span>blocked</span></div>
+  <div class="stat s-disc"><b><n></b><span>discarded</span></div>
+  <div class="stat s-bug"><b><n></b><span>known bugs</span></div>
+  <div class="stat s-mute"><b><n></b><span>not run</span></div>
+  <div class="stat s-mute"><b><n></b><span>not tested</span></div>
+
+slot:needs-you  -> one CASE CARD per case item, then, when any uncovered-stale entry stands:
+  <details class="group"><summary>Stale tests the run found (<n>)</summary><div class="inner">
+    one STALE CARD per entry
+  </div></details>
+slot:triage     -> with any item, the TRIAGE BOX; with none: <p class="none">Nothing needs your decision.</p>
+slot:known-bugs -> <details class="group"><summary><n> triaged as bugs</summary><div class="inner"> CASE CARDS </div></details>
+slot:passed     -> <details class="group"><summary><n> passed</summary><div class="inner"> CASE CARDS </div></details>
+slot:changed    -> <details class="group"><summary><n> changed</summary><div class="inner"> CASE CARDS </div></details>
+slot:not-run    -> <details class="group"><summary><n> not run</summary><div class="inner"> CASE CARDS </div></details>
+slot:inbox      -> <details class="group"><summary><code>docs/tests/inbox/<slug>.md</code> · <n> entries · <n> open</summary><div class="inner scroll">
+  <table><thead><tr><th>ID</th><th>State</th><th>Kind</th><th>Target or behavior</th><th>Source</th><th>Case</th></tr></thead><tbody>
+  <tr><td class="id"><I-NNN></td><td><span class="st st-<open|planned|done|dropped>"><state></span></td><td><stale|new></td><td><code><file name>::<test></code> | <Behavior></td><td><Source></td><td><Case | —></td></tr>
+  </tbody></table></div></details>
+slot:not-tested -> one group per kind that has rows, in this order:
+  <details class="group"><summary><n> cut by the walk or the judge</summary><div class="inner scroll"><table><thead><tr><th>Case</th><th>Reason</th><th>Evidence</th></tr></thead><tbody>
+    <tr><td><span class="id"><T-NNN></span> <title></td><td><span class="reason-tag"><cut code></span></td><td><cut text></td></tr>
+  </tbody></table></div></details>
+  <details class="group"><summary><n> dropped before the plan</summary><div class="inner scroll"><table><thead><tr><th>Proposal</th><th>Reason</th><th>Note</th></tr></thead><tbody>
+    <tr><td><proposed case></td><td><span class="reason-tag"><reason></span></td><td><note></td></tr>
+  </tbody></table></div></details>
+  <details class="group"><summary><n> superseded by triage</summary><div class="inner scroll"><table><thead><tr><th>Case</th><th>Answer</th><th>Note</th></tr></thead><tbody>
+    <tr><td><span class="id"><ID></span> <title></td><td><span class="reason-tag"><update|drop></span></td><td><note[ — now <new case-id>]></td></tr>
+  </tbody></table></div></details>
+slot:receipts   -> one group per auto or triage receipts block, newest first:
+  <details class="group"><summary>Run <date> — <scope></summary><div class="inner"><ul class="receipts">
+    <li><one line of the block></li>
+  </ul></div></details>
+  A block with no Run heading: <summary>Earlier run</summary>.
+
+Empty section -> <p class="none">None.</p>
+
+CASE CARD:
+<details class="case o-<outcome>"><summary><span class="id"><ID></span><span class="badge b-<outcome>"><label></span><span class="title"><title></span><span class="mode">auto</span></summary>
+<div class="body">
+  <p class="lead"><lead line></p>
+  DECISION BOX                                       (item only)
+  <div class="matters"><h4>Why this test matters</h4>
+    <p><Why></p>
+    <p class="m2">Requirement R<n>: <full text></p>  (or the keep rule's meaning below)
+    <p class="m2">Would catch: <regression> <span class="sev">(<severity words>)</span></p>  (only from a Judge keep line)
+  </div>
+  <h4>Steps</h4><ol><li><step></li></ol>
+  <h4>Expected</h4><p><expected result></p>
+  <div class="kv"><span class="k">Action</span><span class="v"><delete|update|redundant|regression></span></div>  (revise only)
+  <div class="kv"><span class="k">Test</span><span class="v"><code><file name>::<test name></code></span></div>  (revise only)
+  <div class="kv"><span class="k">From inbox</span><span class="v"><I-NNN> · <Source></span></div>  (one per entry on its Inbox line)
+  <h4>Runner output</h4><pre class="out"><ID.output.txt></pre>  (when the file exists)
+  <h4>Change</h4><pre class="diff"><one line per diff line></pre>  (when ID.diff exists)
+</div></details>
+  Leave out any part with no value.
+  <outcome> and <label>:
+    failed -> label failed          discarded -> label discarded      blocked -> label blocked
+    passed -> label passed          changed -> label updated | deleted | removed as redundant
+    known-bug -> label known bug    not-run -> label not run, or blocked for an environment block
+  <lead line>: an item's Happened line; otherwise by its Filter line:
+    kept                       -> Written and kept: it passed every filter.
+    reruns incomplete — <n>/3  -> Passed; the run's time limit stopped its reruns at <n>/3.
+    still valid                -> The existing test still passes, so nothing was changed.
+    updated                    -> The stale check was corrected, and the test passes.
+    deleted                    -> The stale test was removed.  (redundant: Removed: another test already catches everything it did.)
+    regression, with Triage bug -> Kept failing: triage said the code is wrong.
+    blocked — <reason>, environment block -> Blocked: <reason>. It runs again on the next run.
+    reopened — retry           -> Reopened by triage; not run yet.
+    no Filter line             -> Not run yet.
+  Keep rule meaning, when the rule is not requirement R<n>:
+    named risk     -> Named risk: guards behavior next to the change that the change could break.
+    inbox I-<NNN>  -> Asked for in the test inbox: <I-NNN>.
+    triage <ID>    -> Rewritten from <ID> by your triage answer.
+  Severity words: S1 -> silent or irreversible; S2 -> visible the first time it is used.
+  Diff lines: a line starting "-" -> <span class="del"><line></span>; "+" -> <span class="add"><line></span>;
+    any other line as it is. Newline-separated, no indentation inside the pre.
+
+STALE CARD:
+<details class="case o-stale"><summary><span class="id"><I-NNN></span><span class="badge b-stale">stale</span><span class="title"><code><test name></code><span class="sub"><Reason></span></span><span class="mode"><file name></span></summary>
+<div class="body">
+  DECISION BOX, its question: Is this test wrong now, or is the code?
+  <h4>Runner output</h4><pre class="out"><Failure></pre>
+  <div class="kv"><span class="k">Test</span><span class="v"><code><file name>::<test name></code></span></div>
+</div></details>
+
+DECISION BOX:
+<div class="decide"><h4>Decision needed</h4>
+  <p><Decision></p>
+  <ul>
+    one OPTION per answer the item takes, in the order retry, bug, update, drop
+  </ul>
+  <p class="recplain">Recommended: <Recommended answer>. <Recommended why> A blank line takes this.</p>
+</div>
+
+OPTION:
+<li class="opt"><button type="button" class="icon sm" aria-label="Copy <copy>" title="Copy" data-copy="<copy>"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button><span><code><answer></code> <meaning></span></li>
+  <answer> | <copy> (data-copy keeps its trailing space) | <meaning>:
+    retry          | retry    | write or check it again as it is.
+    bug            | bug      | the test is right and the code is wrong; the test stays, failing.
+    update: <note> | update:  | the test is wrong; your note is what it should now expect.
+    drop: <note>   | drop:    | stop testing this; your note says why.
+
+TRIAGE BOX:
+<div class="triage">
+  <div class="row"><p>Copy it, type an answer after any ID you want to change, and paste it into the session. A blank line takes that item's recommended answer.</p><button id="copy" class="icon fab" type="button" aria-label="Copy triage template" title="Copy triage template"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button></div>
+  <pre id="tmpl"><the template, one line per item, each ID line ending in ": "></pre>
+  <div class="legend">Answers: <code>retry</code> · <code>bug</code> (code is wrong, test stays failing) · <code>update: &lt;new expectation&gt;</code> · <code>drop: &lt;why&gt;</code> · blank takes the recommended answer</div>
+</div>
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Test report</title>
+<style>
+:root { --bg:#fafaf9; --fg:#1c1917; --mute:#78716c; --line:#e7e5e4; --card:#fff; --soft:#f5f5f4;
+  --pass:#15803d; --fail:#b91c1c; --blk:#b45309; --disc:#7c3aed; --chg:#1d4ed8; --stale:#c2410c; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1c1917; --fg:#f5f5f4; --mute:#a8a29e; --line:#44403c; --card:#292524; --soft:#231f1d;
+  --pass:#4ade80; --fail:#f87171; --blk:#fbbf24; --disc:#a78bfa; --chg:#60a5fa; --stale:#fb923c; color-scheme:dark; } }
+* { box-sizing:border-box; min-width:0; }
+body { font:15px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:960px; margin:32px auto; padding:0 20px 60px; }
+header { border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:18px; }
+h1 { font-size:21px; margin:0 0 4px; }
+.meta { color:var(--mute); font-size:13px; } .meta code { font-size:12px; }
+code { font:12.5px ui-monospace, SFMono-Regular, monospace; overflow-wrap:anywhere; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(108px,1fr)); gap:8px; margin:16px 0 8px; }
+.stat { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+.stat b { display:block; font-size:24px; line-height:1.1; } .stat span { color:var(--mute); font-size:12px; }
+.s-need { border-color:var(--stale); } .s-need b { color:var(--stale); } .s-pass b { color:var(--pass); } .s-chg b { color:var(--chg); }
+.s-disc b { color:var(--disc); } .s-fail b, .s-bug b { color:var(--fail); } .s-blk b { color:var(--blk); } .s-mute b { color:var(--mute); }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:30px 0 8px; }
+details.case, details.group { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:6px 0; }
+details.group > summary { font-weight:600; }
+details.group > .inner { padding:0 10px 10px; }
+summary { cursor:pointer; padding:10px 14px; list-style:none; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+summary::-webkit-details-marker { display:none; }
+summary::before { content:"▸"; color:var(--mute); } details[open] > summary::before { content:"▾"; }
+.id { font:600 12.5px ui-monospace, monospace; white-space:nowrap; }
+.title { flex:1 1 300px; }
+.mode { font:11px ui-monospace, monospace; color:var(--mute); }
+.sub { display:block; color:var(--mute); font-size:13px; margin-top:2px; }
+.badge { font-size:11px; padding:1px 8px; border-radius:10px; border:1px solid currentColor; white-space:nowrap; }
+.b-passed { color:var(--pass); } .b-failed, .b-known-bug { color:var(--fail); } .b-blocked { color:var(--blk); } .b-discarded { color:var(--disc); }
+.b-changed { color:var(--chg); } .b-stale { color:var(--stale); } .b-not-run { color:var(--mute); }
+.o-failed, .o-known-bug { border-left:3px solid var(--fail); } .o-blocked { border-left:3px solid var(--blk); }
+.o-discarded { border-left:3px solid var(--disc); } .o-stale { border-left:3px solid var(--stale); }
+.body { padding:4px 14px 14px 34px; border-top:1px solid var(--line); }
+.lead { font-weight:600; margin:10px 0; }
+.kv { display:grid; grid-template-columns:120px 1fr; gap:10px; font-size:14px; padding:3px 0; }
+.kv .k { color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.04em; padding-top:2px; }
+h4 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:14px 0 4px; font-weight:600; }
+ol, ul { margin:4px 0; padding-left:20px; } li { margin:2px 0; }
+pre { font:12.5px/1.45 ui-monospace, monospace; background:var(--soft); border:1px solid var(--line); border-radius:6px; padding:8px 10px; overflow-x:auto; margin:6px 0; white-space:pre-wrap; }
+.add { color:var(--pass); } .del { color:var(--fail); }
+.decide { background:var(--soft); border:1px solid var(--stale); border-radius:6px; padding:4px 12px 8px; margin:10px 0; }
+.decide h4 { color:var(--stale); margin-top:6px; } .decide p { margin:4px 0; } .decide li code { font-weight:600; margin-right:4px; }
+.decide ul { padding-left:0; }
+li.opt { list-style:none; display:flex; gap:8px; align-items:flex-start; margin:4px 0; }
+.recplain { margin:10px 0 2px; }
+.matters p { margin:4px 0; } .matters .m2 { font-size:14px; color:var(--mute); } .sev { white-space:nowrap; }
+button { font:600 13px system-ui; padding:8px 14px; min-height:36px; border-radius:6px; border:1px solid var(--stale); background:var(--stale); color:#fff; cursor:pointer; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+button.icon { background:transparent; color:var(--fg); border:1px solid var(--line); padding:6px; min-height:32px; min-width:32px; display:inline-flex; align-items:center; justify-content:center; }
+button.icon:hover { border-color:var(--stale); color:var(--stale); }
+button.icon.done { border-color:var(--pass); color:var(--pass); }
+button.icon.sm { min-height:24px; min-width:24px; padding:3px; flex:none; }
+button.fab { position:absolute; top:10px; right:10px; z-index:1; min-height:48px; min-width:48px; padding:12px; background:var(--stale); border-color:var(--stale); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+button.fab svg { width:22px; height:22px; }
+button.fab.done { background:var(--pass); border-color:var(--pass); color:#fff; }
+.triage { position:relative; background:var(--card); border:1px solid var(--stale); border-radius:8px; padding:12px 68px 12px 14px; }
+.triage .row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.triage p { margin:0; font-size:14px; }
+.triage pre { max-height:260px; user-select:all; }
+.legend { font-size:13px; color:var(--mute); margin-top:6px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--mute); font-weight:600; font-size:12px; }
+.st { font-size:11px; border:1px solid currentColor; border-radius:10px; padding:0 7px; }
+.st-open { color:var(--stale); } .st-planned { color:var(--chg); } .st-done { color:var(--pass); } .st-dropped { color:var(--mute); }
+.reason-tag { font:11px ui-monospace, monospace; white-space:nowrap; }
+.scroll { overflow-x:auto; }
+.none { color:var(--mute); font-size:14px; margin:4px 0; }
+.receipts li { font-size:13px; margin:4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <!-- slot:header -->
+  <div class="meta"><!-- slot:meta --></div>
+</header>
+
+<div class="stats"><!-- slot:stats --></div>
+
+<h2>Needs your decision</h2>
+<!-- slot:needs-you -->
+
+<h2>Triage</h2>
+<!-- slot:triage -->
+
+<h2>Known bugs</h2>
+<!-- slot:known-bugs -->
+
+<h2>Passed</h2>
+<!-- slot:passed -->
+
+<h2>Changed</h2>
+<!-- slot:changed -->
+
+<h2>Not run</h2>
+<!-- slot:not-run -->
+
+<h2>Inbox</h2>
+<!-- slot:inbox -->
+
+<h2>Not tested</h2>
+<!-- slot:not-tested -->
+
+<h2>Receipts</h2>
+<!-- slot:receipts -->
+
+<script>
+{
+  const flash = b => { b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1500); };
+  const select = n => { const r = document.createRange(); r.selectNodeContents(n); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  document.querySelectorAll('button[data-copy]').forEach(b => b.addEventListener('click', async e => {
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(b.dataset.copy); }
+    catch (err) { const c = b.nextElementSibling && b.nextElementSibling.querySelector('code'); if (c) select(c); }
+    flash(b);
+  }));
+  const tmpl = document.getElementById('tmpl'), copy = document.getElementById('copy');
+  if (tmpl && copy) copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(tmpl.textContent); }
+    catch (err) { select(tmpl); }
+    flash(copy);
+  });
+}
+</script>
+</body>
+</html>
