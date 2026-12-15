@@ -126,7 +126,7 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 
 ## Syncing docs between Macs
 
-`docs/` is gitignored, so brainstorms, plans, and reviews never travel through git. `scripts/porygon-sync <self> <peer>` does a two-way sync of the current repo's ignored `docs/` files between this Mac's primary checkout and the same repo's checkout on the other Mac (found at `~/<repo>`, `~/Projects/<repo>`, or `~/Misc/<repo>`); worktrees are not synced. Run it from inside any repo. Each Mac needs an SSH host entry for the other (laptop `Host porygon`, mini `Host porygon2`) and a function in `~/.zshrc`:
+`docs/` is gitignored, so brainstorms, plans, and reviews never travel through git. `scripts/porygon-sync <self> <peer>` does a two-way sync of the current repo's ignored `docs/` files between this Mac's primary checkout and the same repo's checkout on the other Mac (found at the same path relative to home, e.g. `~/Misc/cc-forge` on both); worktrees are not synced. Run it from inside any repo. Each Mac needs an SSH host entry for the other (laptop `Host porygon`, mini `Host porygon2`) and a function in `~/.zshrc`:
 
 ```bash
 porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon2 porygon; }  # laptop
