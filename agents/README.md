@@ -35,7 +35,7 @@ Pins are plain frontmatter — edit them if your org's model allowlist differs. 
 | `review/review-synthesizer` | `Read, Write, Glob, Grep` | consolidates findings and writes one document; it has no reason to run commands |
 | `review/second-opinion` | `Read, Glob, Grep` | reads the review doc and the cited code; **no `Write`, `Edit`, or `Bash`**, so a verdict is all it can produce — `/review-sweep` checks and writes it, and no code changes on its say |
 | `test-plan/test-synthesizer` | `Read, Write, Glob, Grep` | same shape — reads lens output, writes one document |
-| `test-plan/test-writer` | `Read, Write, Glob, Grep` | **no `Bash`**, so it cannot `git diff`, `git log -p`, or `cat` an implementation file. The outside-observer wall depends on this, and the orchestrator runs every test itself |
+| `test-plan/test-writer` | `Read, Write, Edit, Glob, Grep` | **no `Bash`**, so it cannot `git diff`, `git log -p`, or `cat` an implementation file. The outside-observer wall depends on this, and the orchestrator runs every test itself. `Edit` adds a test to an existing file and carries out revise edits; the orchestrator snapshots, diffs, and assertion-counts every edit of an existing file |
 | `test-plan/surface-lens` | `Read, Glob, Grep, Bash` | reads the changed UI paths; no `Write`, because a lens proposes and never edits |
 | `test-plan/test-judge` | `Read, Glob, Grep, Bash` | reads the document, the diff, and the existing tests; **no `Write` or `Edit`**, so a verdict is all it can produce — a judge that fails has changed nothing |
 | `workflow/scope-observer` | `Read, Glob, Grep, Bash` | reads the diff and the plan; **no `Write` or `Edit`**, so a deviation card is all it can produce — it never fixes, reverts, or gates |
@@ -100,11 +100,11 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | Agent | Does | Used by |
 |-------|------|---------|
 | `spec-lens` | Proposes black-box behavior cases from the stated intent; **no tools** | test-plan |
-| `blast-radius-lens` | Proposes regression cases for adjacent behavior and revise verdicts (`delete`, `update`, `redundant`, `regression`) for stale or redundant tests; reads the diff and its call sites | test-plan |
+| `blast-radius-lens` | Proposes regression cases for adjacent behavior and revise verdicts (`delete`, `update`, `redundant`, `regression`) for stale or redundant tests; reads the diff, its call sites, and the branch's open test inbox entries — alone in inbox mode, limited to those entries | test-plan |
 | `surface-lens` | Proposes one browser sweep per user flow from changed UI paths; empty on a backend diff | test-plan |
 | `test-synthesizer` | De-dupes, tags, scores, formats revise verdicts, and writes the `docs/tests/` document with its Drop List | test-plan |
 | `test-judge` | Compares the kept cases with each other, the diff, and the existing tests; returns one keep-or-cut verdict per case and writes nothing | test-plan |
-| `test-writer` | Writes the `auto` tests from the cases and the public surface; never runs anything | test-plan-run |
+| `test-writer` | Writes the `auto` tests from the cases and the public surface, and makes the revise and triage edits to existing test files; never runs anything | test-plan-run |
 
 ## workflow/
 
