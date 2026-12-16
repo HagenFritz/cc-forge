@@ -126,17 +126,6 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 
 `/tree` puts the issue's branch in its own worktree directory and moves the session into it; `/land` tears down its `/stack` and removes the worktree on merge.
 
-## Syncing docs between Macs
-
-`docs/` is gitignored, so brainstorms, plans, and reviews never travel through git. `scripts/porygon-sync <self> <peer>` does a two-way sync of the current repo's ignored `docs/` files between this Mac's primary checkout and the same repo's checkout on the other Mac (found at the same path relative to home, e.g. `~/Misc/cc-forge` on both); worktrees are not synced. Run it from inside any repo. Each Mac needs an SSH host entry for the other (laptop `Host porygon`, mini `Host porygon2`) and a function in `~/.zshrc`:
-
-```bash
-porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon2 porygon; }  # laptop
-porygon-sync() { ~/Misc/cc-forge/scripts/porygon-sync porygon porygon2; }  # mini
-```
-
-A clean run prints `in sync`. Any `WARNING` line (`CONFLICT`, `UNRESOLVED`, `restored`, a kept-both `<file>.<peer>` copy, `skipped`, `promote`) makes it exit 1 and end with "finished with warnings"; the summary says what to fix by hand. State lives in `~/.local/state/cc-forge-porygon-sync/<repo>/` on each Mac, with every overwritten or deleted file kept under its `trash/`. Removing that state loses delete memory: the next run brings deleted files back and keeps both versions of differing files. `~/Misc/cc-forge/scripts/porygon-sync --help` prints the usage.
-
 ## Structure
 
 ```
@@ -144,7 +133,7 @@ skills/          Slash commands (one SKILL.md per skill)
 agents/          Subagents grouped by category (research/review/workflow/test)
 hooks/           Hook scripts + hooks.json (auto-wired when the plugin loads; declares attn's session emitter)
 .claude-plugin/  Plugin manifest (makes the symlinked clone load as forge@skills-dir)
-scripts/         porygon-sync (Mac-to-Mac docs/ sync) and sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/)
+scripts/         sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/)
 docs/            Plans, brainstorms, reviews, tests, reflections, initiatives generated at runtime
 ```
 
