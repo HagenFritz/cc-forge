@@ -314,7 +314,7 @@ After verifying the review file, present the terminal summary:
 ## ✅ Code Review Complete
 
 **Review Target:** PR #XXXX - [PR Title] **Branch:** [branch-name]
-**Review document:** `docs/reviews/[filename]`
+**Review document:** `[absolute doc path]`
 
 ### Findings
 
@@ -335,6 +335,8 @@ P4s are one roll-up row each. Counts appear once per tier.
 On a clean review there is no document and no table. The report says the review found no
 issues and, when the synthesizer dropped anything, prints the same `**Dropped:**` count
 line followed by every returned drop line, each with the rule or reason that dropped it.
+It closes with [the clean-review next step](#the-next-steps-block), never the two-item
+block.
 
 Review docs are written under `docs/reviews/`, which is gitignored — they are local
 working artifacts, not committed repo content. `/review-walk` reads them from the working
@@ -348,21 +350,25 @@ nor the shape of its list is defined here.
 
 ### The next-steps block
 
-The review runs on an open PR, so the chain from here is `/review-sweep` → `/review-walk`
-→ `/push` → `/land`. The four items below state it in order and are printed
-verbatim:
+The review runs on an open PR, so the chain from here is `/review-sweep` → `/review-walk`;
+each of those names what follows it. With a review document, print the two items below,
+each with the absolute path of the document this run verified in place of
+`<absolute doc path>`. Nothing follows them:
 
 ````markdown
 ### Next Steps
 
-1. **Address P1 findings** — critical; must be fixed before merge.
-2. **Sweep the quick wins** — run `/review-sweep docs/reviews/[filename]` to land the quick wins unattended, then `/review-walk` the findings it surfaced.
-3. **Walk the review** — run `/review-walk docs/reviews/[filename]` to step through findings one at a time in P1 → P2 → P3 → P4 order with implement / defer / won't fix choices. `Status:` is updated inline in the review doc, so progress is durable.
-4. **Push the fixes, then land** — run **`/push`**, which commits the applied fixes, pushes them onto the PR branch, and posts a PR comment mapping each finding to its outcome (fixed / deferred / skipped), then `/land` the PR. The review doc stays local (gitignored); the PR comment carries its context.
+1. `/review-sweep <absolute doc path>`
+2. `/review-walk <absolute doc path>`
 ````
 
-An invoking skill may append its own follow-on offers after this block; it never rewrites
-the four items above.
+On a clean review there is no document to sweep or walk, so the block is one line instead:
+
+````markdown
+### Next Steps
+
+Run `/test-plan`.
+````
 
 ## Important: P1 Findings Block Merge
 

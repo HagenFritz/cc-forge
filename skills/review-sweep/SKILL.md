@@ -643,7 +643,7 @@ otherwise the line has two plausible splits and neither reader nor script can te
 | `interrupted` | A previous sweep run died mid-fix on this finding. | Check the working tree for a half-applied edit before doing anything else. |
 | `recommend wont-fix: <code> — <why>` | Real, confirmed in the code, and the sweep judges it should not be fixed; `<code>` is `not-worth-it`, `accepted-risk`, `pre-existing`, or `by-design`. Status stays `open`, and no `Skip reason:` line is written. | Accept the recommendation in the walk or decide otherwise — the sweep closed nothing. |
 | `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)); when its test part was sent too, a `**Sent to tests:**` line follows ([the test hand-off](#the-test-hand-off)). | Read the diff. It is uncommitted and in the working tree. |
-| `sent to tests` | The fix is test code alone, and the sweep sent it to the branch's test inbox, the entry named on the `**Sent to tests:**` line below (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Run `/test-plan` to plan it, then `/test-plan-run`. |
+| `sent to tests` | The fix is test code alone, and the sweep sent it to the branch's test inbox, the entry named on the `**Sent to tests:**` line below (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Nothing now; the `/test-plan` after `/push` plans it. |
 | `wont-fix` | The sweep closed the finding out (`wont-fix`) on evidence (3c), on a P4 judgment ([3g](#3g-p4-nits)), or on a P3/P4 never-fix policy match (stage 1 row 3), the last written `**Sweep:** wont-fix: policy — <the rule, quoted>`. The `Skip reason:` line below carries the code and the evidence. | Check the call if you doubt it; edit the policy if a policy rule is wrong. |
 
 ### `wont-fix` and `Skip reason:`
@@ -733,8 +733,8 @@ members.
 11. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
-    - `/test-plan` when this run sent anything to tests, then `/test-plan-run`.
-    - Then `/push`.
+    - Then `/push`, which commits the sweep's edits.
+    - Then `/test-plan`.
 
 **Zero implemented is a successful terminal state.** The report prints in full, the closes,
 recommendations, and surfaced findings carry the run's value, and nothing about the wording treats

@@ -473,13 +473,13 @@ After all findings are terminal:
   `Tracking:` lines — never from session memory.
 - **Open inbox entries** — when the branch's inbox exists, the IDs of its entries whose
   `**State:**` is `open`, read fresh from the inbox after its integrity stops, and one line:
-  run `/test-plan` to plan them. Omit when there are none.
+  `/push`, then `/test-plan` plans them. Omit when there are none.
 - **Terms added** — how many terms this session captured to `~/.claude/glossary.md`. This
   one *is* session-scoped: count the confirmation lines from Add term. A capture that
   reported the term was already present counts too. Omit the line when none.
 - Stamp the walk outcome (§6a).
-- Next step, one line: suggest `/push`, which commits any applied fixes, opens a PR when
-  none exists, and posts the review outcomes. When open inbox entries were listed, `/test-plan` and `/test-plan-run` come first.
+- Next step, one line: `/push`, which commits any applied fixes and posts the review
+  outcomes, then `/test-plan`.
 
 ### 6a. Stamp the Walk Outcome
 
