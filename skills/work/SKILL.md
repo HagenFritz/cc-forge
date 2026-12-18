@@ -104,6 +104,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - The instruction to ignore any `Test scenarios` field left by an older plan; this run writes no tests.
    - Any resolved `Deferred to Implementation` questions bearing on this unit, plus the plan's `Scope Boundaries` as explicit non-goals.
    - The instruction to follow the repo's `CLAUDE.md` conventions.
+   - The instruction to write comments and docstrings per the review policy's line in `~/.claude/review-policy.md`, quoted verbatim: "comments and docstrings, trimmed to what an agent needs: a non-obvious why the code cannot show, still true next month".
    - In a worktree, the instruction to change files only with `Edit` or `Write` and to run one plain command per `Bash` call — no heredocs, no chained commands, no `git` inside `$(…)` — since the worktree isolation check refuses those forms.
    - The instruction never to edit the plan file; the orchestrator owns it.
    - The instruction to run the System-Wide Check (below) before returning.
@@ -265,6 +266,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    ```
 
 3. **Suggest Next Steps**
+   - Optionally run [`/doc-trim`](../doc-trim/SKILL.md) to trim the branch's comments and docs
    - Run [`/test-plan`](../test-plan/SKILL.md) to generate the test plan for this change
    - Run [`/test-plan-run`](../test-plan-run/SKILL.md) to write and verify its tests
    - Run `/open-pr` to commit, push, and open a PR — the suite runs in CI off that push
@@ -351,7 +353,7 @@ Before creating PR, verify:
 - [ ] Linting passes (use linting-agent)
 - [ ] Code follows existing patterns
 - [ ] Commit messages follow conventional format
-- [ ] Run `/test-plan`, then `/test-plan-run`, then `/open-pr` to push branch and create PR
+- [ ] Run `/doc-trim` (optional), then `/test-plan`, then `/test-plan-run`, then `/open-pr` to push branch and create PR
 
 ## When to Use Reviewer Agents
 

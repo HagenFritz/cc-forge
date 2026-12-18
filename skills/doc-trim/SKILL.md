@@ -84,7 +84,7 @@ Edit each in-scope unit with Edit, in the main session. Never touch a line outsi
 
 A mechanical check, not a judgment. The tree started clean, so `HEAD` holds every edited file's starting state.
 
-19. For each edited file, run `git diff -U0 HEAD -- <path>`. Every changed line must fall inside a recorded unit range, and a pure insertion must sit inside one.
+19. For each edited file, run `git diff -U0 HEAD -- <path>`. Every changed line must fall inside a recorded unit range, and a pure insertion must sit inside one; compare each hunk's `HEAD`-side (old) line numbers, the numbering the unit ranges use, so a pure insertion is placed by its `HEAD`-side position.
 20. For each edited code file, also compare the file at `HEAD` (`git show HEAD:<path>`) with the edited file, both with their comment and docstring lines stripped. The two must be identical.
 21. **On any violation**, restore the whole file with `git checkout HEAD -- <path>` and report it as `reverted: <path> — touched code`. Then continue with the other files. There is no hunk-level revert.
 
