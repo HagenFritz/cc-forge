@@ -53,7 +53,7 @@ means `forge:test-plan:test-judge`; **the writer** means `forge:test-plan:test-w
   against any path, so there is nothing to protect them from.
 - **The two document families never read each other.** Test docs and review docs anchor
   the same way (`### <ID>:` with a status field below) by convention, not for
-  cross-consumption. `/review-walk`, `/review-sweep`, and `/review-push` never read
+  cross-consumption. `/review-walk`, `/review-sweep`, and `/push` never read
   `docs/tests/*.md`; `/test-plan` and `/test-plan-run` never read `docs/reviews/*.md`.
 - **The inbox is the one test-owned file others may write.** `/work`, `/review-walk`,
   and `/review-sweep` read [the test inbox](#the-test-inbox) only to de-dupe and append,
@@ -1406,7 +1406,7 @@ included, before any test's reruns begin. The phase clock then spends itself on 
 never on a test that has not yet been seen to pass.
 
 **Only the new tests are run — never the suite.** Running the suite here would duplicate
-the CI run that `/open-pr`'s push triggers, which is the whole reason the suite was taken out
+the CI run that the push `/push` makes triggers, which is the whole reason the suite was taken out
 of `/work`. The one exception is [the pre-run](#the-pre-run), which runs the touched test
 files once — still never the suite.
 
@@ -2188,7 +2188,7 @@ Each caller ends at a different place, and each states only its own:
   - while any [item](#items) stands → "open the report, read the cards, copy its triage
     template, and paste it here";
   - while the inbox holds an `open` entry that is not an item → `/test-plan`, to plan it;
-  - otherwise → `/open-pr`.
+  - otherwise → `/push`.
 
 A caller may **append** its own follow-on offer after this block; it never rewrites the
 line above it.
@@ -2297,7 +2297,7 @@ happened.
   [redundant](#redundant).
 - **Only the new tests are run, never the suite.** The gate runs one original target, and
   [the pre-run](#the-pre-run), the one exception, runs each touched test file once. CI
-  runs the suite once, off `/open-pr`'s push.
+  runs the suite once, off the push `/push` makes.
 - **Nothing waiting on the user reads as green.** While any [triage item](#items) stands,
   the completion report's heading says so, per
   [the completion report](#the-completion-report).

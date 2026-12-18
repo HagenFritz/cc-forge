@@ -215,9 +215,9 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 4. **Write No Tests, Run No Tests**
 
-   - `/work` writes zero tests and runs no suite. Tests are written afterward by `/test-plan` and `/test-plan-run`, and the suite runs once in CI off `/open-pr`'s push.
+   - `/work` writes zero tests and runs no suite. Tests are written afterward by `/test-plan` and `/test-plan-run`, and the suite runs once in CI off the push `/push` makes.
    - Each unit leaves the working tree buildable and lint-clean. That is the bar the worker owns.
-   - A change that breaks an existing test is caught in CI after `/open-pr`, not here.
+   - A change that breaks an existing test is caught in CI after `/push`, not here.
 
 5. **Track Progress**
    - Keep the task list updated as you complete tasks
@@ -236,7 +236,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    # Use linting-agent before pushing to origin
    ```
 
-   Do not run the test suite here. It runs once, in CI, off `/open-pr`'s push.
+   Do not run the test suite here. It runs once, in CI, off the push `/push` makes.
 
 2. **Consider Reviewer Agents** (Optional)
 
@@ -269,8 +269,8 @@ This command takes a work document (plan, specification, or todo file) and execu
    - Optionally run [`/doc-trim`](../doc-trim/SKILL.md) to trim the branch's comments and docs
    - Run [`/test-plan`](../test-plan/SKILL.md) to generate the test plan for this change
    - Run [`/test-plan-run`](../test-plan-run/SKILL.md) to write and verify its tests
-   - Run `/open-pr` to commit, push, and open a PR — the suite runs in CI off that push
-   - Review after `/open-pr`: `/quick-review`, or `/deep-review` if the change is large or risky
+   - Run `/push` to commit, push, and open a PR — the suite runs in CI off that push
+   - Review after `/push`: `/quick-review`, or `/deep-review` if the change is large or risky
 
 4. **Display Work Summary**
 
@@ -329,7 +329,7 @@ Most plans should use subagent dispatch from standard mode. Agent teams consume 
 
 - `/work` writes no tests and runs no suite
 - `/test-plan` and `/test-plan-run` write them once the units have landed
-- The suite runs once, in CI, off `/open-pr`'s push
+- The suite runs once, in CI, off the push `/push` makes
 
 ### Quality is Built In
 
@@ -353,7 +353,7 @@ Before creating PR, verify:
 - [ ] Linting passes (use linting-agent)
 - [ ] Code follows existing patterns
 - [ ] Commit messages follow conventional format
-- [ ] Run `/doc-trim` (optional), then `/test-plan`, then `/test-plan-run`, then `/open-pr` to push branch and create PR
+- [ ] Run `/doc-trim` (optional), then `/test-plan`, then `/test-plan-run`, then `/push` to push branch and create PR
 
 ## When to Use Reviewer Agents
 

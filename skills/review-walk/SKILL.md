@@ -410,7 +410,7 @@ never by the code.
   [the synthesizer does](../../agents/review/review-synthesizer.md) — indent a
   heading-shaped fragment matching `^#{1,6}\s`, escape code-fence markers, and escape a
   bold-field-label shape matching `^\*\*[A-Za-z ]+:\*\*`. An unescaped `**Status:**` in a
-  pasted snippet makes `/review-push` count an extra issue and a sweep re-run read the
+  pasted snippet makes `/push` count an extra issue and a sweep re-run read the
   wrong status.
 - **Reason text a skill composes**, rather than the user typing it, is one line and is
   neutralized exactly as above; an em dash inside it becomes a comma, since the ` — ` after
@@ -478,9 +478,8 @@ After all findings are terminal:
   one *is* session-scoped: count the confirmation lines from Add term. A capture that
   reported the term was already present counts too. Omit the line when none.
 - Stamp the walk outcome (§6a).
-- Next step, one line: if any `done` finding changed code, check for an open PR
-  (`gh pr view --json state,number`). Open PR → suggest `/review-push`. No PR → `/open-pr`.
-  When open inbox entries were listed, `/test-plan` and `/test-plan-run` come first.
+- Next step, one line: suggest `/push`, which commits any applied fixes, opens a PR when
+  none exists, and posts the review outcomes. When open inbox entries were listed, `/test-plan` and `/test-plan-run` come first.
 
 ### 6a. Stamp the Walk Outcome
 

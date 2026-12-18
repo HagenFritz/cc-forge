@@ -215,7 +215,7 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 
 **After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then the F's `**Status:**`, `**Note:**` (directly under it, neutralized per §6, replacing any Note already there) and `**Fix in:**` in one `Edit`, so a failure leaves the F either `pending` and untouched or fully moved.
 
-**After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/open-pr`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
+**After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/push`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
 
 **Silence.** An item never answered stays `pending`. An unanswered C reads as not applied; no reply is ever inferred.
 
