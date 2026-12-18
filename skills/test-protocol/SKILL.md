@@ -1406,8 +1406,7 @@ included, before any test's reruns begin. The phase clock then spends itself on 
 never on a test that has not yet been seen to pass.
 
 **Only the new tests are run — never the suite.** Running the suite here would duplicate
-the CI run each push `/push` makes triggers, which is the whole reason the suite was taken out
-of `/work`. The one exception is [the pre-run](#the-pre-run), which runs the touched test
+the CI run that each `/push` triggers. The one exception is [the pre-run](#the-pre-run), which runs the touched test
 files once — still never the suite.
 
 ### Classifying a collect failure, and the one fix round
