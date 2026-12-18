@@ -410,7 +410,7 @@ never by the code.
   [the synthesizer does](../../agents/review/review-synthesizer.md) — indent a
   heading-shaped fragment matching `^#{1,6}\s`, escape code-fence markers, and escape a
   bold-field-label shape matching `^\*\*[A-Za-z ]+:\*\*`. An unescaped `**Status:**` in a
-  pasted snippet makes `/review-push` count an extra issue and a sweep re-run read the
+  pasted snippet makes `/push` count an extra issue and a sweep re-run read the
   wrong status.
 - **Reason text a skill composes**, rather than the user typing it, is one line and is
   neutralized exactly as above; an em dash inside it becomes a comma, since the ` — ` after
