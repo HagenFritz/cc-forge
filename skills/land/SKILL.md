@@ -11,7 +11,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
 
 `/land` takes an **open PR** from "ready" to "merged and synced" with zero prompts — invoking it is the confirmation. In order it: resolves the PR, runs the runnable items in the PR body's **Pre-merge Tests** checklist, waits on its **existing** CI checks (with the local test suite as the gate only when the repo reports no checks), squash-merges and deletes the branch, removes the `/tree` worktree when one holds it, syncs local `main`, and posts the `pr-merged` stamp on the linked issue. It never pushes a commit and never triggers a CI run that wasn't already running. Red — CI or local — halts the run with the failing output; `/land` proposes no fixes.
 
-Typical flow: open the PR with `/push` → `/quick-review` or `/deep-review` → `/review-sweep` → `/review-walk` → `/push` again → run `/land` → done: merged, branch deleted, worktree removed, on a fresh `main`, issue stamped.
+Typical flow: open the PR with `/push` → `/quick-review` or `/deep-review` → `/review-sweep` → `/review-walk` → `/push` again → `/test-plan` → `/test-plan-run` → `/push` again → optionally `/reflect` → `/push` → run `/land` → done: merged, branch deleted, worktree removed, on a fresh `main`, issue stamped.
 
 ## Core Principles
 

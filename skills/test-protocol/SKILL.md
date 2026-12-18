@@ -1406,7 +1406,7 @@ included, before any test's reruns begin. The phase clock then spends itself on 
 never on a test that has not yet been seen to pass.
 
 **Only the new tests are run — never the suite.** Running the suite here would duplicate
-the CI run that the push `/push` makes triggers, which is the whole reason the suite was taken out
+the CI run each push `/push` makes triggers, which is the whole reason the suite was taken out
 of `/work`. The one exception is [the pre-run](#the-pre-run), which runs the touched test
 files once — still never the suite.
 
@@ -2297,7 +2297,7 @@ happened.
   [redundant](#redundant).
 - **Only the new tests are run, never the suite.** The gate runs one original target, and
   [the pre-run](#the-pre-run), the one exception, runs each touched test file once. CI
-  runs the suite once, off the push `/push` makes.
+  runs the suite on each push `/push` makes.
 - **Nothing waiting on the user reads as green.** While any [triage item](#items) stands,
   the completion report's heading says so, per
   [the completion report](#the-completion-report).
