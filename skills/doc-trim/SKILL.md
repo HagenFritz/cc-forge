@@ -1,39 +1,25 @@
 ---
 name: doc-trim
-description: "Trim the comments and docstrings the current branch added or edited to agent-facing rules, rewrite the changed prose of human-facing docs in plain language, and commit the result as one separate commit. Reads the global rules in ~/.claude/doc-style.md and the repo's own writing style guide. Zero prompts; touches only text the branch changed, never CLAUDE.md, AGENTS.md, SKILL.md, or agent prompts. Use after /work and before /test-plan, when the user says 'trim the comments', 'clean up the docs on this branch', or invokes /doc-trim."
+description: "Trim the comments, docstrings, and agent instruction files (CLAUDE.md, AGENTS.md, skills, agent prompts) the current branch added or edited to agent-facing rules, rewrite the changed prose of human-facing docs in plain language, and commit the result as one separate commit. Reads its rules in doc-style.md beside this skill and the repo's own writing style guide. Zero prompts; touches only text the branch changed. Use after /work and before /test-plan, when the user says 'trim the comments', 'clean up the docs on this branch', or invokes /doc-trim."
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
 # Doc Trim — Trim the Branch's Comments and Docs
 
-`/doc-trim` cleans up the text the current branch changed, with zero prompts — invoking it is the confirmation. Code files get the **agent pass**: changed comments and docstrings are trimmed to the agent-facing rules. Human-facing docs get the **human pass**: their changed prose is rewritten in plain language. Everything lands as one commit.
+`/doc-trim` cleans up the text the current branch changed, with zero prompts — invoking it is the confirmation. Code files and agent instruction files get the **agent pass**: changed comments, docstrings, and instructions are trimmed to the agent-facing rules. Human-facing docs get the **human pass**: their changed prose is rewritten in plain language. Everything lands as one commit.
 
 It edits only text the branch added or edited relative to its base, never a whole file.
 
 ## Style rules
 
-The rules are the user's own, in one global file outside every repo, read on every run:
+The rules are `${CLAUDE_SKILL_DIR}/doc-style.md`, read on every run. Each bullet under its four headings is one rule:
 
-- **Global** — `~/.claude/doc-style.md`, with `~` expanded. **Required.** The starter is `${CLAUDE_SKILL_DIR}/doc-style.example.md`.
+- `## Agent-facing` — comments and docstrings in code.
+- `## Agent instructions` — agent instruction files.
+- `## Human-facing` — human-facing docs.
+- `## Never touch` — both passes.
 
-**Format.** The file holds up to three lists, each under one of these headings, spelled exactly:
-
-```markdown
-## Agent-facing
-## Human-facing
-## Never touch
-```
-
-A list is the bullets under its heading, up to the next `## ` heading; each bullet is one rule. Text outside the three headings is ignored. A missing heading means that list is empty. Every section is read on every run.
-
-**Failures are loud.** There is no fallback to "no rules". The file missing, unreadable, empty, or carrying neither `## Agent-facing` nor `## Human-facing` **stops the run** before any edit, with one line naming the absolute path and what is wrong with it, then:
-
-> "Copy `${CLAUDE_SKILL_DIR}/doc-style.example.md` to `~/.claude/doc-style.md`, edit it, and re-run /doc-trim."
-
-**Repo style guide.** Look for the repo's own writing style guide, relative to the repository root:
-
-- `WRITING_STYLE.md`, `STYLE_GUIDE.md`, or `STYLE.md` at the root or under `docs/`.
-- Any writing or style guide the root `CLAUDE.md` or `AGENTS.md` cites by path or link.
+**Repo style guide.** Find the repo's own writing style guides by file name: `git ls-files` filtered case-insensitively for names containing `style_guide`, `style-guide`, `styleguide`, or `writing_style`, or named `STYLE.md`.
 
 Read every guide found. No guide found is normal, and nothing is printed. A guide applies to the human pass only, and **wins over `## Human-facing`** where the two conflict.
 
@@ -45,7 +31,7 @@ Read every guide found. No guide found is normal, and nothing is printed. A guid
 2. Run `git branch --show-current` for `<branch>`. **When it prints nothing** (detached HEAD), stop: "HEAD is detached. Check out a feature branch, then re-run /doc-trim."
 3. **Resolve the default branch** as `/work` does: run `git symbolic-ref refs/remotes/origin/HEAD` and strip the `refs/remotes/origin/` prefix. When that fails, run `git rev-parse --verify origin/main`; `<default>` is `main` when it succeeds, else `master`. **When `<branch>` is `<default>`**, stop: "You're on `<default>`. Run /doc-trim on a feature branch."
 4. **Clean tree.** Run `git status --porcelain`. When it prints anything, untracked files included, stop and name each dirty path: "/doc-trim needs a clean tree because it commits its own edits. Commit these with /commit-all or stash them, then re-run /doc-trim." Gitignored files never appear here, so `/work`'s own docs never trip it.
-5. **Load the rules** per `## Style rules` above, stopping loudly on any failure.
+5. **Load the rules** per `## Style rules` above.
 6. **Find the repo style guide** per `## Style rules`.
 7. **Fetch the base.** Run `git fetch origin <default>`; a failed fetch stops the run with the error. Run `git log --oneline origin/<default>..HEAD`. **When it is empty**, stop: "Nothing on `<branch>` is ahead of origin/<default> — nothing to trim."
 
@@ -53,28 +39,22 @@ Read every guide found. No guide found is normal, and nothing is printed. A guid
 
 8. Run `git diff -U0 -M -C -w --diff-filter=d origin/<default>...HEAD`: three dots, so only the branch's net change counts, even across merges from `<default>`; zero context, rename and copy detection on, whitespace-only changes ignored, deleted files skipped. A moved or reindented file does not count as new.
 9. From each hunk header, record the changed lines of each file by their line numbers in the file as it is now.
-10. **Drop the hard exclusions** by path, before any judgment:
-    - basenames `CLAUDE.md`, `AGENTS.md`, and `SKILL.md`, and every file in a directory that contains a `SKILL.md`;
-    - anything under `.claude/`;
-    - a top-level `agents/` directory, only when the repo has a `.claude-plugin/` directory;
-    - anything under `docs/solutions/`;
-    - basenames matching `*.example.*`;
-    - any gitignored path (`git check-ignore <path>` succeeds);
-    - generated, vendored, lockfile, and binary files.
+10. **Drop the hard exclusions** by path, before any judgment: generated, vendored, lockfile, and binary files.
 11. **Classify each remaining file**, by judgment:
     - **Code** — source in a language with comments or docstrings. It gets the agent pass.
-    - **Human-facing doc** — prose written for people: a README, a user guide, a docs page, a changelog. It gets the human pass. A file agents read as a prompt (a PR or issue template, for example) is not human-facing.
+    - **Agent instructions** — prose an agent reads as instructions: `CLAUDE.md`, `AGENTS.md`, `SKILL.md` and the files beside it, agent prompt files, and PR or issue templates. It gets the agent pass.
+    - **Human-facing doc** — prose written for people: a README, a user guide, a docs page, a changelog. It gets the human pass.
     - **Other** — everything else, including config, data, notebooks, and `.vue`, `.svelte`, and `.html` files. Skipped.
 12. **Record the in-scope units** of each classified file, with their line ranges:
     - Code: a comment block (consecutive comment lines) or a docstring is in scope when any of its lines is a changed line, and is judged whole.
-    - Human-facing doc: the paragraph, list item, or table row that contains a changed line.
+    - Agent instructions and human-facing docs: the paragraph, list item, or table row that contains a changed line.
 
 ## Phase 3: Edit
 
 Edit each in-scope unit with Edit, in the main session. Never touch a line outside a recorded unit.
 
 13. **Never-touch class, both passes.** Leave every unit the `## Never touch` list names unchanged — directive comments, shebangs, license headers, hidden markers, docstrings read at runtime, and the rest of that list. Also leave every comment that shares a line with code.
-14. **Agent pass (code files).** Trim each in-scope comment or docstring to the `## Agent-facing` rules. When nothing worth keeping remains, delete the comment or docstring, unless it falls in the never-touch class.
+14. **Agent pass (code and agent instructions).** Trim each in-scope comment or docstring to the `## Agent-facing` rules, and each instruction unit to the `## Agent instructions` rules. When nothing worth keeping remains, delete it, unless it falls in the never-touch class.
 15. **Human pass (human-facing docs).** Rewrite the prose of each in-scope unit to the `## Human-facing` rules, with the repo style guide winning where they conflict. Edit prose only: fenced and inline code, link targets, frontmatter, MDX and JSX components, and headings stay unchanged (headings carry anchors).
 16. A unit that already meets the rules gets no edit, so a re-run leaves what an earlier run trimmed unchanged. A human-facing file with nothing to change is not reported.
 
