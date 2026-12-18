@@ -1,6 +1,6 @@
 # cc-forge
 
-A personal reference collection of Claude Code skills and agents, built around a `/brainstorm → /blueprint → /work → /test-plan → [/test-plan-walk] → /test-plan-run → [/test-plan-run triage …] → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land` loop with GitHub integration on top.
+A personal reference collection of Claude Code skills and agents, built around a `/brainstorm → /blueprint → /work → [/doc-trim] → /test-plan → [/test-plan-walk] → /test-plan-run → [/test-plan-run triage …] → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land` loop with GitHub integration on top.
 
 This is a **personal showcase**, not a package. Browse, copy the folders or ideas you want into your own `~/.claude/`, and adapt them. The workflows are tuned to one person's setup.
 
@@ -30,6 +30,7 @@ Skills are named by what they do to an artifact: producers take the name of what
 | `/blueprint-deepen` | Stress-tests a plan and strengthens weak sections with targeted research | A high-risk or deep plan needs more confidence |
 | `/blueprint-walk` | **Optional.** Walks a plan one unit at a time with a plain-English teach moment, then accept / modify / remove / add term / skip. `remove` tombstones without renumbering; `add term` captures to the glossary without losing your place. Writes `**Reviewed:**` inline so it's resumable | You want to understand or correct a plan before any code is written |
 | `/work` | Executes a plan unit by unit: one Opus subagent per unit, strictly serial, with the orchestrator reviewing each diff, committing, and stamping the issue. Records a work doc in `docs/work/` — changes, decisions, and deviation cards from a blind scope observer that flags but never blocks — and sends the stale tests workers report to the branch's test inbox. Writes no tests and runs no suite | You have a plan and want it implemented |
+| `/doc-trim` | **Optional.** Trims the branch's changed code comments, docstrings, and agent instruction files (agent pass) and changed human-doc prose (human pass) under `skills/doc-trim/doc-style.md`, the repo's own style guide winning for human docs. Zero prompts; lands its edits as one separate commit and posts no issue stamp | After `/work`, before `/test-plan`, when you want the new comments and docs cut to what a reader needs |
 | `/test-plan` | Proposes the test cases for the branch: three lenses in parallel — spec (no file tools), blast-radius, surface — into a synthesizer that tags each case `browser` (interaction and exact outcomes) or `auto` (DOM-free logic), applies the keep and drop rules, turns the branch's test inbox entries (stale tests from `/work`, test needs from the reviews) into cases, and writes `docs/tests/*.md` with a Drop List; a read-only judge then grades each kept case by severity and cuts cosmetic cases, duplicates, and anything past a per-mode budget, marking each keep or cut in the document, a cut case staying in place with its reason. When the doc already exists, plans only the open inbox entries and appends them (inbox mode). Renders an HTML report beside the doc. Stops for review; writes no test files | Work is done and you want a reviewable list of what to test |
 | `/test-plan-walk` | **Optional.** Walks a test plan one `T-NNN` case at a time as compact cards with a recommendation and the judge's line, skipping the cases the judge cut, then keep / explain / cut / term. Cut takes one of twelve coded reasons; `/test-plan-run` never runs a cut case. Writes `**Walk:**` inline so it's resumable | You want to cut the tests not worth writing before any of them run |
 | `/test-plan-run` | Runs the open cases of one scope of a reviewed test plan — `auto` writes the tests through an outside-observer writer that never sees the diff and runs the assurance filters (collect, pass, 3 reruns), `browser` drives the flows (against the worktree's `/stack` when one is configured). Finished cases are skipped; failed, discarded, and blocked cases wait for your decision. Records `Status:`, a `**Filter:**` line, and a `## Receipts` block in the doc, keeps runner output and diffs as evidence beside it, and opens an HTML report with a triage template; pasting the template back applies your `retry` / `bug` / `update` / `drop` answers (a blank line takes the recommendation) and runs what they reopened. An `auto` run's pre-run first runs each touched test file once and sends any failing stale test nothing covers to the inbox. Leaves the tests uncommitted for `/open-pr` | `/test-plan-run [auto\|browser]`; no argument runs auto then browser; `/test-plan-run triage <doc-stem>` is the pasted template |
@@ -114,14 +115,14 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 
 **Feature development** (bracketed steps optional; the primary checkout stays on `main`):
 ```
-/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-deepen] → [/blueprint-walk] → /tree <issue> → /work → /test-plan → [/test-plan-walk] → /test-plan-run → [/test-plan-run triage …] → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land
+/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-deepen] → [/blueprint-walk] → /tree <issue> → /work → [/doc-trim] → /test-plan → [/test-plan-walk] → /test-plan-run → [/test-plan-run triage …] → /open-pr → /quick-review | /deep-review → [/review-sweep] → /review-walk → /review-push → /land
 ```
 
 `/test-plan-run triage …` is the triage loop: paste the report's triage template back, repeating while anything needs a decision. Run `/test-plan` again only to plan new inbox entries, such as the test needs `/review-walk` and `/review-sweep` send.
 
 **Multi-feature initiative:**
 ```
-/initiative → /blueprint <workstream> → /work → /test-plan → /test-plan-run → /initiative <path>   # repeat per workstream
+/initiative → /blueprint <workstream> → /work → [/doc-trim] → /test-plan → /test-plan-run → /initiative <path>   # repeat per workstream
 ```
 
 `/tree` puts the issue's branch in its own worktree directory and moves the session into it; `/land` tears down its `/stack` and removes the worktree on merge.
