@@ -35,4 +35,3 @@ Copy to ~/.claude/doc-style.md and edit; /doc-trim reads only the bullets under 
 - Hidden markers, for example `<!-- cc-forge-log v1 -->`.
 - A docstring that is a function's only body.
 - Docstrings read at runtime: doctests, CLI help, and schema or tool descriptions built from `__doc__`.
-- When unsure whether a comment belongs here, leave it.
