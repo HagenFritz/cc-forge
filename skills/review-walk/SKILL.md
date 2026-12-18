@@ -478,9 +478,8 @@ After all findings are terminal:
   one *is* session-scoped: count the confirmation lines from Add term. A capture that
   reported the term was already present counts too. Omit the line when none.
 - Stamp the walk outcome (§6a).
-- Next step, one line: if any `done` finding changed code, check for an open PR
-  (`gh pr view --json state,number`). Open PR → suggest `/review-push`. No PR → `/open-pr`.
-  When open inbox entries were listed, `/test-plan` and `/test-plan-run` come first.
+- Next step, one line: suggest `/push`, which commits any applied fixes, opens a PR when
+  none exists, and posts the review outcomes. When open inbox entries were listed, `/test-plan` and `/test-plan-run` come first.
 
 ### 6a. Stamp the Walk Outcome
 

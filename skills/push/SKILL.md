@@ -39,7 +39,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
     - `git push -u origin <branch>`. **On rejection** (the remote advanced), stop and report the error, and post no comment.
     - When the commit list is non-empty, write a comment holding a "New commits" list to a temp file with the Write tool and post it: `gh pr comment <number> --body-file <temp-file>`. When the list is empty, post no "New commits" comment.
     - Run Phase 6 with `<pr-number>` = `<number>`, even when the commit list was empty.
-    - Print the PR URL and Phase 6's report line, and stop. No stamp and no Next line.
+    - Print the PR URL and Phase 6's report line when it produced one, and stop. No stamp and no Next line.
 
 ## Phase 5: Open a new PR
 
@@ -53,7 +53,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
     gh pr create --title "<title>" --body-file <temp-file>
     ```
     `<pr-number>` is the trailing path segment of the URL `gh pr create` printed. Then run Phase 6.
-15. Print the PR URL and Phase 6's report line, followed by: Next: `/quick-review` or `/deep-review`, then `/review-sweep`, `/review-walk`, `/review-push`, `/land`.
+15. Print the PR URL and Phase 6's report line when it produced one, followed by: Next: `/quick-review` or `/deep-review`, then `/review-sweep`, `/review-walk`, `/push` again, `/land`.
 16. **Post an issue-log stamp on the linked issue** (skip when `<issue-number>` is none). Compose the body below, write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
     ```markdown
     <!-- cc-forge-log v1: {"skill":"push","event":"pr-created","pr":<pr-number>} -->
@@ -71,7 +71,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
 
 Run from Phase 4 or Phase 5 with `<pr-number>`. It reads the review doc and never edits it; a failure here is reported in its line and never undoes the push or the PR.
 
-17. **Find the doc.** Walk `docs/reviews/*.md` newest first (lexicographic on the `YYYY-MM-DD-NNN-` prefix) and take the first whose frontmatter `target:` matches: `target:` is a branch, `PR #N`, or `PR #N | branch`, and it matches when the branch side equals `<branch>` or `N` equals `<pr-number>`. No match → report "no review doc for this branch" and stop the phase. `<doc-stem>` is its basename without `.md`.
+17. **Find the doc.** Walk `docs/reviews/*.md` newest first (lexicographic on the `YYYY-MM-DD-NNN-` prefix) and take the first whose frontmatter `target:` matches: `target:` is a branch, `PR #N`, or `PR #N | branch`, and it matches when the branch side equals `<branch>` or `N` equals `<pr-number>`. No match → stop the phase silently, with no report line. `<doc-stem>` is its basename without `.md`.
 18. **Read what is already posted.** Get the login with `gh api user --jq .login`, then every PR comment's first line, paged so long PRs are complete (`gh pr view --json comments` caps near 100):
     ```bash
     gh api --paginate repos/<owner>/<repo>/issues/<pr-number>/comments --jq '.[] | select(.user.login == "<login>") | .body | split("\n")[0]'
@@ -83,7 +83,7 @@ Run from Phase 4 or Phase 5 with `<pr-number>`. It reads the review doc and neve
     <!-- cc-forge-review v1: {"doc":"<doc-stem>","posted":{"<id>":"<status>"}} -->
     ```
     The marker follows the issue-log spec's encoding rules (no `--` inside it, strict JSON). Write the body to a temp file with the Write tool and post it with `gh pr comment <pr-number> --body-file <temp-file>`, never inlined, per [the issue-log spec's posting rule](../issue-log/SKILL.md#posting).
-21. **Report** one line: "Review outcomes: posted <n> from `<doc-stem>`", or the skip line from step 17 or 19, or the error.
+21. **Report** one line: "Review outcomes: posted <n> from `<doc-stem>`", or the skip line from step 19, or the error.
 
 ## Rules
 

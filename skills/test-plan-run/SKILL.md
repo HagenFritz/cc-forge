@@ -142,7 +142,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in delete-only revise dispatches carrying only `redundant` targets, at most one per file — each still carries the test directories and conventions; the digest and fixtures may be empty — confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
 
-9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/open-pr` commits them. Never `git add`, never commit, never push, never stash.
+9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/push` commits them. Never `git add`, never commit, never push, never stash.
 
 #### `browser`
 
@@ -219,7 +219,7 @@ A no-argument run that covered two modes stamps **once per mode**, each with its
 - **It never edits or writes a test file in the main session.** Every test change goes through the writer and the checks in [writing into an existing file](../test-protocol/SKILL.md#writing-into-an-existing-file); a whole-file delete is the one thing it does itself. When the writer refuses or fails, the case is `blocked — writer refused`.
 - **It never rewrites a test on disk**, past the narrow changes [the spec](../test-protocol/SKILL.md#what-a-re-run-does) allows: a within-file `delete`, a `redundant`, or a discard removing its named test, an `update` correcting its stale check, and a triage `bug` rewrite of a discarded case. There is no `--rewrite` flag and no prompt that offers one; a triage answer is how a human asks for anything else.
 - **It never runs a finished case again.** No flag or argument forces one, and a case awaiting triage waits for a triage paste.
-- **It never runs the suite.** Only this run's new or re-verified tests, the gate's single targets, and the pre-run's touched test files, per the spec — CI runs the suite once, off `/open-pr`'s push.
+- **It never runs the suite.** Only this run's new or re-verified tests, the gate's single targets, and the pre-run's touched test files, per the spec — CI runs the suite once, off the push `/push` makes.
 - **It never commits, pushes, or stashes.** The tests land in the working tree and stay there.
 - **It never dispatches a lens or the synthesizer**, and no triage answer reaches one. A document that does not exist, and an inbox entry nobody has decided on, are `/test-plan`'s to plan.
 - **It never calls `AskUserQuestion`.** A decision the run cannot make goes into the document and the report, and comes back as a triage paste.

@@ -80,7 +80,7 @@ A mechanical check, not a judgment. The tree started clean, so `HEAD` holds ever
     - One line per changed file: `<absolute-path> — agent` or `<absolute-path> — human`.
     - Every `reverted:` line.
     - `Committed <sha>`, or "Nothing to trim on `<branch>`." when no file changed.
-    - When a commit was made and the branch has an upstream (`git rev-parse --abbrev-ref --symbolic-full-name @{u}` succeeds): "The commit is local — run /open-pr to push."
+    - When a commit was made and the branch has an upstream (`git rev-parse --abbrev-ref --symbolic-full-name @{u}` succeeds): "The commit is local — run /push."
 
 ## Rules
 
