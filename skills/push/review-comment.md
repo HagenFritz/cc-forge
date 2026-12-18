@@ -6,7 +6,7 @@ How `/push` turns a review doc's `Status:` lines into the review-outcome PR comm
 
 For every finding heading (`### P<X>-<N>: <title>`), read `Status:` and, when present, `File(s):`, `Tracking:`, `Skip reason:`, `Applied:`, and `**Sent to tests:**`. A `**Sweep:**` line beginning `implemented` counts as `Applied:`.
 
-- `done` with `Applied:` is **Fixed**. A `done` finding with a `**Sent to tests:**` value also goes in **Sent to tests**; one with no `Applied:` is **sent to tests only**, never listed under Fixed or counted as fixed.
+- `done` with `Applied:` is **Fixed**. A `done` finding with a `**Sent to tests:**` value also goes in **Sent to tests**; one with no `Applied:` is **sent to tests only**, never listed under Fixed or counted as fixed. A `done` finding with neither `Applied:` nor `**Sent to tests:**` is **Fixed**, described from its `Fix:` line.
 - `deferred` is **Deferred**, with its `Tracking:` ref.
 - `wont-fix` is **Skipped (won't fix)**, with its skip reason (`<code> — <free text>`; older docs may carry free text only or none).
 - `open` and `in-progress` are not posted; they are counted for the still-open line.
