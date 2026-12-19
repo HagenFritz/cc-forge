@@ -335,8 +335,6 @@ P4s are one roll-up row each. Counts appear once per tier.
 On a clean review there is no document and no table. The report says the review found no
 issues and, when the synthesizer dropped anything, prints the same `**Dropped:**` count
 line followed by every returned drop line, each with the rule or reason that dropped it.
-It closes with [the clean-review next step](#the-next-steps-block), never the two-item
-block.
 
 Review docs are written under `docs/reviews/`, which is gitignored — they are local
 working artifacts, not committed repo content. `/review-walk` reads them from the working
