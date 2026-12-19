@@ -1,12 +1,14 @@
 ---
 name: tldr
-description: Cap the next response at N sentences and state it in plain language. Invoke as `/tldr <n> [question]` — the leading integer is the ceiling, everything after it is the prompt to answer. Use when the user says "in two sentences", "answer briefly", "explain it simply", "keep it to N sentences", or invokes /tldr. One-shot — applies to this response only.
-argument-hint: "<n> [question]"
+description: Cap the next response at N sentences and state it in plain language. Invoke as `/tldr <n> [each] [question]` — the leading integer is the ceiling, `each` right after it caps each list item instead of the whole answer, everything after is the prompt to answer. Use when the user says "in two sentences", "answer briefly", "explain it simply", "keep it to N sentences", or invokes /tldr. One-shot — applies to this response only.
+argument-hint: "<n> [each] [question]"
 ---
 
 Answer in **at most N sentences**, in **plain, direct language**, where N is the leading integer of the arguments.
 
 Everything after that integer is the actual prompt — answer it. If nothing follows the integer, apply the cap to the answer for the user's previous turn or their next message.
+
+If the word right after the integer is `each`, it is not part of the prompt: follow `## Per item` instead of capping the whole answer.
 
 ## Rules
 
@@ -22,6 +24,16 @@ Everything after that integer is the actual prompt — answer it. If nothing fol
 
 Code blocks, file paths, command lines, and list items in a fenced block. Prose sentences are counted.
 
+## Per item
+
+`/tldr <n> each [question]` answers as a list and caps each item, not the whole answer, at N sentences. `each` counts only right after N; later in the question it is an ordinary word.
+
+- At most one lead-in sentence before the list, and nothing after it.
+- The question decides how many items there are; only each item's length is capped.
+- Bullets, or a numbered list when order matters.
+- The `## Rules` apply within each item.
+- Each item counts against N even though it is a list item.
+
 ## Invalid input
 
 If N is missing, not a positive integer, or the arguments are only a question with no leading number, say so in one sentence and answer normally.
@@ -33,3 +45,8 @@ If N is missing, not a positive integer, or the arguments are only a question wi
 
 `/tldr 1 should I use a worktree here?`
 > Yes — the plan is ready, so run `/tree <issue>` and start a fresh session in the printed path.
+
+`/tldr 1 each which tests failed and why?`
+> Two tests failed.
+> - `test_login_redirect` fails because login now redirects to `/home`, not `/dashboard`.
+> - `test_token_refresh` times out because the mock server never sends a refresh token.
