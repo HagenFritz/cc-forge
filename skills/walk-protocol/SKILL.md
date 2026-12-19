@@ -45,6 +45,11 @@ single question — even when every remaining item has the same obvious answer a
 batch would be faster. The walk exists so each item is actually looked at; a shortcut
 that skips presentation defeats the point of running it.
 
+**One exception:** `review-walk`'s opt-in batch keyword may offer one batch before the
+first card, approved by one all-or-nothing reply and listing every item before any
+write; each item is rechecked before it applies, and items it does not decide are
+walked as cards.
+
 Items already carrying a terminal verdict are passed over silently, not offered.
 
 ## Resume
@@ -97,10 +102,13 @@ inputs, its calls, and how the line renders. This section covers the walk's own 
 call another skill wrote into the doc is an input to the walk, not its output. What is shared:
 
 - **Computed when the walk reaches the item** — never in an up-front pass over the doc.
+  The one exception is the up-front pass of `review-walk`'s batch mode (see Walk
+  order); every card still computes its own at reach time.
 - **Shown on the card, never written to the doc.** It is not a verdict and never touches
   the state field.
 - **It never acts.** Only the user's reply records a verdict, edits code, or files
-  anything; a recommendation the user ignores leaves no trace.
+  anything; a recommendation the user ignores leaves no trace. In a batch, the user's
+  all-or-nothing yes is that reply.
 
 ## Write protocol
 
