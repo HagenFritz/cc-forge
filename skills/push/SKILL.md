@@ -39,7 +39,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
     - `git push -u origin <branch>`. **On rejection** (the remote advanced), stop and report the error, and post no comment.
     - When the commit list is non-empty, write a comment holding a "New commits" list to a temp file with the Write tool and post it: `gh pr comment <number> --body-file <temp-file>`. When the list is empty, post no "New commits" comment.
     - Run Phase 6 with `<pr-number>` = `<number>`, even when the commit list was empty.
-    - Print the PR URL and stop. No stamp and no Next line.
+    - Print the PR URL, followed by: Next: `/test-plan` after the review push; `/reflect` (optional), then `/land`, after the tests push; `/land` after the reflect push. Then stop; post no stamp.
 
 ## Phase 5: Open a new PR
 
@@ -53,7 +53,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
     gh pr create --title "<title>" --body-file <temp-file>
     ```
     `<pr-number>` is the trailing path segment of the URL `gh pr create` printed. Then run Phase 6.
-15. Print the PR URL, followed by: Next: `/quick-review` or `/deep-review`, then `/review-sweep`, `/review-walk`, `/push` again, `/land`.
+15. Print the PR URL, followed by: Next: `/quick-review` or `/deep-review`, then `/review-sweep`, `/review-walk`, `/push` again, `/test-plan`, `/test-plan-run`, `/push` again, `/reflect` → `/push` (optional), `/land`.
 16. **Post an issue-log stamp on the linked issue** (skip when `<issue-number>` is none). Compose the body below, write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
     ```markdown
     <!-- cc-forge-log v1: {"skill":"push","event":"pr-created","pr":<pr-number>} -->

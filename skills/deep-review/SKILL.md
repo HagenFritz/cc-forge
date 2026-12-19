@@ -254,12 +254,6 @@ This review supplies its own `### Review Agents Used` section, between the Findi
 - review-synthesizer (synthesis + document)
 ```
 
-When the diff touches UI, append exactly one offer line after the spec's next-steps block — nothing else follows it:
-
-```markdown
-**Browser testing** — run `/test-plan-run browser` to drive the test plan's browser cases against the running app.
-```
-
 ### Important: P1 Findings Block Merge
 
 Follow [the review-protocol spec](../review-protocol/SKILL.md#important-p1-findings-block-merge) — it owns the rule that P1 findings block the merge and must be presented prominently.
