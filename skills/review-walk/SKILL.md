@@ -9,11 +9,13 @@ description: >
   takes implement / defer / won't fix / add term / explain / send to tests — or free
   text. Defer files a tracking issue through /issue-from-context; won't fix records a
   coded reason; send to tests hands the finding's test need to the branch's test inbox.
-  `Status:` is updated inline in the doc so progress is durable and resumable. Triggers
-  on phrases like "walk the review", "step through the review", "review-walk", or
-  passing a path to a docs/reviews/*.md file.
+  `Status:` is updated inline in the doc so progress is durable and resumable.
+  `/review-walk batch` first lists the findings where the walk's call and the sweep's
+  Fable call agree and applies them all on one yes. Triggers on phrases like "walk the
+  review", "step through the review", "review-walk", or passing a path to a
+  docs/reviews/*.md file.
 user-invocable: true
-argument-hint: "[path to docs/reviews/*.md]"
+argument-hint: "[batch] [path to docs/reviews/*.md]"
 allowed-tools: Bash, Read, Edit, Write, Agent, Skill
 ---
 
@@ -33,9 +35,22 @@ what is specific to a review doc is written here.
 
 **Invoking the walk is the confirmation.** There is no "proceed?" prompt, no "ready?"
 prompt, and no per-group gate. The walk never calls `AskUserQuestion`: every question is a
-plain-text numbered list the user answers with a number.
+plain-text numbered list the user answers with a number, except
+[Batch mode](#batch-mode)'s `y` / `n`.
 
 ## Step 1: Resolve the Doc Path
+
+Read the argument as **a leading token, then the rest**, as
+[`/test-plan-run`'s Input](../test-plan-run/SKILL.md#input) does. The token is checked
+against the closed set `batch`:
+
+- **`batch`** → batch mode: [Batch mode](#batch-mode) runs before the first card.
+  Whatever remains is the path.
+- **No leading token, or an argument that is only a path** → a plain walk.
+- **A leading token that is not in the set and is not a path** → name it in one sentence
+  and run a plain walk.
+
+Then:
 
 - If the user passed a path, use it. Verify the file exists with `ls`.
 - If no path was passed, auto-discover the newest review doc:
@@ -71,6 +86,76 @@ Parse every finding's `Status:` line:
    > "Walk already complete. N findings — n done / n deferred / n wont-fix."
 
 Open with one line — `Walking <path>: N findings, n remaining.` — then render the first card.
+In batch mode, an `in-progress` resume point is walked first as a card; then
+[Batch mode](#batch-mode) runs before any other card.
+
+## Batch mode
+
+Only when Step 1 read the `batch` token. This is the one batch
+[the walk-protocol allows](../walk-protocol/SKILL.md#walk-order), and it is offered once,
+before the first card.
+
+**Candidates.** A finding is a candidate when all of these hold:
+
+- its `Status:` is `open`;
+- it carries a `**Fable:**` line that parses, per [Comparing with Fable](#comparing-with-fable);
+- its `Fix:` has no lettered options;
+- the walk's call, computed now as [The recommendation](#the-recommendation) computes it for
+  a card — cited code read, the same inputs, the Fable line read only to compare — agrees
+  with Fable's per [Comparing with Fable](#comparing-with-fable).
+
+A split call, Fable's `needs you`, a walk call of `none` or `defer`, and an `in-progress`
+finding are never candidates.
+
+**No candidates** → one line, `Batch: no findings where the walk and Fable agree.`, then
+the normal walk.
+
+**The message.** One line per candidate in walk order, then the question:
+
+```
+Batch: <n> findings where the walk and Fable agree.
+
+- P<X>-<N>: <title> — <call>: <why> · <files> · low confidence
+- …
+
+Apply all <n>? y / n
+```
+
+`<call>` is `implement`, `wont-fix, <code>`, or `send to tests`; `<why>` is the walk's
+reason, one sentence under the card's [`/tldr`](../tldr/SKILL.md) rule. `<files>` is the
+card's Files list, comma-separated, for an implement or send to tests; a won't-fix has
+none. `low confidence` appears only when the doc rates the finding `low`. Omit an empty
+segment with its ` · `.
+
+**The reply** is `y` or `n`. Any other reply re-shows the `Apply all` line and waits.
+
+- **`n`** → nothing is written. The normal walk starts at the first non-terminal finding.
+- **`y`** → for each candidate in walk order:
+  1. **Recheck.** Re-read the cited code and recompute the call as above, counting the
+     verdicts this batch has already recorded. The call still matches when the action and,
+     for won't-fix, the code are the same as the line listed. When it does not, leave the
+     finding `open` and mark it `→ card`.
+  2. **Apply** through the card's own action, claim first and anchored per the
+     [Edit anchoring rule](#edit-anchoring-rule):
+     - implement → [Implement](#implement) steps 1–3, following the doc's `Fix:`. When the
+       fix is unclear, reset `Status:` to `open` and mark it `→ card` instead of asking.
+     - won't-fix → [Won't fix](#wont-fix) as an accepted Recommendation, recorded per
+       [Skip reason format](#skip-reason-format) as `<code> — as recommended: <why>`.
+     - send to tests → [Send to tests](#send-to-tests) steps 1–4. An inbox write that fails
+       leaves the finding `in-progress` as that section says; mark it `→ card`.
+
+  The actions' one-line messages to the user are held. After the last candidate, one block:
+
+  ```
+  Batch: <k> of <n> applied.
+  - P<X>-<N> — done: <files changed>, sent to tests as I-<NNN>   ← each part only when it applies
+  - P<X>-<N> — wont-fix, <code>
+  → card: P<X>-<N> — <why it was not applied>
+  ```
+
+  Then the normal walk per Step 2's resume rules: an `in-progress` finding first, then every
+  non-terminal finding in walk order, each card computing its own recommendation when it is
+  reached.
 
 ## Step 3: Read, Recommend, Render
 
@@ -237,8 +322,10 @@ Map the reply to one action:
 | anything else | The "just tell me" path: the user is giving direction or asking something the verbs don't cover. Answer it in as few sentences as it needs and re-show the action line. Self-loop. |
 
 **Every finding is presented individually and gets its own reply.** Never collapse several
-findings into one card, never offer a batch verdict, never skip a card because the answer
-looks obvious. The walk exists so each finding is looked at.
+findings into one card, never skip a card because the answer looks obvious, and never offer
+a batch verdict outside [Batch mode](#batch-mode), per
+[the walk-protocol](../walk-protocol/SKILL.md#walk-order). The walk exists so each finding
+is looked at.
 
 ## Step 5: Actions
 
@@ -523,7 +610,9 @@ review doc's path rides in `paths`.
 - Never fabricate `Confidence:` or `Category:` when the doc lacks them; omit the field.
 - Never skip the user's chosen action (don't "implement" when they said "defer").
 - **Walk order is fixed: `P1-* → P2-* → P3-* → P4-*`, every finding on its own card with its own
-  reply.** Never reorder, never batch, never offer a group-level verdict.
+  reply.** Never reorder, and outside [Batch mode](#batch-mode), per
+  [the walk-protocol](../walk-protocol/SKILL.md#walk-order), never batch or offer a
+  group-level verdict.
 - **Add term and Explain never advance the walk.** They touch neither `Status:` nor code.
 - **An accepted won't-fix recommendation writes its reason** on `Skip reason:`, marked
   `as recommended:`. Nothing else of the Recommendation reaches the doc, per
