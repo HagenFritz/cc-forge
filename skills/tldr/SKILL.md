@@ -26,13 +26,11 @@ Code blocks, file paths, command lines, and list items in a fenced block. Prose 
 
 ## Per item
 
-`/tldr <n> each [question]` answers as a list and caps each item, not the whole answer, at N sentences. `each` counts only right after N; later in the question it is an ordinary word.
+`/tldr <n> each [question]` answers as a list and caps each item, not the whole answer, at N sentences.
 
-- At most one lead-in sentence before the list, and nothing after it.
+- At most one lead-in sentence before the list — the one exception to the no-preamble rule; it carries the answer's gist, never restates the question.
 - The question decides how many items there are; only each item's length is capped.
 - Bullets, or a numbered list when order matters.
-- The `## Rules` apply within each item.
-- Each item counts against N even though it is a list item.
 
 ## Invalid input
 
