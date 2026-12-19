@@ -79,15 +79,18 @@ Parse every finding's `Status:` line:
    unattended run, not by a walk** — a half-applied edit may already be in the working tree.
    Say so on the card, show what that run claimed it was doing, and let the user look at the
    tree first. Never write `**Applied:**` over it on a later Implement: that field records
-   what *this walk* changed, and the walk did not make those edits.
+   what *this walk* changed, and the walk did not make those edits. A finding this
+   session's [Batch mode](#batch-mode) left `in-progress` is the walk's own claim, not an
+   unattended run's: it resumes as a normal card, and a later Implement or Send to tests
+   writes `**Applied:**` for the edits the batch made.
 2. Else, start at the first non-terminal finding in walk order. Terminal statuses are
    `done`, `deferred`, `wont-fix`. `open` is non-terminal.
 3. If every finding is terminal, report completion and exit:
    > "Walk already complete. N findings — n done / n deferred / n wont-fix."
 
 Open with one line — `Walking <path>: N findings, n remaining.` — then render the first card.
-In batch mode, an `in-progress` resume point is walked first as a card; then
-[Batch mode](#batch-mode) runs before any other card.
+In batch mode, [Batch mode](#batch-mode) runs before any card, an `in-progress` resume
+point included; that finding is walked as a card after the batch.
 
 ## Batch mode
 
@@ -102,10 +105,8 @@ before the first card.
 - its `Fix:` has no lettered options;
 - the walk's call, computed now as [The recommendation](#the-recommendation) computes it for
   a card — cited code read, the same inputs, the Fable line read only to compare — agrees
-  with Fable's per [Comparing with Fable](#comparing-with-fable).
-
-A split call, Fable's `needs you`, a walk call of `none` or `defer`, and an `in-progress`
-finding are never candidates.
+  with Fable's per [Comparing with Fable](#comparing-with-fable), and that call is
+  `implement`, `wont-fix`, or `send to tests`.
 
 **No candidates** → one line, `Batch: no findings where the walk and Fable agree.`, then
 the normal walk.
@@ -153,9 +154,7 @@ segment with its ` · `.
   → card: P<X>-<N> — <why it was not applied>
   ```
 
-  Then the normal walk per Step 2's resume rules: an `in-progress` finding first, then every
-  non-terminal finding in walk order, each card computing its own recommendation when it is
-  reached.
+  Then the normal walk (Step 2 resume rules).
 
 ## Step 3: Read, Recommend, Render
 
@@ -610,8 +609,7 @@ review doc's path rides in `paths`.
 - Never fabricate `Confidence:` or `Category:` when the doc lacks them; omit the field.
 - Never skip the user's chosen action (don't "implement" when they said "defer").
 - **Walk order is fixed: `P1-* → P2-* → P3-* → P4-*`, every finding on its own card with its own
-  reply.** Never reorder, and outside [Batch mode](#batch-mode), per
-  [the walk-protocol](../walk-protocol/SKILL.md#walk-order), never batch or offer a
+  reply.** Never reorder, and outside [Batch mode](#batch-mode) never batch or offer a
   group-level verdict.
 - **Add term and Explain never advance the walk.** They touch neither `Status:` nor code.
 - **An accepted won't-fix recommendation writes its reason** on `Skip reason:`, marked

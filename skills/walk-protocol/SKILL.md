@@ -45,11 +45,10 @@ single question — even when every remaining item has the same obvious answer a
 batch would be faster. The walk exists so each item is actually looked at; a shortcut
 that skips presentation defeats the point of running it.
 
-**One exception: `review-walk`'s batch mode.** Only when the user opens the walk with
-its explicit batch keyword may it offer one batch, before the first card: it lists
-every item it holds individually before any write, takes one all-or-nothing reply, and
-walks every item it does not decide as a normal card. `review-walk` defines what the
-batch holds. No other walk has a batch, and nothing here lets one offer it.
+**One exception:** `review-walk`'s opt-in batch keyword may offer one batch before the
+first card, approved by one all-or-nothing reply and listing every item before any
+write; each item is rechecked before it applies, and items it does not decide are
+walked as cards.
 
 Items already carrying a terminal verdict are passed over silently, not offered.
 
