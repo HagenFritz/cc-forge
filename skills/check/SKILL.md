@@ -131,5 +131,6 @@ After browser flows, print one line with how many worked, failed, and were skipp
 
 ## Rules
 
+- **User-invoked only** — by slash command or plain-English ask, either one. Never start it on your own initiative, and never from inside another skill.
 - Never skip hooks (no `--no-verify`).
 - Never push, and never post an issue stamp.
