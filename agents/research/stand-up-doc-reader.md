@@ -14,7 +14,7 @@ Your dispatch prompt names the mode. If a value below is missing, say which and 
 ### `full` mode
 
 1. **The issue**: `{number, title, branches}`.
-2. **Its docs**: a list of `{path, kind, mtime, linkedBy}`. `path` is absolute. `kind` is `work`, `plan`, `review`, `brainstorm` or `test`. `linkedBy` is `target`, `filename`, `work-plan`, `plan-text` or `plan-origin`.
+2. **Its docs**: a list of `{path, kind, mtime, linkedBy}`. `path` is absolute. `kind` is `work`, `plan`, `review` or `brainstorm`. `linkedBy` is `target`, `filename`, `work-plan`, `plan-text` or `plan-origin`.
 3. **Its PR bodies**, inline: a list of `{number, title, state, body}`. Possibly empty.
 
 ### `blockers-only` mode
@@ -28,7 +28,7 @@ Read each doc with `Read`. Take facts only from these parts:
 - **work** doc: the frontmatter and the `## Decisions` section.
 - **plan**: the `## Overview` and `## Open Questions` sections. A paused plan says so in its own prose, for example `**Paused (2026-01-08):** waiting on the pricing decision` or a heading like `### Resolve Before Work (product, paused)`. The frontmatter `status:` is unreliable; never treat it as paused or done on its own. A plan whose text says `status: completed` and records its decisions is not a blocker.
 - **review** doc: the `**Status:**` lines under each `### P<X>-<N>` heading.
-- **brainstorm** and **test** docs: the frontmatter and the first section only.
+- **brainstorm** doc: the frontmatter and the first section only.
 - **PR bodies**: the whole body as passed. Never fetch anything.
 
 Rules:

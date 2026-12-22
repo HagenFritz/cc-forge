@@ -1,19 +1,18 @@
 ---
 name: walk-protocol
 description: >
-  Shared specification for the four walk skills — brainstorm-walk, blueprint-walk,
-  review-walk, and test-plan-walk. Owns the rules every walk obeys identically: walk
-  order, the action self-loop contract, the computed-recommendation rules, the
-  edit-anchoring and re-read discipline, the claim-first rule, the term-capture side
-  buffer, and the summary-and-stamp shape. Not user-invocable; the walks cite it and
-  restate none of it.
+  Shared specification for the three walk skills — brainstorm-walk, blueprint-walk,
+  and review-walk. Owns the rules every walk obeys identically: walk order,
+  the action self-loop contract, the computed-recommendation rules, the edit-anchoring
+  and re-read discipline, the claim-first rule, the term-capture side buffer, and the
+  summary-and-stamp shape. Not user-invocable; the walks cite it and restate none of it.
 user-invocable: false
 disable-model-invocation: true
 ---
 
 # Walk Protocol Specification (v1)
 
-Four skills walk a document interactively, one item at a time, recording verdicts
+Three skills walk a document interactively, one item at a time, recording verdicts
 inline so the walk resumes across sessions:
 
 | Skill | Artifact | Item | State field |
@@ -21,7 +20,6 @@ inline so the walk resumes across sessions:
 | [`brainstorm-walk`](../brainstorm-walk/SKILL.md) | `docs/brainstorms/*-requirements.md` | `R`-bullet | `**Reviewed:**` |
 | [`blueprint-walk`](../blueprint-walk/SKILL.md) | `docs/plans/*.md` | implementation unit | `**Reviewed:**` |
 | [`review-walk`](../review-walk/SKILL.md) | `docs/reviews/*.md` | finding | `**Status:**` |
-| [`test-plan-walk`](../test-plan-walk/SKILL.md) | `docs/tests/*.md` | `T-NNN` case | `**Walk:**` |
 
 This file is the single source of truth for every rule that applies to more than one
 of them. Walk skills embed only their own artifact-specific prose — path resolution,
@@ -78,7 +76,7 @@ is a **thing to build** and is accepted, modified, or removed; a review finding 
 **proposed fix** and is implemented, deferred, or declined. What is shared is the
 shape:
 
-- Every walk offers **add term**, and it behaves identically in all four.
+- Every walk offers **add term**, and it behaves identically in all three.
 - Actions are either **advancing** (they record a verdict and move to the next item) or
   **self-loops**.
 - **A self-loop changes no state.** It does its work, then re-asks the same action
@@ -96,10 +94,10 @@ skip verb at all.
 
 ## A computed recommendation
 
-Used only by the walks that put a recommendation on the card — `review-walk` and
-`test-plan-walk`; a walk that shows none skips this section. Each such walk owns its
-inputs, its calls, and how the line renders. This section covers the walk's own call; a
-call another skill wrote into the doc is an input to the walk, not its output. What is shared:
+Used only by a walk that puts a recommendation on the card, today `review-walk`; a walk
+that shows none skips this section. Such a walk owns its inputs, its calls, and how the
+line renders. This section covers the walk's own call; a call another skill wrote into the
+doc is an input to the walk, not its output. The rules:
 
 - **Computed when the walk reaches the item** — never in an up-front pass over the doc.
   The one exception is the up-front pass of `review-walk`'s batch mode (see Walk
@@ -167,9 +165,7 @@ than inserting a second one.
 ### Destructive actions
 
 An action that rewrites or withdraws the doc's own text is **destructive** and is
-gated the same way in every walk. `test-plan-walk`'s `cut` is not one: it changes only the
-case's state lines and leaves its text in place, so neither this gate nor the tombstone
-rule below applies to it.
+gated the same way in every walk.
 
 1. Ask the user what is wrong, in their words.
 2. Claim the item.

@@ -15,7 +15,7 @@ const PROD_PR_LIMIT = '300'
 const GRAPHQL_BATCH = 100
 const BODY_REF = /\b(?:related to|close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d{1,9})\b/i
 const MARKER = /^<!-- cc-forge-log v(\d+): (\{.*\}) -->$/
-const DOC_DIRS = { work: 'work', plans: 'plan', reviews: 'review', brainstorms: 'brainstorm', tests: 'test' }
+const DOC_DIRS = { work: 'work', plans: 'plan', reviews: 'review', brainstorms: 'brainstorm' }
 const PLANNING_EVENTS = new Set([
   'requirements-written', 'brainstorm-walk-complete', 'plan-written', 'plan-deepened', 'blueprint-walk-complete', 'side-quest-filed',
 ])
