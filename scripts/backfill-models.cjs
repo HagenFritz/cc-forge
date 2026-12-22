@@ -465,12 +465,6 @@ function planRepo(repo) {
   const pending = []
   for (const doc of repo.docs.values()) {
     if (doc.skip) continue
-    const stamped = doc.copies.find((c) => c.block)
-    if (stamped) {
-      doc.source = 'unfinished'
-      doc.block = stamped.block.replace(/\r\n/g, '\n')
-      continue
-    }
     const { found, hasCreator } = transcriptEntries(doc, repo.touches.get(doc.rel) || [], repo.dropped)
     if (found.length) {
       doc.source = 'transcripts'
@@ -491,6 +485,13 @@ function planRepo(repo) {
       doc.credits = branch.credits
       doc.block = modelsBlock([{ skill: FOLDERS[doc.folder].stage, role: 'main', model: branch.credits[0][0] }])
     }
+  }
+  // A block this script did not write came from a live skill, which stamps only the checkout it ran in.
+  for (const doc of repo.docs.values()) {
+    const stamped = doc.copies.find((c) => c.block)
+    if (!stamped || (doc.skip && !doc.skip.startsWith('no evidence'))) continue
+    if (!doc.skip && doc.block === stamped.block.replace(/\r\n/g, '\n')) doc.source = 'unfinished'
+    else doc.skip = 'one copy carries a live stamp'
   }
 }
 
