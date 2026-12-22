@@ -53,7 +53,7 @@ First run, whole and once, every file that holds a judged test. Then delete ever
 
 **Before deleting a failing test, look at why it fails.** When the code is clearly wrong, fix the code, or report the bug first, then delete the test.
 
-Before removing a helper, fixture, or snapshot it used, search the repo to confirm nothing else uses it. Remove a file left with no tests.
+Before removing a helper, fixture, or snapshot it used, search the repo to confirm nothing else uses it. Remove a file left with no tests and nothing that other files import.
 
 ### Step 3: Run
 
