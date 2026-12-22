@@ -496,8 +496,8 @@ never by the code.
   [the synthesizer does](../../agents/review/review-synthesizer.md) — indent a
   heading-shaped fragment matching `^#{1,6}\s`, escape code-fence markers, and escape a
   bold-field-label shape matching `^\*\*[A-Za-z ]+:\*\*`. An unescaped `**Status:**` in a
-  pasted snippet makes `/push` count an extra issue and a sweep re-run read the
-  wrong status.
+  pasted snippet makes the walk's roll-up stamp count an extra finding and a sweep re-run
+  read the wrong status.
 - **Reason text a skill composes**, rather than the user typing it, is one line and is
   neutralized exactly as above; an em dash inside it becomes a comma, since the ` — ` after
   the code is what separates the code from the text.
@@ -569,36 +569,19 @@ After all findings are terminal:
 
 ### 6a. Stamp the Walk Outcome
 
-The stamp fires only here — a walk abandoned before Step 6 posts nothing. Statuses come
-from the doc's `Status:` lines (`done` → implemented, `deferred` → deferred, `wont-fix` →
-skipped), and every `done` finding carrying `Sent to tests:` counts as sent to tests — and
-not as implemented when it has no `Applied:` line — so resumed walks report correctly. Issue-number resolution (including the skip
-when none resolves), posting mechanics, marker encoding, and failure handling are defined
-in [the issue-log spec](../issue-log/SKILL.md).
+The stamp fires only here — a walk abandoned before Step 6 posts nothing. It is the branch's
+review roll-up: every finding in the doc, sweep-decided and walk-decided alike, built from the
+doc's `Status:` lines rather than session memory, so resumed walks report correctly.
+Issue-number resolution (including the skip when none resolves), posting mechanics, marker
+encoding, and failure handling are defined in [the issue-log spec](../issue-log/SKILL.md).
 
-Compose the body below, write it to a temp file with the Write tool, and post:
+Read [review-comment.md](review-comment.md) and compose the body from it — its buckets,
+layout, omissions, and the `by-design — per local review policy` redaction — then write it to
+a temp file with the Write tool and post:
 
-```markdown
-<!-- cc-forge-log v1: {"skill":"review-walk","event":"review-walk-complete","paths":["docs/reviews/<file>.md"],"followup":true} -->
-
-### 🚶 /review-walk — walk complete
-
-**Summary:** <n> issues walked — <n> implemented, <n> deferred, <n> won't fix, <n> sent to tests (of which <n> also implemented)
-**Issues:**
-- <P<X>-<N>: short title>
-  - <one line on what the issue is>
-  - <status>: <why — the Applied: / Skip reason: line, the Tracking: ref, or `sent to tests as I-<NNN>`>
-**Tracking:** <owner>/<repo>#<n>, one ref per `Tracking:` line in the doc
-**Terms added:** <n> — <term, term, term>
-```
 ```bash
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
-
-Enumerate every walked finding, in doc order. Include `"followup":true` and the
-`**Tracking:**` line only when at least one finding is `deferred`; omit both otherwise.
-Omit `**Terms added:**` when no term was captured, `, <n> sent to tests` on the Summary
-line when no finding was sent, and its `(of which …)` clause when none was also implemented.
 
 There is no `**Doc:**` field — the walk produces no document of its own, and the walked
 review doc's path rides in `paths`.

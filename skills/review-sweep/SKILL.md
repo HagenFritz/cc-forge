@@ -787,6 +787,8 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
   clause. `**P4:**` is a tally of P4s already counted in the lines above, and is
   omitted when this run decided none. The `<details>` list holds every finding left `open`, recommendations
   included; drop the block when there are none.
+- A reason that quotes the local review policy (`by-design — review policy: …`) renders as
+  `by-design — per local review policy`, so the private rule text never reaches the issue.
 - With zero implemented the stamp still posts, reading `0 implemented, <n> surfaced`.
 
 ## Rules

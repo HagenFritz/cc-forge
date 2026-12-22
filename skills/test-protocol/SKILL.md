@@ -53,7 +53,7 @@ means `forge:test-plan:test-judge`; **the writer** means `forge:test-plan:test-w
   against any path, so there is nothing to protect them from.
 - **The two document families never read each other.** Test docs and review docs anchor
   the same way (`### <ID>:` with a status field below) by convention, not for
-  cross-consumption. `/review-walk`, `/review-sweep`, and `/push` never read
+  cross-consumption. `/review-walk` and `/review-sweep` never read
   `docs/tests/*.md`; `/test-plan` and `/test-plan-run` never read `docs/reviews/*.md`.
 - **The inbox is the one test-owned file others may write.** `/work`, `/review-walk`,
   and `/review-sweep` read [the test inbox](#the-test-inbox) only to de-dupe and append,
