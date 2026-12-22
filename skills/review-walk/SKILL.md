@@ -183,9 +183,8 @@ The call is one of three, and names only what the doc offers:
 - **won't fix** — one of the eight codes, under [the evidence standards](#evidence-standards).
 
 When the `Fix:` includes test code, make the call per
-[the review-protocol's rule](../review-protocol/SKILL.md#findings-that-call-for-test-code): a
-finding whose only fix is test code still gets its card, recommending won't-fix as `by-design`
-with that rule's reason, and a mixed one is judged on its code part alone.
+[the review-protocol's rule](../review-protocol/SKILL.md#findings-that-call-for-test-code); a
+test-only finding still gets its card.
 
 A better fix than the doc describes goes in the reason as a note, never as a new option; the
 user gives instructions if they want it. When the cited code cannot be found, no call is
@@ -514,9 +513,8 @@ code is not used.
 - **pre-existing** — the branch's diff does not touch the cited code or anything that calls it.
 - **by-design** — the reason cites what was read: a comment, a convention file, a doc, or a
   rule quoted from the `## Never raise or fix` list of the
-  [review policy](../review-protocol/SKILL.md#review-policy). For a finding whose only fix is test
-  code, [the review-protocol's rule](../review-protocol/SKILL.md#findings-that-call-for-test-code)
-  is the evidence, and its reason text is enough.
+  [review policy](../review-protocol/SKILL.md#review-policy). A test-only close cites
+  [the review-protocol's rule](../review-protocol/SKILL.md#findings-that-call-for-test-code).
 - **Any other code** — a one-line reason a human can check.
 
 ### Edit anchoring rule

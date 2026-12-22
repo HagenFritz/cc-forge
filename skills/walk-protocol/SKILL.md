@@ -94,10 +94,9 @@ skip verb at all.
 
 ## A computed recommendation
 
-Used only by a walk that puts a recommendation on the card, today `review-walk`; a walk
-that shows none skips this section. Such a walk owns its inputs, its calls, and how the
-line renders. This section covers the walk's own call; a call another skill wrote into the
-doc is an input to the walk, not its output. The rules:
+Used by `review-walk`, which owns its inputs, its calls, and how the line renders. This
+section covers the walk's own call; a call another skill wrote into the doc is an input to
+the walk, not its output. The rules:
 
 - **Computed when the walk reaches the item** — never in an up-front pass over the doc.
   The one exception is the up-front pass of `review-walk`'s batch mode (see Walk

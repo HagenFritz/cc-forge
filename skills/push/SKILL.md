@@ -34,16 +34,16 @@ allowed-tools: Bash, Read, Write, Grep, Glob
 
 ## Phase 4: Update an existing PR
 
-10. Run `gh pr view --json number,url,state`. When it fails or `state` is not `"OPEN"`, go to Phase 5. Otherwise:
-    - `git fetch origin <branch>`, then compute what the push will add: `git log --oneline origin/<branch>..HEAD`. Read the same commits' full messages with `git log --format=%B origin/<branch>..HEAD` and collect the bullets under every `Deleted tests:` line, which `/check` writes.
+10. Run `gh pr view --json number,url,state`. When it reports that no PR exists, or `state` is not `"OPEN"`, go to Phase 5. On any other failure, stop with the error. Otherwise:
+    - `git fetch origin <branch>`, then compute what the push will add: `git log --oneline origin/<branch>..HEAD`. Read the same commits' full messages with `git log --format=%B origin/<branch>..HEAD` and collect the bullets under every `Deleted tests:` line, which `/check` writes. Drop a bullet whose test is not deleted in `git diff origin/main...HEAD`.
     - `git push -u origin <branch>`. **On rejection** (the remote advanced), stop and report the error, and post no comment.
-    - When the commit list is non-empty, write a comment holding a "New commits" list, plus the `### Deleted Tests` section from [pr-template.md](pr-template.md) when any bullets were collected, to a temp file with the Write tool and post it: `gh pr comment <number> --body-file <temp-file>`. When the list is empty, post no "New commits" comment.
+    - When the commit list is non-empty, write a comment holding a "New commits" list, plus the `### Deleted Tests` section from [pr-template.md](pr-template.md) when any bullets were collected, to a temp file with the Write tool and post it: `gh pr comment <number> --body-file <temp-file>`. When the list is empty, post no "New commits" comment. **When the comment fails**, stop and print the temp file's absolute path and the exact `gh pr comment <number> --body-file <path>` command to run, because a re-run finds no new commits.
     - Print the PR URL, followed by: Next: `/land` once CI is green. Then stop; post no stamp.
 
 ## Phase 5: Open a new PR
 
 11. **Parse the issue number** from `<branch>`: the second `/`-delimited segment, when it is a positive integer, is `<issue-number>`. Otherwise (non-numeric, `no-ref`, or fewer than two segments) `<issue-number>` is none. Verify it with `gh issue view <issue-number>`; if that errors, `<issue-number>` is none.
-12. Read the full commit messages with `git log --format=%B origin/main..HEAD` and collect the bullets under every `Deleted tests:` line for the PR body. Then run `git push -u origin <branch>`. **On rejection**, stop and report the error.
+12. Read the full commit messages with `git log --format=%B origin/main..HEAD` and collect the bullets under every `Deleted tests:` line for the PR body. Drop a bullet whose test is not deleted in `git diff origin/main...HEAD`. Then run `git push -u origin <branch>`. **On rejection**, stop and report the error.
 13. **Compose the title and body.**
     - Title: under 70 characters, summarizing the full diff and commit history.
     - Body: fill the fenced skeleton in [pr-template.md](pr-template.md) per that file's instructions. For `### Why`, read the linked issue (`gh issue view <issue-number>`) when there is one, then the conversation, then the diff. Never search for a plan.

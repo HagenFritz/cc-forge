@@ -25,7 +25,7 @@ The rule covers skills that read or write a `docs/` artifact. Skills whose objec
 
 `doc-trim/` bundles its rules in `doc-style.md`, read in place, and also reads the repo's own style guide. It commits its own edits as a single commit, never pushes, and posts no issue stamp. It acts on a branch rather than a `docs/` artifact, so like `push/` it is outside the producer/consumer naming rule even though its name reads `<thing>-<action>`.
 
-`check/` bundles [`test-policy.md`](check/test-policy.md), read in place, which holds every rule about which tests should exist; no other file restates one. `/check` makes one commit before its browser part (a code fix there is its own commit), never pushes, and posts no issue stamp. It acts on a branch, so like `doc-trim/` it is outside the producer/consumer naming rule.
+`check/` bundles [`test-policy.md`](check/test-policy.md), read in place: what earns a test. It acts on a branch, so like `doc-trim/` it is outside the producer/consumer naming rule.
 
 `later/` is the first skill to shell out to an external CLI rather than a bundled script: it runs `attn items`, which must be on PATH, and its `allowed-tools` grants only `attn items *` and one exact `date` format string (a bare `date *` would also allow `date -f <file>`). It touches no `docs/` artifact, so it is outside the producer/consumer naming rule.
 
