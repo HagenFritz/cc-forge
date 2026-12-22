@@ -263,7 +263,7 @@ Then execute the chosen action using the Review-State Write Protocol (Step 6).
 ## Step 6: Review-State Write Protocol
 
 The requirements doc is the durable progress store. Every advancing action writes a
-`**Reviewed:**` line into the requirement using `Edit`. The run's first verdict is followed by
+`**Reviewed:**` line into the requirement using `Edit`. Every verdict is followed by
 [the `models:` stamp](../walk-protocol/SKILL.md#the-models-stamp).
 
 The written block sits on a **two-space-indented continuation line after the

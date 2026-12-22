@@ -26,7 +26,7 @@ One entry per line, keys in this order:
 |---|---|
 | `skill` | The skill that was running, without the `forge:` prefix |
 | `role` | `main` for the main session; an agent's short name (`forge:review:correctness-auditor` → `correctness-auditor`); for a general-purpose subagent, the lowercase label the dispatching skill gives it (`worker`) |
-| `model` | The exact ID the model is told it runs as (`claude-opus-5-6`), never an alias (`opus`), without any bracketed suffix such as `[1m]`; `unknown` when it is not told, never a guess |
+| `model` | The exact ID the model is told it runs as (`claude-opus-5-6`), never an alias (`opus`), without any bracketed suffix such as `[1m]`; the most recent one when the context holds several, since `/model` leaves the old ID in place; `unknown` when it is not told, never a guess |
 | `effort` | The raw number the model sees in its context, copied as is; the key is left out when it sees none, and always with `unknown` |
 | `runs` | How many returns the entry covers; left out when 1, never on a `main` entry |
 
@@ -72,7 +72,7 @@ A return saved whole to a scratch file may keep its line. Tell the agent that re
 
 - **Only the main session writes the field.** Synthesizers and other agents that write a doc never do; the main session adds it once their doc verifies.
 - **A creator** stamps as it writes the doc: its `main` entry plus the agents whose output fed it.
-- **An editor** stamps `main` with its first contributing write of the run.
+- **An editor** stamps `main` with every contributing write, so a model or effort switched mid-run is recorded.
 - **An agent** is stamped with the write that uses its output, and only when its output fed the doc.
 - **Bookkeeping is not a contribution** and never stamps: ticking a plan checkbox, or setting `status:`, `tracking:`, or `parent_issue:` in another skill's doc.
 - **Never stamped:** `docs/tests/inbox/*.md`, raw scratch, evidence files, HTML reports, and a doc with no frontmatter.

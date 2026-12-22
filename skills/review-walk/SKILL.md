@@ -335,7 +335,7 @@ is looked at.
 ## Step 5: Actions
 
 The review doc is the durable progress store. Every advancing action mutates the finding's
-`Status:` line with `Edit`, anchored per the **Edit anchoring rule** below. The run's first
+`Status:` line with `Edit`, anchored per the **Edit anchoring rule** below. Every
 verdict, in [Batch mode](#batch-mode) or on a card, is followed by
 [the `models:` stamp](../walk-protocol/SKILL.md#the-models-stamp).
 

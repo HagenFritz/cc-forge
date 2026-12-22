@@ -621,10 +621,10 @@ between turns.
 
 ### The `models:` stamp
 
-Straight after the run's first write to the doc, whether a preflight `interrupted` flip, a
-finding's status or `Sweep:` line, or a `Fable:` line, stamp `main` in `models:` per
-[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). It is its own `Edit`, outside the
-anchoring rule above, which covers findings only.
+Straight after every finding the run decides, whether by a preflight `interrupted` flip, a
+status or `Sweep:` line, or a `Fable:` line, stamp `main` in `models:` per
+[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). A stamp that adds an entry is its
+own `Edit`, outside the anchoring rule above, which covers findings only.
 
 ### The `Sweep:` line
 

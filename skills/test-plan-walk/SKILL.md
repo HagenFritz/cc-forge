@@ -234,7 +234,7 @@ print `1`), then edit only the heading line and the line directly under it. The 
 inserts the line after the heading; a verdict rewrites it in place.
 `Status:` and everything below it are never touched.
 
-The run's first verdict is followed by
+Every verdict is followed by
 [the `models:` stamp](../walk-protocol/SKILL.md#the-models-stamp), the one edit outside those
 two lines, per [the model-stamp spec](../model-stamp/SKILL.md#the-brief-line).
 

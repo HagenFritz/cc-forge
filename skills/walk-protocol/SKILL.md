@@ -202,13 +202,14 @@ line, or every withdrawal reports a citation that does not exist.
 
 ### The `models:` stamp
 
-Straight after the first verdict a run writes, in `review-walk`'s batch or on a card, stamp
+Straight after every verdict a run writes, in `review-walk`'s batch or on a card, stamp
 `main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), with
 the walk's own name as `skill`. A verdict here is any terminal state value except
 `skipped`; a claim, or a claim reset on Cancel, is not one.
 
-It is its own `Edit`, made before the walk does anything else for that verdict. Re-read the
-frontmatter first and run the match count on the anchor the model-stamp spec names.
+A stamp that adds an entry is its own `Edit`, made before the walk does anything else for that
+verdict. Re-read the frontmatter first and run the match count on the anchor the model-stamp
+spec names.
 
 ## Capturing a term
 
