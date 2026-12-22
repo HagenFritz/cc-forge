@@ -4,8 +4,8 @@ description: >
   Lite multi-agent code review for a small diff. Runs a fixed, small roster —
   correctness-auditor, code-simplicity-reviewer, and at most one language reviewer
   chosen by the diff's dominant file extension — and produces a review document in
-  the same docs/reviews/*.md format /deep-review produces, so /review-walk,
-  /review-sweep, and /push consume it unchanged. Reviews the current branch
+  the same docs/reviews/*.md format /deep-review produces, so /review-walk and
+  /review-sweep consume it unchanged. Reviews the current branch
   in the current directory; never creates a worktree and never checks out a branch.
   Triggers on phrases like "quick review", "review this quickly", "light review",
   or /quick-review.
@@ -20,7 +20,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob, Task
 
 `/quick-review` is the lite sibling of `/deep-review`. It obeys the same shared spec, dispatches the same synthesizer, and writes the same document — the only thing it trades away is depth: a fixed roster of two-or-three agents, no ultra-thinking, no conditional agents. Reach for it when the diff is small enough that the full fleet is overkill.
 
-The review **document** format is non-negotiable and identical to `/deep-review`'s, because `/review-walk`, `/review-sweep`, and `/push` anchor on its structure.
+The review **document** format is non-negotiable and identical to `/deep-review`'s, because `/review-walk` and `/review-sweep` anchor on its structure.
 
 ## Prerequisites
 
@@ -36,7 +36,7 @@ This review adds none of its own. It needs no worktree permissions, because it n
 
 <review_target> #$ARGUMENTS </review_target>
 
-Follow [the review-protocol spec](../review-protocol/SKILL.md#determining-the-target) — it owns the argument-to-target mapping, the branch check, the PR-metadata fetch, the analysis-tool and security-scanning setup, and the rule that the code on disk must be the code being reviewed before any review agent is dispatched.
+Follow [the review-protocol spec](../review-protocol/SKILL.md#determining-the-target) — it owns the argument-to-target mapping, the branch check, the PR-or-branch metadata and changed-files list, the analysis-tool and security-scanning setup, and the rule that the code on disk must be the code being reviewed before any review agent is dispatched.
 
 This review's working-tree policy is **review what is checked out here**:
 
@@ -72,7 +72,7 @@ Task forge:review:code-simplicity-reviewer(diff content) - Identify YAGNI violat
 
 #### The dominance rule
 
-**Dominant means the most files changed, not the most lines changed.** Count the changed files in each extension group, leaving out test code as [the reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers) defines it; the group with the largest file count wins. A tie between a matching group and any other group breaks toward running the language reviewer.
+**Dominant means the most files changed, not the most lines changed.** Count the files in each extension group from the changed-files list the spec's target step produced, leaving out test code as [the reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers) defines it; the group with the largest file count wins. A tie between a matching group and any other group breaks toward running the language reviewer.
 
 Lines changed is deliberately not the measure — a single large generated, vendored, or lockfile-shaped file would otherwise pick the wrong reviewer for a diff whose real substance is elsewhere.
 

@@ -1,6 +1,6 @@
 ---
 name: doc-trim
-description: "Trim the comments, docstrings, and agent instruction files (CLAUDE.md, AGENTS.md, skills, agent prompts) the current branch added or edited to agent-facing rules, rewrite the changed prose of human-facing docs in plain language, and commit the result as one separate commit. Reads its rules in doc-style.md beside this skill and the repo's own writing style guide. Zero prompts; touches only text the branch changed. Use after /work and before /push, when the user says 'trim the comments', 'clean up the docs on this branch', or invokes /doc-trim."
+description: "Trim the comments, docstrings, and agent instruction files (CLAUDE.md, AGENTS.md, skills, agent prompts) the current branch added or edited to agent-facing rules, rewrite the changed prose of human-facing docs in plain language, and commit the result as one separate commit. Reads its rules in doc-style.md beside this skill and the repo's own writing style guide. Zero prompts; touches only text the branch changed. Use after /work and before review, when the user says 'trim the comments', 'clean up the docs on this branch', or invokes /doc-trim."
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
@@ -80,7 +80,7 @@ A mechanical check, not a judgment. The tree started clean, so `HEAD` holds ever
     - One line per changed file: `<absolute-path> — agent` or `<absolute-path> — human`.
     - Every `reverted:` line.
     - `Committed <sha>`, or "Nothing to trim on `<branch>`." when no file changed.
-    - When a commit was made: "The commit is local — run /push."
+    - When a commit was made: "The commit is local — next, `/quick-review` or `/deep-review`."
 
 ## Rules
 

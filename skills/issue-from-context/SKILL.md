@@ -39,9 +39,10 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
      | bruno | `bchiquini` |
      | holmes | `jdh208` |
      | ryan | `rweaver11` |
+     | sean | `scostello-dev` |
 
    - If any name is not in the map, STOP before any GitHub call — nothing is created. Report:
-     > "Unknown name in `--who`: `<name>`. Known names: hagen, james, yazen, chloe, joe, chris, bruno, holmes, ryan."
+     > "Unknown name in `--who`: `<name>`. Known names: hagen, james, yazen, chloe, joe, chris, bruno, holmes, ryan, sean."
    - Strip both flags and their values from the argument. Whatever text remains is the framing lens used in step 3; if nothing remains, treat the argument as absent.
 
 1. **Require context or code changes**

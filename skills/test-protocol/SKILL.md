@@ -53,7 +53,7 @@ means `forge:test-plan:test-judge`; **the writer** means `forge:test-plan:test-w
   against any path, so there is nothing to protect them from.
 - **The two document families never read each other.** Test docs and review docs anchor
   the same way (`### <ID>:` with a status field below) by convention, not for
-  cross-consumption. `/review-walk`, `/review-sweep`, and `/push` never read
+  cross-consumption. `/review-walk` and `/review-sweep` never read
   `docs/tests/*.md`; `/test-plan` and `/test-plan-run` never read `docs/reviews/*.md`.
 - **The inbox is the one test-owned file others may write.** `/work`, `/review-walk`,
   and `/review-sweep` read [the test inbox](#the-test-inbox) only to de-dupe and append,
@@ -1405,8 +1405,8 @@ Every newly written test passes all three before it is kept:
 included, before any test's reruns begin. The phase clock then spends itself on reruns,
 never on a test that has not yet been seen to pass.
 
-**Only the new tests are run — never the suite.** Running the suite here would duplicate
-the CI run that each `/push` triggers. The one exception is [the pre-run](#the-pre-run), which runs the touched test
+**Only the new tests are run — never the suite.** The suite runs once in CI, on the PR
+`/push` opens after testing; running it here would duplicate that run. The one exception is [the pre-run](#the-pre-run), which runs the touched test
 files once — still never the suite.
 
 ### Classifying a collect failure, and the one fix round
@@ -1955,6 +1955,9 @@ reads as one untitled block:
   pre-run command with its exit code, then each uncovered stale test as `<file>::<test>`,
   then each inconclusive one as `<file>::<test> — inconclusive: <reason>`, or `none`.
 - **Triage** — triage passes only: each pasted line's [result line](#result-lines).
+- **Commit** — `auto` runs and triage passes: `<sha>` with the files it carried, `none`
+  when the run changed no test file, or `not committed — <reason>` naming each file left
+  uncommitted. A `browser` run writes no test file and states it not applicable.
 
 The block is appended, never rewritten. An earlier run's receipts stay exactly as written.
 
@@ -2187,7 +2190,7 @@ Each caller ends at a different place, and each states only its own:
   - while any [item](#items) stands → "open the report, read the cards, copy its triage
     template, and paste it here";
   - while the inbox holds an `open` entry that is not an item → `/test-plan`, to plan it;
-  - otherwise → `/push`.
+  - otherwise → `/reflect` if you want, then `/push`.
 
 A caller may **append** its own follow-on offer after this block; it never rewrites the
 line above it.
@@ -2295,8 +2298,8 @@ happened.
   A `redundant` skips the gate and is deleted only when its cover stands, per
   [redundant](#redundant).
 - **Only the new tests are run, never the suite.** The gate runs one original target, and
-  [the pre-run](#the-pre-run), the one exception, runs each touched test file once. CI
-  runs the suite on each push `/push` makes.
+  [the pre-run](#the-pre-run), the one exception, runs each touched test file once. The
+  suite runs once in CI, on the PR `/push` opens after testing.
 - **Nothing waiting on the user reads as green.** While any [triage item](#items) stands,
   the completion report's heading says so, per
   [the completion report](#the-completion-report).

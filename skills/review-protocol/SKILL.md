@@ -60,8 +60,15 @@ path (`.md`), or empty (the current branch).
       branch
 - [ ] If on a different branch than the review target → hand off to the invoking skill's
       working-tree policy; do not proceed until the target's code is the code on disk
-- [ ] Fetch PR metadata with `gh pr view --json` for title, body, files, and linked
-      issues
+- [ ] Check for a PR on the target with `gh pr view --json number`; no PR is the normal
+      case before `/push`, never a stop
+- [ ] When a PR exists, fetch its metadata with `gh pr view --json` for title, body,
+      files, and linked issues
+- [ ] When none exists, build branch metadata instead: the changed-files list from
+      `git diff --name-only <default-branch>...HEAD`, the diff from
+      `git diff <default-branch>...HEAD`, and the intent from the linked issue (resolved
+      from the branch name per [the issue-log spec](../issue-log/SKILL.md)), the matching
+      plan in `docs/plans/` when one exists, and the branch's commit subjects
 - [ ] Set up whatever analysis tooling this review's roster needs
 
 **Ensure the code being reviewed is the code on disk before dispatching any review
@@ -186,7 +193,7 @@ single synthesis task:
 ```
 Task forge:review:review-synthesizer(
   - all review-agent findings, verbatim
-  - PR metadata and the branch-or-PR slug
+  - PR metadata when a PR exists, else branch metadata; and the branch-or-PR slug
   - protected-artifacts paths
   - local review context, if the invoking skill has any
   - review policy: the combined policy
@@ -244,7 +251,7 @@ On success, verify the doc rather than trusting the return message:
 - Grep it for the structural anchor the consumers need: at least one `### P<X>-<N>:`
   heading with `**Status:**` on the line below it (read by every consumer). If missing,
   treat as a failed dispatch.
-- Confirm the frontmatter `target:` matches this run's branch/PR and `date:` matches
+- Confirm the frontmatter `target:` matches this run's branch, or PR when one exists, and `date:` matches
   today — this guards against a stale same-path doc from an earlier run.
 - Re-read the verified file's `## Summary` section as the source of truth for the
   terminal summary.
@@ -270,7 +277,7 @@ fallback, not the synthesizer.
 ## The review-written stamp
 
 Once the doc has passed every verification check above — the same gate that deleted the
-scratch — post a stamp on the issue this review's branch/PR is tied to.
+scratch — post a stamp on the issue this review's branch, or PR when one exists, is tied to.
 
 - The **clean-review case posts no stamp**: there is no doc to reference.
 - A **fallback-produced doc never passes that gate**, so it posts none either.
@@ -313,7 +320,7 @@ After verifying the review file, present the terminal summary:
 ````markdown
 ## ✅ Code Review Complete
 
-**Review Target:** PR #XXXX - [PR Title] **Branch:** [branch-name]
+**Review Target:** [PR #XXXX - [PR Title] when a PR exists, else the branch's issue or plan title] **Branch:** [branch-name]
 **Review document:** `[absolute doc path]`
 
 ### Findings
@@ -348,8 +355,8 @@ nor the shape of its list is defined here.
 
 ### The next-steps block
 
-The review runs on an open PR, so the chain from here is `/review-sweep` → `/review-walk`;
-each of those names what follows it. With a review document, print the two items below,
+The chain from here is `/review-sweep` → `/review-walk`; each of those names what follows
+it. With a review document, print the two items below,
 each with the absolute path of the document this run verified in place of
 `<absolute doc path>`. Nothing follows them:
 

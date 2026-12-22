@@ -11,7 +11,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
 
 `/land` takes an **open PR** from "ready" to "merged and synced" with zero prompts — invoking it is the confirmation. In order it: resolves the PR, runs the runnable items in the PR body's **Pre-merge Tests** checklist, waits on its **existing** CI checks (with the local test suite as the gate only when the repo reports no checks), squash-merges and deletes the branch, removes the `/tree` worktree when one holds it, syncs local `main`, and posts the `pr-merged` stamp on the linked issue. It never pushes a commit and never triggers a CI run that wasn't already running. Red — CI or local — halts the run with the failing output; `/land` proposes no fixes.
 
-Typical flow: open the PR with `/push` → `/quick-review` or `/deep-review` → `/review-sweep` → `/review-walk` → `/push` again → `/test-plan` → `/test-plan-run` → `/push` again → optionally `/reflect` → `/push` → run `/land` → done: merged, branch deleted, worktree removed, on a fresh `main`, issue stamped.
+Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review-walk` → `/test-plan` → `/test-plan-run` → optionally `/reflect` → `/push` opens the PR → run `/land` → done: merged, branch deleted, worktree removed, on a fresh `main`, issue stamped.
 
 ## Core Principles
 
@@ -45,7 +45,7 @@ Typical flow: open the PR with `/push` → `/quick-review` or `/deep-review` →
 6. **Wait on the PR's existing checks** — `gh pr checks <N> --watch`, streaming status. (If the installed `gh` lacks `--watch`, poll `gh pr checks <N>` every 30s, capped at ~20 minutes, then halt and report if still unresolved; never silently busy-loop.)
 7. Resolve the gate:
    - **All green** → Phase 3.
-   - **No checks reported** → the local suite is the only remaining gate: detect the repo's test command (`package.json` scripts, `Makefile`, `pytest.ini`, `Cargo.toml`, etc.) and run it. Green → Phase 3, noting "no CI on this PR — local suite gated." No test command detectable → Phase 3, noting what actually gated the merge: the step 5 checklist if it had runnable items ("no CI, no test suite — gated only by the PR's N pre-merge checks"), otherwise that the merge is **ungated**. **Red → halt** with the failing output.
+   - **No checks reported** → first re-run `gh pr checks <N>` every 15 seconds for up to 2 minutes, since a PR `/push` just opened may not have registered its checks yet; if any appear, go back to step 6. Still none → the local suite is the only remaining gate: detect the repo's test command (`package.json` scripts, `Makefile`, `pytest.ini`, `Cargo.toml`, etc.) and run it. Green → Phase 3, noting "no CI on this PR — local suite gated." No test command detectable → Phase 3, noting what actually gated the merge: the step 5 checklist if it had runnable items ("no CI, no test suite — gated only by the PR's N pre-merge checks"), otherwise that the merge is **ungated**. **Red → halt** with the failing output.
    - **Any check failed** → **halt.** Pull the failing log (`gh run list --branch <headRefName> --limit 1 --json databaseId,conclusion`, then `gh run view <run-id> --log-failed`) and report it. `/land` pushes no fix commits — fix locally, push, and re-run `/land`.
 
 ### Phase 3: Merge

@@ -341,10 +341,10 @@ The user replies with a verb and a card ID
 - **A fix or revert commit is never observed.** The user ordered it, so the observer
   could only flag the correction itself. The orchestrator commits it, rewrites
   `## Changes`, and moves the card's `Status:`.
-- **Warn before dispatching** when a test doc (`docs/tests/*.md` with a matching
-  `target:`) or an open PR already exists for the branch — both describe the tree the fix
-  or revert is about to change. Only the test doc's existence and its `target:` are
-  checked; its contents are never read.
+- **Warn before dispatching** when a review doc (`docs/reviews/*.md`) or a test doc
+  (`docs/tests/*.md`) with a matching `target:` already exists for the branch — both
+  describe the tree the fix or revert is about to change. Only each doc's existence and
+  its `target:` are checked; its contents are never read.
 - A verb that does not apply to the card is not acted on; the reply names the verbs that
   do.
 - **Silence leaves `open`.** No reply is ever inferred.
