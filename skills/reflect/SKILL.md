@@ -2,10 +2,10 @@
 name: reflect
 description: End-of-session friction retro and CLAUDE.md upkeep. Digests this session's transcript, has fresh readers list what went wrong with citations, has a reflector rank at most 3 blunt friction items and draft exact CLAUDE.md/AGENTS.md adds and cuts, then writes docs/reflections/, renders a local HTML report, and prints two tables to reply to. Use when the user says "reflect", "what tripped you up", "session retro", or invokes /reflect.
 user-invocable: true
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/digest.cjs *), Bash(printenv HOME), Bash(printenv CLAUDE_CODE_SESSION_ID), Bash(date +%F), Bash(git branch --show-current), Bash(git rev-parse --show-toplevel), Bash(git fetch origin main), Bash(git merge-base origin/main HEAD), Bash(git diff --stat *), Bash(git ls-files *), Bash(git remote get-url origin), Bash(wc -lw *), Bash(gh issue view *), Bash(gh issue comment *), Bash(gh pr view *), Read, Write, Edit, Agent, Glob, Grep
+allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/digest.cjs *), Bash(printenv HOME), Bash(printenv CLAUDE_CODE_SESSION_ID), Bash(date +%F), Bash(git branch --show-current), Bash(git rev-parse --show-toplevel), Bash(git fetch origin main), Bash(git merge-base origin/main HEAD), Bash(git diff --stat *), Bash(git ls-files *), Bash(git remote get-url origin), Bash(wc -lw *), Bash(gh issue view *), Bash(gh issue comment *), Bash(gh pr view *), Bash(git status --porcelain), Bash(git add *), Bash(git commit -F *), Bash(git rev-parse HEAD), Read, Write, Edit, Agent, Glob, Grep
 ---
 
-`/reflect` looks back at this session only, the session being the branch's feature. A bundled script digests the transcript; fresh readers turn it and the branch's workflow docs into cited events; the reflector ranks friction and drafts context-file edits; this context writes the doc, the HTML and the tables. It never commits, pushes or files anything on its own, and it changes no CLAUDE.md until a reply says so.
+`/reflect` looks back at this session only, the session being the branch's feature. A bundled script digests the transcript; fresh readers turn it and the branch's workflow docs into cited events; the reflector ranks friction and drafts context-file edits; this context writes the doc, the HTML and the tables. It never pushes or files anything on its own, it changes no CLAUDE.md until a reply says so, and it commits only the in-repo edits a reply applied.
 
 Takes no arguments. Run it from the repo or one of its worktrees, by hand, near the end of the session.
 
@@ -193,11 +193,13 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 
 **Find the doc.** `printenv CLAUDE_CODE_SESSION_ID` and `git rev-parse --show-toplevel`; the doc is the newest `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` matches. `Read` it fresh for every batch; it is the only state. No doc: `reflect: no reflection for this session — run /reflect first`.
 
+**Baseline.** Before any token runs, `git status --porcelain` is the batch's baseline: the paths already dirty, which [the commit](#commit) never stages.
+
 **Parse.** A token that is malformed or names an ID not in the doc is rejected in one line naming it; the rest of the batch still runs. Tokens run C items first, then F items, each in ID order. An item whose `**Status:**` is not `pending` is not acted on again: one line naming its status. `-3` works on any status.
 
 **F items** (`1` fix here · `2` file an issue · `3` explain · `4` it was me · `5` decline):
 
-- **`-1` fix here.** First print the item's `**Fix:**` text and the exact paths it will touch. Then make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), uncommitted, and print the paths touched. → `fixed`.
+- **`-1` fix here.** First print the item's `**Fix:**` text and the exact paths it will touch. Then make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), and print the paths touched. → `fixed`.
 - **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
 - **`-4` it was me.** `**Fix in:**` becomes `you`, and the note, when given, is saved as `**Note:**`. → `reassigned`.
@@ -215,7 +217,18 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 
 **After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then the F's `**Status:**`, `**Note:**` (directly under it, neutralized per §6, replacing any Note already there) and `**Fix in:**` in one `Edit`, so a failure leaves the F either `pending` and untouched or fully moved.
 
-**After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched. Everything stays uncommitted for `/push`; whether a fix belongs in this branch is the user's call, and nothing warns about it.
+**After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched, then [commit](#commit). Whether a fix belongs in this branch is the user's call, and nothing warns about it.
+
+### Commit
+
+Every batch ends with one commit of its own edits, so nothing a reply applied waits on a later batch. The set is every path under `<repo>` this batch's tokens wrote — a C `-1` apply and an F `-1` fix here alike — that `git status --porcelain` now shows changed, minus the batch's baseline. A path outside `<repo>` — a `harness` fix under `~/.claude/`, a global C item — is never committed; its result line says `not committed (outside the repo)`. An empty set commits nothing.
+
+1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the set. On any hit, commit nothing and name each file.
+2. Write the message to `<work>/commit-msg.txt` (`<work>` per §1, outside the repo) with the Write tool: the subject `docs: apply reflection edits (reflect)`, a blank line, then the session's attribution lines.
+3. Run `git add <file1> <file2> ...` with every path in the set by name, then `git commit -F <work>/commit-msg.txt`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash call, never a heredoc, never `--no-verify`, never a push or a stash.
+4. **When the commit fails**, print the error; the edits stay uncommitted.
+
+Print `Committed <sha>: <paths>`. A baseline-dirty path the batch changed, a guard hit or a failed commit leaves those edits in the working tree, named in one line, where the next `/push` commits them. The next step is `/push`.
 
 **Silence.** An item never answered stays `pending`. An unanswered C reads as not applied; no reply is ever inferred.
 
