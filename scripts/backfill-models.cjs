@@ -367,6 +367,9 @@ function transcriptEntries(doc, touches, dropped) {
 
 function modelsBlock(list) {
   const lines = list.map((e) => {
+    if (!/^claude-[a-z0-9.-]+$/.test(e.model)) fail(`unexpected model "${e.model}"`)
+    if (!/^[a-z0-9-]+$/.test(e.role)) fail(`unexpected role "${e.role}"`)
+    if (e.effort && !/^(?:[a-z]+|\d+(?:\.\d+)?)$/.test(e.effort)) fail(`unexpected effort "${e.effort}"`)
     const parts = [`skill: ${e.skill}`, `role: ${e.role}`, `model: ${e.model}`]
     if (e.effort) parts.push(`effort: ${e.effort}`)
     if (e.role !== 'main' && e.runs > 1) parts.push(`runs: ${e.runs}`)
