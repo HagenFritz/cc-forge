@@ -50,7 +50,8 @@ Return exactly one fenced `json` block and nothing else:
   ],
   "notRead": [
     { "path": "/abs/path/to/other.md", "reason": "file not found" }
-  ]
+  ],
+  "model_stamp": "Model: <id> | effort <n>"
 }
 ```
 
@@ -61,3 +62,4 @@ Return exactly one fenced `json` block and nothing else:
 - `quote` is optional: at most about 150 characters, copied verbatim from the cited line.
 - Events go in input order, then line order. No cap. An empty `events` list is a valid return.
 - `notRead` lists every doc you could not read, with a short reason. Empty when none.
+- `model_stamp` holds the model line your dispatch asks for.

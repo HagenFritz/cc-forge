@@ -62,7 +62,8 @@ Return exactly one fenced `json` block and nothing else:
       "cite": "digest:L412",
       "quote": "Short verbatim excerpt from that line."
     }
-  ]
+  ],
+  "model_stamp": "Model: <id> | effort <n>"
 }
 ```
 
@@ -71,3 +72,4 @@ Return exactly one fenced `json` block and nothing else:
 - `cite` is `digest:L<n>`, the `L<n>` the event is on. Cite the line that shows the event, not a line that discusses it.
 - `quote` is optional: at most about 150 characters, copied verbatim from the cited line.
 - Events go in line order. No cap. An empty `events` list is a valid return.
+- `model_stamp` holds the model line your dispatch asks for.

@@ -35,12 +35,12 @@ On a non-zero exit, print the script's stderr line and stop. On exit 0, stdout i
 
 ## 4. Read, in parallel
 
-Send every dispatch below in one message. No brief carries this context's account of the work; each holds only the inputs listed.
+Send every dispatch below in one message. No brief carries this context's account of the work; each holds only the inputs listed, then the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line).
 
 - **Event readers.** `Agent` with `subagent_type: "forge:workflow:session-event-reader"`, one per `chunks[]` entry, and one for `subagents.file` when it is not `null`. The prompt is the absolute file path and its `lines` range.
 - **Doc reader.** `Agent` with `subagent_type: "forge:workflow:session-doc-reader"`, once, with the workflow docs as `[{path, kind}]`. Skipped when there are no docs.
 
-Each reader returns one fenced `json` block. Write each return verbatim to `<work>/returns/<chunk file name | subagents | docs>.json`. A reader that errors or returns no block stops the run with its error, before any doc or stamp. When the Agent tool reports an unknown subagent type, the stop message adds one line: `Run /reload-plugins, then /reflect again.` Never swap in another agent or model.
+Each reader returns one fenced `json` block. Write each return verbatim to `<work>/returns/<chunk file name | subagents | docs>.json`. [Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) in memory only; the saved file keeps it for the stamp in §6. A reader that errors or returns no block stops the run with its error, before any doc or stamp. When the Agent tool reports an unknown subagent type, the stop message adds one line: `Run /reload-plugins, then /reflect again.` Never swap in another agent or model.
 
 ## 5. Synthesize
 
@@ -54,7 +54,9 @@ Each reader returns one fenced `json` block. Write each return verbatim to `<wor
 6. the diff stat, inline;
 7. the digest directory.
 
-Write the return to `<work>/returns/reflector.json`, then check it:
+The model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) follows them, unnumbered.
+
+Write the return verbatim to `<work>/returns/reflector.json`, [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) in memory only, then check what is left:
 
 - at most 3 `friction` items, IDs `F1`… in order; `edits` IDs `C1`… in order;
 - every C `file` is absolute and exists, except on `create`, where it must not exist;
@@ -69,7 +71,7 @@ An error, a missing block or a failed check stops the run with no doc and no sta
 
 ## 6. Write the doc
 
-**Path.** `<existing>` when there is one, rewritten whole in place. Otherwise `<repo>/docs/reflections/<date>-<NNN>-<topic>-reflection.md`, `<NNN>` one past the highest sequence among `<date>-*-reflection.md` there, from `001`. `Write` creates the directory.
+**Path.** `<existing>` when there is one, rewritten whole in place with its `models:` entries carried over. Otherwise `<repo>/docs/reflections/<date>-<NNN>-<topic>-reflection.md`, `<NNN>` one past the highest sequence among `<date>-*-reflection.md` there, from `001`. `Write` creates the directory.
 
 **Issue.** Resolve it per [the issue-log spec](../issue-log/SKILL.md)'s issue-number resolution, verified with `gh issue view`. `issue:` holds the number, or `none`.
 
@@ -83,6 +85,8 @@ topic: <topic>
 target: <branch>
 session_id: <session_id>
 issue: <n | none>
+models:
+  - {skill: reflect, role: main, model: <id>, effort: <n>}
 ---
 
 # Reflection: <branch>
@@ -126,6 +130,7 @@ issue: <n | none>
 ```
 ````
 
+- **Model stamp.** With the same write, stamp `main`, `session-reflector`, and each reader this run dispatched (`session-event-reader`, `session-doc-reader`) in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), taking the agents' model lines from `<work>/returns/`, not from memory.
 - **The anchor.** `### F<n>: ` or `### C<n>: ` with `**Status:**` on the line directly below is what every reply edits against. A new field goes below `**Status:**`, never between it and the heading.
 - **Status vocabulary.** `pending | applied | dropped | fixed | filed | stale | reassigned | declined`. Every item is written `pending`; only a reply moves it. Rewriting `<existing>`, an item that matches one there — an F by headline, a C by op, file and before — keeps that item's status, so a repeated reply token is rejected as already acted on. A matched F that is `reassigned` or `declined` also keeps its `Fix in` and `Note`, and is written with no `**C ref:**`.
 - **Optional lines.** `**Note:**` only when a reply saved one. `**C ref:**` only when the item has a `c_ref`. `**Before:**` is left out on `create` and `**After:**` on `cut`.
@@ -215,7 +220,7 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 
 **Rejected.** These are not acted on; one line says what applies: `-1` or `-2` on a `Fix in: you` item (`F2: you items take 3 or 5`); `-4` on one (`F2: already yours`); `-1` or `-2` on an item with a `**C ref:**` (`F3: use C1-1`); `-1` on a `Fix in: CLAUDE.md` item with none (`F1: no C item; use 2, 4 or 5`).
 
-**After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then the F's `**Status:**`, `**Note:**` (directly under it, neutralized per §6, replacing any Note already there) and `**Fix in:**` in one `Edit`, so a failure leaves the F either `pending` and untouched or fully moved.
+**After each token.** As soon as a token's own side effect succeeds, `Edit` the item before the next token runs: only the `**Status:**` line under its anchor, except on `-4` and `-5`, which write the linked C's `**Status:**` first, then the F's `**Status:**`, `**Note:**` (directly under it, neutralized per §6, replacing any Note already there) and `**Fix in:**` in one `Edit`, so a failure leaves the F either `pending` and untouched or fully moved. A reply never stamps `models:`.
 
 **After each batch.** When any status moved, regenerate the HTML per §7. Print one line per token: the ID, the new status or the reason nothing changed, and the paths or issue touched, then [commit](#commit). Whether a fix belongs in this branch is the user's call, and nothing warns about it.
 
@@ -234,4 +239,4 @@ Print `Committed <sha>: <paths>`. A baseline-dirty path the batch changed, a gua
 
 ## The wall
 
-Briefs carry only the inputs listed in §4 and §5; the agents hold the rest of the wall.
+Briefs carry only the inputs listed in §4 and §5 and the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line); the agents hold the rest of the wall.

@@ -161,7 +161,8 @@ Return exactly one fenced `json` block and nothing else:
       "why": "One sentence.",
       "reasoning": "..."
     }
-  ]
+  ],
+  "model_stamp": "Model: <id> | effort <n>"
 }
 ```
 
@@ -173,3 +174,4 @@ Return exactly one fenced `json` block and nothing else:
 - `edits` IDs run `C1`, `C2`, … in the order they are to be applied. Possibly empty.
 - `op` is `add`, `cut` or `create`. `file` is absolute. `title` is a phrase of at most 60 characters naming the change.
 - `reasoning` on every item is the full account `explain` prints: as long as it needs to be.
+- `model_stamp` holds the model line your dispatch asks for.
