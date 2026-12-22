@@ -8,7 +8,7 @@ Personal reference collection of Claude Code skills and agents with GitHub integ
 .claude-plugin/   Plugin manifest (makes the symlinked clone load as forge@skills-dir)
 agents/           Specialized subagents (research, review, workflow, test)
 skills/           Slash commands (SKILL.md files)
-scripts/          sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/)
+scripts/          sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/); backfill-models.cjs (one-time backfill of the models: field; a dry run unless --write is given)
 hooks/            Hook scripts + hooks.json (auto-wired when the plugin loads; declares attn's session emitter)
 docs/             Plans, brainstorms, reviews, tests, work, reflections, initiatives generated at runtime
 ```

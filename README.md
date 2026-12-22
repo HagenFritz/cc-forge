@@ -133,7 +133,7 @@ skills/          Slash commands (one SKILL.md per skill)
 agents/          Subagents grouped by category (research/review/workflow/test)
 hooks/           Hook scripts + hooks.json (auto-wired when the plugin loads; declares attn's session emitter)
 .claude-plugin/  Plugin manifest (makes the symlinked clone load as forge@skills-dir)
-scripts/         sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/)
+scripts/         sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/); backfill-models.cjs (one-time backfill of the models: field; a dry run unless --write is given)
 docs/            Plans, brainstorms, reviews, tests, reflections, initiatives generated at runtime
 ```
 
