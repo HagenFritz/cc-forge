@@ -57,7 +57,7 @@ A rule that limits a brief to its named inputs allows this line, and a rule that
 
 Do this before any other check on the return, so a bad or missing model line never fails a return check, a dispatch, or a run.
 
-1. **Remove it.** Take off the last non-empty line when it starts with `Model:`, whether or not it is well formed; look inside a code fence that closes the return. In a JSON return, remove the `model_stamp` key. Then run the skill's own check on what is left.
+1. **Remove it.** Take off the last non-empty line when, backticks and bold ignored, it starts with `Model:`, whether or not it is well formed; look inside a code fence that closes the return. When the return is checked line by line and its last line is not the model line, take off the line matching step 2's shape wherever it sits. In a JSON return, remove the `model_stamp` key. Then run the skill's own check on what is left.
 2. **Check its shape** before any of it goes into YAML. Ignore backticks or bold around the line and a bracketed suffix on the ID; the rest must match:
 
    ```
