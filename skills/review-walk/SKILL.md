@@ -6,9 +6,8 @@ description: >
   reads the cited code when it reaches each finding and renders it as a compact card
   (category, files, confidence, one-sentence problem, one-sentence fix per option, a
   recommendation computed from the code naming the reply to type, and a TLDR), then
-  takes implement / defer / won't fix / add term / explain / send to tests — or free
-  text. Defer files a tracking issue through /issue-from-context; won't fix records a
-  coded reason; send to tests hands the finding's test need to the branch's test inbox.
+  takes implement / defer / won't fix / add term / explain — or free text. Defer files a
+  tracking issue through /issue-from-context; won't fix records a coded reason.
   `Status:` is updated inline in the doc so progress is durable and resumable.
   `/review-walk batch` first lists the findings where the walk's call and the sweep's
   Fable call agree and applies them all on one yes. Triggers on phrases like "walk the
@@ -40,15 +39,13 @@ plain-text numbered list the user answers with a number, except
 
 ## Step 1: Resolve the Doc Path
 
-Read the argument as **a leading token, then the rest**, as
-[`/test-plan-run`'s Input](../test-plan-run/SKILL.md#input) does. The token is checked
-against the closed set `batch`:
+Read the argument as **a leading token, then the rest**. The only token is `batch`:
 
 - **`batch`** → batch mode: [Batch mode](#batch-mode) runs before the first card.
   Whatever remains is the path.
 - **No leading token, or an argument that is only a path** → a plain walk.
-- **A leading token that is not in the set and is not a path** → name it in one sentence
-  and run a plain walk.
+- **A leading token that is neither `batch` nor a path** → name it in one sentence and run a
+  plain walk.
 
 Then:
 
@@ -81,8 +78,8 @@ Parse every finding's `Status:` line:
    tree first. Never write `**Applied:**` over it on a later Implement: that field records
    what *this walk* changed, and the walk did not make those edits. A finding this
    session's [Batch mode](#batch-mode) left `in-progress` is the walk's own claim, not an
-   unattended run's: it resumes as a normal card, and a later Implement or Send to tests
-   writes `**Applied:**` for the edits the batch made.
+   unattended run's: it resumes as a normal card, and a later Implement writes
+   `**Applied:**` for the edits the batch made.
 2. Else, start at the first non-terminal finding in walk order. Terminal statuses are
    `done`, `deferred`, `wont-fix`. `open` is non-terminal.
 3. If every finding is terminal, report completion and exit:
@@ -109,7 +106,7 @@ before the first card.
 - the walk's call, computed now as [The recommendation](#the-recommendation) computes it for
   a card — cited code read, the same inputs, the Fable line read only to compare — agrees
   with Fable's per [Comparing with Fable](#comparing-with-fable), and that call is
-  `implement`, `wont-fix`, or `send to tests`.
+  `implement` or `wont-fix`.
 
 **No candidates** → one line, `Batch: no findings where the walk and Fable agree.`, then
 the normal walk.
@@ -125,10 +122,9 @@ Batch: <n> findings where the walk and Fable agree.
 Apply all <n>? y / n
 ```
 
-`<call>` is `implement`, `wont-fix, <code>`, or `send to tests`; `<why>` is the walk's
-reason, one sentence under the card's [`/tldr`](../tldr/SKILL.md) rule. `<files>` is the
-card's Files list, comma-separated, for an implement or send to tests; a won't-fix has
-none. `low confidence` appears only when the doc rates the finding `low`. Omit an empty
+`<call>` is `implement` or `wont-fix, <code>`; `<why>` is the walk's reason, one sentence
+under the card's [`/tldr`](../tldr/SKILL.md) rule. `<files>` is the card's Files list,
+comma-separated, for an implement; a won't-fix has none. `low confidence` appears only when the doc rates the finding `low`. Omit an empty
 segment with its ` · `.
 
 **The reply** is `y` or `n`. Any other reply re-shows the `Apply all` line and waits.
@@ -145,17 +141,15 @@ segment with its ` · `.
        fix is unclear, reset `Status:` to `open` and mark it `→ card` instead of asking.
      - won't-fix → [Won't fix](#wont-fix) as an accepted Recommendation, recorded per
        [Skip reason format](#skip-reason-format) as `<code> — as recommended: <why>`.
-     - send to tests → [Send to tests](#send-to-tests) steps 1–4. An inbox write that fails
-       leaves the finding `in-progress` as that section says; mark it `→ card`.
 
-     An applied implement or send to tests that changed code then runs
-     [Commit the fix](#commit-the-fix) — one commit per finding, before the next candidate.
+     An applied implement then runs [Commit the fix](#commit-the-fix) — one commit per
+     finding, before the next candidate.
 
   The actions' one-line messages to the user are held. After the last candidate, one block:
 
   ```
   Batch: <k> of <n> applied.
-  - P<X>-<N> — done: <files changed>, sent to tests as I-<NNN>   ← each part only when it applies
+  - P<X>-<N> — done: <files changed>
   - P<X>-<N> — wont-fix, <code>
   → card: P<X>-<N> — <why it was not applied>
   ```
@@ -187,9 +181,10 @@ The call is one of three, and names only what the doc offers:
 - **defer** — a real problem whose right fix does not belong in this change. The walk still
   never defers on its own: only the user's reply files an issue.
 - **won't fix** — one of the eight codes, under [the evidence standards](#evidence-standards).
-- **send to tests** — the `Fix:` adds or edits test code, alone or beside a code change. The
-  walk never writes the test; [Send to tests](#send-to-tests) lands any code part and hands
-  the test need to the inbox.
+
+When the `Fix:` includes test code, make the call per
+[the review-protocol's rule](../review-protocol/SKILL.md#findings-that-call-for-test-code); a
+test-only finding still gets its card.
 
 A better fix than the doc describes goes in the reason as a note, never as a new option; the
 user gives instructions if they want it. When the cited code cannot be found, no call is
@@ -203,8 +198,6 @@ A `Fable:` line that does not parse as one of those three is treated as absent: 
 the plain form and the Sweep line shows as it would with no Fable line.
 The two calls **agree** when the action is the same and, for won't-fix, the code is the
 same. A lettered implement option is ignored when comparing and shown on the walk's line.
-The walk's `send to tests` agrees with Fable's `implement`, since the hand-off is how a fix
-carrying test code is implemented.
 The recommendation renders in one of four forms, in place of the single `Recommendation:`
 line:
 
@@ -240,7 +233,6 @@ TLDR: <the issue>. <what the Recommendation would do>.
 3. wont-fix
 4. term <x>
 5. explain
-6. send to tests
 — or just tell me
 ```
 
@@ -287,9 +279,8 @@ Rules per line:
   ```
 
 - **Recommendation** — on every line form: `<reply>` is the literal text to type: `1`, `1 B`,
-  `2`, `3 <n>`, or `6`, where `<n>` is the code's number in [the won't-fix list](#wont-fix).
-  `<call>` is `implement`, `implement option B`, `defer`, `wont-fix, <code>`, or
-  `send to tests`. `<why>` is
+  `2`, or `3 <n>`, where `<n>` is the code's number in [the won't-fix list](#wont-fix).
+  `<call>` is `implement`, `implement option B`, `defer`, or `wont-fix, <code>`. `<why>` is
   one sentence: `Recommendation: 1 B — implement option B: <why>`,
   `Recommendation: 3 3 — wont-fix, not-worth-it: <why>`,
   `🧠 Fable: 3 2 — wont-fix, by-design: <why>`.
@@ -306,7 +297,7 @@ Identifiers, error strings, and file paths are kept exact and never paraphrased;
 term is said in ordinary words. The cap is a ceiling, not a target.
 
 - **The action list** is plain text, never `AskUserQuestion`, with a blank line above it so
-  it stands apart from the card. The user answers with the number (`1`–`6`), the verb, or
+  it stands apart from the card. The user answers with the number (`1`–`5`), the verb, or
   either with a qualifier (`1 but keep the old name`, `3 2` for won't-fix reason 2,
   `4 race condition`), or something else entirely.
 
@@ -323,7 +314,6 @@ Map the reply to one action:
 | `3`, `wont-fix`, `won't fix`, `skip`, `no`, optionally followed by a reason number | **Won't fix** (§5). A reason given in the reply pre-answers the reason question. On a single-call card (plain, 🤝, or 🙋) whose call is `wont-fix, <code>`, a bare reply accepts it: the recommended code and reason are recorded with no reason list. On a 🔀 card a bare reply shows the reason list. |
 | `4 <x>`, `term <x>`, `add term`, `what is <x>` | **Add term** (§5). Self-loop. |
 | `5`, `explain`, `why`, `more`, a question about the finding | **Explain** (§5). Self-loop. |
-| `6`, `send to tests`, `test it`, `add a test` | **Send to tests** (§5). A lettered Fix option is named as for implement (`6 B`). |
 | anything else | The "just tell me" path: the user is giving direction or asking something the verbs don't cover. Answer it in as few sentences as it needs and re-show the action line. Self-loop. |
 
 **Every finding is presented individually and gets its own reply.** Never collapse several
@@ -341,10 +331,13 @@ verdict, in [Batch mode](#batch-mode) or on a card, is followed by
 
 ### Implement
 
+The walk writes no test. When the only fix is test code there is nothing to implement: say so in
+one line and re-show the action line, with `Status:` untouched.
+
 1. **Before touching code**, set `Status: in-progress` so a crash leaves clear state.
 2. Apply the fix. If the user picked a lettered option or gave instructions, follow those;
-   otherwise follow the doc's `Fix:`. Do not invent scope. If the fix is unclear, ask in one
-   line of text before editing.
+   otherwise follow the doc's `Fix:`, its code part alone when it also includes test code. Do
+   not invent scope. If the fix is unclear, ask in one line of text before editing.
 3. Set `Status: done` and append an `Applied:` line, placed per the **Edit anchoring rule**:
 
    ```
@@ -359,7 +352,8 @@ verdict, in [Batch mode](#batch-mode) or on a card, is followed by
      not describe, or the user's own instructions.
    - `partial` — only part of `Fix:` landed; say which part did not and why.
 
-   You made the edit, so you pick the code — never ask the user for it.
+   On a mixed finding the code describes the code part alone: a test left unwritten does not make
+   it `partial`. You made the edit, so you pick the code — never ask the user for it.
 4. [Commit the fix](#commit-the-fix).
 5. One line to the user: what changed, in which file(s), and the commit receipt. Then the next
    card.
@@ -451,41 +445,10 @@ most; a quoted line of code does not count against the cap. If the user asks aga
 the new question in three more. `Status:` untouched. Re-show the action line on the same
 finding.
 
-### Send to tests
-
-The walk never writes a test. A fix's test need goes to the branch's
-[test inbox](../test-protocol/SKILL.md#the-test-inbox), where `/test-plan` plans it into a case.
-
-1. Set `Status: in-progress` (claim).
-2. **Apply any code part** of the `Fix:` exactly as [Implement](#implement) step 2 does,
-   lettered option and the user's instructions included. A `Fix:` that is test code alone
-   has no code part; skip this step. When this walk already landed the code part on an
-   earlier `6` for this finding, skip it too.
-3. **Append the inbox entry** for this finding, per
-   [the spec's entry from a review finding](../test-protocol/SKILL.md#the-test-inbox).
-4. **One `Edit`** sets `Status: done` and appends the verdict lines, placed per the
-   **Edit anchoring rule**:
-
-   ```
-     **Status:** `done`
-     **Applied:** <as-written | reworked | partial> — <one line>   ← only when code landed
-     **Sent to tests:** I-<NNN>
-   ```
-
-   `Applied:` follows [Implement](#implement)'s rules, judged on the code part alone.
-5. When code landed for this finding, in step 2 or an earlier `6`, [Commit the fix](#commit-the-fix).
-6. One line to the user: what changed, if anything, the commit receipt when there is one, and
-   `sent to tests as I-<NNN>`. Then the next card.
-
-**An inbox write that fails or stops** — a `target:` mismatch, an integrity stop, an `Edit`
-that still misses after the spec's re-read — leaves the finding `in-progress` with no
-`Sent to tests:` line. Say so in one line, naming the cause and whether the code part landed,
-and re-show the action line on the same finding.
-
 ### Commit the fix
 
-Each verdict that changed code is committed on its own, right after its `Status:` write, so
-`/test-plan` sees it without a push. Per finding rather than once at the summary: a walk resumes
+Each verdict that changed code is committed on its own, right after its `Status:` write, because
+`/check` stops on a dirty tree. Per finding rather than once at the summary: a walk resumes
 across sessions, and a summary-time commit could not tell an earlier session's edits from the
 user's hand edits. The commit is recorded nowhere in the doc.
 
@@ -501,8 +464,8 @@ user's hand edits. The commit is recorded nowhere in the doc.
 5. **When the commit fails**, report the error.
 
 The receipt is `committed <sha>`. A guard hit, a failed commit, or a baseline file left out
-leaves those edits uncommitted, where `/test-plan` will not see them; say so in the finding's
-one-line message.
+leaves those edits uncommitted, and `/check` stops until they are committed; say so in the
+finding's one-line message.
 
 ### Skip reason format
 
@@ -550,7 +513,8 @@ code is not used.
 - **pre-existing** — the branch's diff does not touch the cited code or anything that calls it.
 - **by-design** — the reason cites what was read: a comment, a convention file, a doc, or a
   rule quoted from the `## Never raise or fix` list of the
-  [review policy](../review-protocol/SKILL.md#review-policy).
+  [review policy](../review-protocol/SKILL.md#review-policy). A test-only close cites
+  [the review-protocol's rule](../review-protocol/SKILL.md#findings-that-call-for-test-code).
 - **Any other code** — a one-line reason a human can check.
 
 ### Edit anchoring rule
@@ -573,8 +537,7 @@ line between them included in `old_string`).
 **Status:** `in-progress`
 ```
 
-The verdict line the walk adds — `Applied:`, `Tracking:`, `Skip reason:`, or
-`Sent to tests:`, the last below `Applied:` when both are written — goes directly
+The verdict line the walk adds — `Applied:`, `Tracking:`, or `Skip reason:` — goes directly
 below `Status:`, except when the finding carries a `**Sweep:**` line: then it
 goes below that line, which stays directly under `Status:`. When a `**Fable:**` line sits
 under the `Sweep:` line, the verdict line goes below the `Fable:` line. `/review-sweep` reads
@@ -586,21 +549,17 @@ in `old_string`. The walk never writes or edits a `Fable:` line.
 
 After all findings are terminal:
 
-- Counts by terminal status: `done`, `deferred`, `wont-fix` — one line — with how many of
-  the `done` findings carry a `Sent to tests:` line.
+- Counts by terminal status: `done`, `deferred`, `wont-fix` — one line.
 - Deferred findings with their issue URLs, one per line, derived by re-reading the doc's
   `Tracking:` lines — never from session memory.
-- **Open inbox entries** — when the branch's inbox exists, the IDs of its entries whose
-  `**State:**` is `open`, read fresh from the inbox after its integrity stops, and one line:
-  `/test-plan` plans them. Omit when there are none.
 - **Uncommitted** — each finding whose code this session left uncommitted
-  ([Commit the fix](#commit-the-fix)), with its files: `/test-plan` will not see them until they
-  are committed. Session-scoped, like Terms added. Omit when none.
+  ([Commit the fix](#commit-the-fix)), with its files: `/check` stops until they are committed.
+  Session-scoped, like Terms added. Omit when none.
 - **Terms added** — how many terms this session captured to `~/.claude/glossary.md`. This
   one *is* session-scoped: count the confirmation lines from Add term. A capture that
   reported the term was already present counts too. Omit the line when none.
 - Stamp the walk outcome (§6a).
-- Next step, one line: `/test-plan`.
+- Next step, one line: `/check`.
 
 ### 6a. Stamp the Walk Outcome
 
@@ -635,7 +594,5 @@ review doc's path rides in `paths`.
   [the walk-protocol](../walk-protocol/SKILL.md#a-computed-recommendation).
 - **The walk's only git writes are [Commit the fix](#commit-the-fix)'s** `git add` by name and
   `git commit -F`. It never pushes or stashes.
-- **The walk writes no test.** A fix's test need reaches the test side only as an inbox
-  entry, through Send to tests.
 - **Only the user defers, and defer always files an issue.** The walk never defers on its
   own, and never files an issue except as the user's chosen Defer action.

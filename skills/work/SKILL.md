@@ -64,7 +64,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The orchestrator** (this session) briefs workers, reviews their diffs, dispatches the scope observer, commits, stamps, updates plan checkboxes, maintains the digest, and is the sole writer of the work doc. It **never writes code** — no exceptions: a typo or drive-by fix spotted while reviewing a diff rides the next worker's brief as an addendum, or gets a micro-dispatch of its own when no units remain. One absolute rule is followable; "except trivial" invites drift.
 
-   **The worker** — `Agent` with `model: "opus"` and `subagent_type: "general-purpose"` — implements exactly one unit in the shared working tree, runs the System-Wide Check (see Phase 2), and returns its report. It writes no tests — tests come later, from `/test-plan`. Workers never touch git and never post stamps.
+   **The worker** — `Agent` with `model: "opus"` and `subagent_type: "general-purpose"` — implements exactly one unit in the shared working tree, runs the System-Wide Check (see Phase 2), and returns its report. It writes no tests — `/check` handles them after review. Workers never touch git and never post stamps.
 
    **The observer** — `Agent` with `subagent_type: "forge:workflow:scope-observer"` — audits each unit's diff against its plan fields and returns deviation cards. It flags and never blocks. Its dispatch contract, what it may and may not see, and its failure handling are [the work-protocol spec's](../work-protocol/SKILL.md#the-scope-observer).
 
@@ -110,7 +110,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - The instruction to run the System-Wide Check (below) before returning.
    - **The digest** — the orchestrator's accumulated notes from every prior unit, verbatim.
    - **Addenda**, when any — drive-by fixes the orchestrator spotted in earlier diffs. The same list goes to this unit's observer.
-   - **The return contract:** what changed per file, with a one-line summary each; any deviation from the unit's Approach with its reason; discoveries bearing on later units; **stale tests** — existing tests the change may have made stale, each as its path (optionally `::<test name>`) plus one sentence on why, found by grepping the test directories for the symbols and modules the unit changed, renamed, or removed and then judging each hit, erring broad; or — if the unit cannot be completed — a blocked report saying exactly what gates it.
+   - **The return contract:** what changed per file, with a one-line summary each; any deviation from the unit's Approach with its reason; discoveries bearing on later units; or — if the unit cannot be completed — a blocked report saying exactly what gates it.
    - **The model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line)**, as its own value, in every worker dispatch: follow-ups, micro-dispatches, and `fix` or `revert` dispatches included.
 
    **The orchestrator's review** is conformance-level: the diff does what the unit's Goal says, stays inside the unit's Files and the plan's Scope Boundaries, and matches repo conventions. `Verification` is not checked here — the observer's wrap-up pass owns it. Deviations the worker justified are accepted or sent back with a follow-up dispatch; unjustified drift is a re-dispatch with a corrected brief. Never fix it by hand.
@@ -119,7 +119,6 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The work doc update** — after the commit and the digest, one update per [the spec's lifecycle](../work-protocol/SKILL.md#lifecycle):
    - Rewrite `## Changes` from git and the accumulated per-file summary lines.
-   - Append the worker's stale tests to the branch's test inbox, `docs/tests/inbox/<sanitized-slug>.md`, per [the test-protocol spec](../test-protocol/SKILL.md#the-test-inbox): each as a `Kind: stale` entry with its `Target`, `Source: work:<unit>` (the unit's ordinal), and a one-line `Reason`, and no `Recommended`; a target the spec's pattern refuses is a report line, never appended. An inbox write that fails or stops is a report line — the unit is already committed and the run continues.
    - Rewrite `## Decisions` from the digest.
    - Turn the observer's return into cards: assign each its number and fill its `Reason:` per [the spec's `Reason:` rule](../work-protocol/SKILL.md#reason), and card every deviation the worker reported that the observer missed and that is still in the committed diff.
    - Write the unit's [observed marker](../work-protocol/SKILL.md#the-observed-marker).
@@ -217,9 +216,9 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 4. **Write No Tests, Run No Tests**
 
-   - `/work` writes zero tests and runs no suite. Tests are written afterward by `/test-plan` and `/test-plan-run`, and the suite runs once in CI, on the PR `/push` opens after review and tests.
+   - `/work` writes zero tests and runs no suite. `/check` handles the branch's tests after review, and the suite runs once in CI, on the PR `/push` opens after review and `/check`.
    - Each unit leaves the working tree buildable and lint-clean. That is the bar the worker owns.
-   - A change that breaks an existing test is caught by `/test-plan-run` or in CI, not here.
+   - A change that breaks an existing test is caught by `/check` or in CI, not here.
 
 5. **Track Progress**
    - Keep the task list updated as you complete tasks
@@ -238,7 +237,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    # Use linting-agent before pushing to origin
    ```
 
-   Do not run the test suite here. It runs once in CI, on the PR `/push` opens after review and tests.
+   Do not run the test suite here. It runs once in CI, on the PR `/push` opens after review and `/check`.
 
 2. **Consider Reviewer Agents** (Optional)
 
@@ -270,8 +269,8 @@ This command takes a work document (plan, specification, or todo file) and execu
 3. **Suggest Next Steps**
    - Optionally run [`/doc-trim`](../doc-trim/SKILL.md) to trim the branch's comments and docs
    - Review the committed branch: `/quick-review`, or `/deep-review` if the change is large or risky
-   - After review: [`/test-plan`](../test-plan/SKILL.md) to generate the test plan, then [`/test-plan-run`](../test-plan-run/SKILL.md) to write and verify its tests
-   - After tests: `/push` to push and open the PR — the suite runs once in CI, on that PR
+   - After review: [`/check`](../check/SKILL.md) to apply the test policy to the tests around the changes and go through the critical browser flows
+   - After `/check`: `/push` to push and open the PR — the suite runs once in CI, on that PR
 
 4. **Display Work Summary**
 
@@ -329,8 +328,8 @@ Most plans should use subagent dispatch from standard mode. Agent teams consume 
 ### Tests Come After the Code
 
 - `/work` writes no tests and runs no suite
-- `/test-plan` and `/test-plan-run` write them once the units have landed
-- The suite runs once in CI, on the PR `/push` opens after review and tests
+- `/check` deletes, updates, and writes tests once the units have landed and been reviewed
+- The suite runs once in CI, on the PR `/push` opens after review and `/check`
 
 ### Quality is Built In
 
@@ -354,7 +353,7 @@ Before creating PR, verify:
 - [ ] Linting passes (use linting-agent)
 - [ ] Code follows existing patterns
 - [ ] Commit messages follow conventional format
-- [ ] Run `/doc-trim` (optional), then review, then tests; `/push` opens the PR last
+- [ ] Run `/doc-trim` (optional), then review, then `/check`; `/push` opens the PR last
 
 ## When to Use Reviewer Agents
 
@@ -373,7 +372,7 @@ For most features: linting + following patterns is sufficient.
 - **Analysis paralysis** - Don't overthink, read the plan and execute
 - **Skipping clarifying questions** - Ask now, not after building wrong thing
 - **Ignoring plan references** - The plan has links for a reason
-- **Writing tests here** - That is `/test-plan`'s job, after the units land
+- **Writing tests here** - That is `/check`'s job, after review
 - **Forgetting to track progress** - Update task status as you go or lose track of what's done
 - **80% done syndrome** - Finish the feature, don't move on early
 - **Over-reviewing simple changes** - Save reviewer agents for complex work

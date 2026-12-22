@@ -27,7 +27,7 @@ On a non-zero exit, print the script's stderr line and stop. On exit 0, stdout i
 
 ## 3. Select
 
-**Workflow docs.** Work, review and test docs are selected by `target:`: every `<repo>/docs/{work,reviews,tests}/*.md` whose frontmatter `target:` equals `<branch>`. Plans and brainstorms carry no `target:`, so they are selected by touch only: every `docs/` path the digest shows a `Write` or `Edit` to (`Grep` the digest files for `T: (Write|Edit) {"file_path":"` followed by a path under `<repo>/docs/`). De-dupe; drop paths that no longer exist and anything under `docs/reflections/`. `kind` is the directory: `brainstorm`, `plan`, `work`, `review`, `test`; a touched path in any other `docs/` directory is left out. No match is no docs, never a stop.
+**Workflow docs.** Work and review docs are selected by `target:`: every `<repo>/docs/{work,reviews}/*.md` whose frontmatter `target:` equals `<branch>`. Plans and brainstorms carry no `target:`, so they are selected by touch only: every `docs/` path the digest shows a `Write` or `Edit` to (`Grep` the digest files for `T: (Write|Edit) {"file_path":"` followed by a path under `<repo>/docs/`). De-dupe; drop paths that no longer exist and anything under `docs/reflections/`. `kind` is the directory: `brainstorm`, `plan`, `work` or `review`; a touched path in any other `docs/` directory is left out. No match is no docs, never a stop.
 
 **Prior reflections.** Every `<repo>/docs/reflections/*-reflection.md` whose frontmatter `session_id` differs from this run's. The one whose `session_id` matches, if any, is `<existing>`.
 

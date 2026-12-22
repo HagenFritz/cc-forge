@@ -53,7 +53,6 @@ Optional keys:
 | `paths` | array | Local doc/worktree paths this event produced or relies on. `unit-complete`/`unit-blocked` stamps always include the plan path (scopes `unit` dedupe across plans). |
 | `pr` | number | PR number for pr events |
 | `tracking` | string | `owner/repo#N` of a tracking issue this event created |
-| `scope` | string | The mode a `tests-run` event covered: `auto` or `browser`. Written by `/test-plan-run` only. |
 
 **Versioning:** additive-only within v1 — new optional keys, new event names, and new skills never bump the version. A **v2** is required only when an existing key's meaning or read type changes (e.g. `tracking` string → array). Readers skip unknown versions with a warning.
 
@@ -71,11 +70,8 @@ Optional keys:
 | work | `unit-blocked` | ⚠️ | **Blocked:** reason; optional `blocked_by` |
 | deep-review | `review-written` | 🔍 | Severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 and P4 roll-up rows) + the dropped-count line |
 | quick-review | `review-written` | ⚡ | Same shape as deep-review's row: severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 and P4 roll-up rows) + the dropped-count line |
-| review-walk | `review-walk-complete` | 🚶 | The review roll-up over every finding in the doc, sweep- and walk-decided: summary counts, still-open count, Fixed / Sent to tests / Deferred / Skipped buckets with each finding's status detail, P4s collapsed per bucket, local review-policy text redacted; tracking refs for deferred items filed as issues; terms added to the glossary |
-| review-sweep | `sweep-complete` | 🧹 | Counts implemented (code landed only) / skipped / surfaced / sent (sent to the test inbox) (marker keys); doc path; a **Sent to tests:** line when any; a **P4:** tally line when the run decided any P4; surfaced findings listed as "id: title — reason" in the body, local review-policy text redacted |
-| test-plan | `test-plan-written` | 🧪 | Doc path, the mode (full or inbox) in the heading, case counts by mode plus revise count (no cut case counted), dropped count, the judge line (the doc's `judged:` value; in inbox mode the batch's counts and judge), lenses that contributed |
-| test-plan-walk | `test-plan-walk-complete` | 🚶 | Summary line + counts of cases kept and cut; cut counts per reason code; terms added to the glossary |
-| test-plan-run | `tests-run` | 🧾 | Doc path, scope (`scope` in the marker), result counts, revised counts, receipts line, discarded tests, uncovered stale tests count (appended to the test inbox), and on a triage pass a **Triage:** line counting the pasted answers |
+| review-walk | `review-walk-complete` | 🚶 | The review roll-up over every finding in the doc, sweep- and walk-decided: summary counts, still-open count, Fixed / Deferred / Skipped buckets with each finding's status detail, P4s collapsed per bucket, local review-policy text redacted; tracking refs for deferred items filed as issues; terms added to the glossary |
+| review-sweep | `sweep-complete` | 🧹 | Counts implemented (code landed only) / skipped / surfaced (marker keys); doc path; a **P4:** tally line when the run decided any P4; surfaced findings listed as "id: title — reason" in the body, local review-policy text redacted |
 | side-quest | `side-quest-filed` | 🧭 | What was found, tracking-issue link (`tracking`, `followup:true`) |
 | push | `pr-created` | 🚀 | PR link (`pr`), one-line summary |
 | land | `pr-merged` | ✅ | 2-3 sentence summary of what landed + follow-ups (`pr`) |
@@ -88,9 +84,14 @@ to GitHub carry the old name and are not rewritten — a reader encountering
 No other event has been renamed; `plan-deepened` and `blueprint-walk-complete` kept their
 names through the skill renames precisely so history stays readable.
 
+**Retired events.** `test-plan-written` (`test-plan`), `test-plan-walk-complete`
+(`test-plan-walk`), and `tests-run` (`test-plan-run`, with a `scope` key of `auto` or
+`browser`) are no longer written. Stamps already posted to GitHub keep those events and
+that key and are never rewritten.
+
 Event names are these exact strings. New events join this table before any skill emits them.
 
-Document-producing skills (brainstorm, blueprint, blueprint-deepen, deep-review, side-quest, review-sweep, test-plan, and reflect) start the human body with a `**Doc:**` field holding the repo-relative doc path, and carry the same path in the marker's `paths`.
+Document-producing skills (brainstorm, blueprint, blueprint-deepen, deep-review, side-quest, review-sweep, and reflect) start the human body with a `**Doc:**` field holding the repo-relative doc path, and carry the same path in the marker's `paths`.
 
 ## Encoding rules
 

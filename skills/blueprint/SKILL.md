@@ -43,7 +43,7 @@ Every plan should contain:
 - Exact file paths for the work being proposed
 - Decisions with rationale, not just tasks
 - Existing patterns or code references to follow
-- Conformance checks under `Verification` that a read-only pass can confirm — files, symbols, greps, config — leaving behavior to the test plan
+- Conformance checks under `Verification` that a read-only pass can confirm — files, symbols, greps, config — leaving behavior to `/check`
 - Clear dependencies and sequencing
 
 A plan is ready when an implementer can start confidently without needing the plan to write the code for them.
@@ -310,7 +310,7 @@ For each unit, include:
 - **Approach** - key decisions, data flow, component boundaries, or integration notes
 - **Technical design** - optional pseudo-code or diagram when the unit's approach is non-obvious and prose alone would leave it ambiguous. Frame explicitly as directional guidance, not implementation specification
 - **Patterns to follow** - existing code or conventions to mirror
-- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each symbol grep on whole words (`grep -w`), and limit every grep to the unit's own Files. A grep names only symbols or strings the plan already pins: existing names, or new names other code depends on. Check created or removed files with `ls` or `git`. When the unit deletes or moves a file, check that it is gone with a grep over the callers listed in Files instead. No test path appears in Files or Verification; callers that are tests are not listed, since `/work`'s stale-tests return and the test plan handle them. Behavioral outcomes do not belong here — they belong to the test plan, which never reads this field
+- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each symbol grep on whole words (`grep -w`), and limit every grep to the unit's own Files. A grep names only symbols or strings the plan already pins: existing names, or new names other code depends on. Check created or removed files with `ls` or `git`. When the unit deletes or moves a file, check that it is gone with a grep over the callers listed in Files instead. No test path appears in Files or Verification; callers that are tests are not listed, since [`/check`](../check/SKILL.md) finds and handles them. Behavioral outcomes do not belong here; `/check` covers them
 
 #### 3.6 Keep Planning-Time and Implementation-Time Unknowns Separate
 
