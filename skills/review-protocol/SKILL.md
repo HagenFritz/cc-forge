@@ -267,8 +267,8 @@ On success, verify the doc rather than trusting the return message:
   terminal summary.
 - Once the doc passes every check above, stamp `main`, `review-synthesizer`, and each
   review agent that returned in this run in `models:` per
-  [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), taking the review agents'
-  model lines from the scratch files, not from memory. The invoking skill is the entries'
+  [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), all in one `Edit`, taking the
+  review agents' model lines from the scratch files, not from memory. The invoking skill is the entries'
   `skill`. When the doc already has the field, an interrupted pass of this step wrote it:
   do not stamp again.
 - Then delete this run's scratch:

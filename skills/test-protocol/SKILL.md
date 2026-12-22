@@ -851,8 +851,8 @@ On success, verify the document rather than trusting the return message:
   from the synthesizer's return message alone.
 - Only once every check passes, stamp `main`, `test-synthesizer`, and each lens that
   returned in this run, an empty one included, in `models:` per
-  [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), taking the lenses' model
-  lines from the scratch files, not from memory. When the document already has the field, an
+  [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), all in one `Edit`, taking the
+  lenses' model lines from the scratch files, not from memory. When the document already has the field, an
   interrupted pass of this step wrote it: do not stamp again.
 - Then delete this run's scratch.
 
