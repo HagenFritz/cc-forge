@@ -11,7 +11,7 @@ description: >
   A read-only Fable second opinion then writes one `Fable:` verdict on each finding
   left open, changing no status.
   Zero prompts — invoking it is the confirmation.
-  Edits are inline and uncommitted; it never commits, pushes, or files issues.
+  It commits its fixes as one commit and never pushes or files issues.
   Triggers on phrases like "sweep the review", "review-sweep", "quick wins from the
   review", or passing a path to a docs/reviews/*.md file.
 user-invocable: true
@@ -32,9 +32,9 @@ unattended sibling of `/review-walk` — same doc, same `Status:` vocabulary, no
 **surfacing is the default and implementing is the exception** — except at P4
 ([3g](#3g-p4-nits)) and where the review policy decides (stage 1 row 3, [3d](#3d-the-implement-rule)).
 
-It produces no findings, re-reviews nothing, runs no tests, and never touches git history. Every
-edit lands in the working tree, uncommitted, for the user to read — verifying them is the user's
-next step, not the sweep's.
+It produces no findings, re-reviews nothing, and runs no tests. Its edits land as one local commit
+at the end of the run ([3i](#3i-commit)), so `/test-plan` sees them without a push — verifying
+them is the user's next step, not the sweep's.
 
 Typical flow: `/deep-review` → `/review-sweep` → `/review-walk` over what the sweep surfaced.
 
@@ -466,7 +466,7 @@ subagent, nothing to pass to turn it on. Each goes through the same three stages
 
 Everything else holds unchanged: every stage-1 exit, every stage-3 gate, both 3e preconditions
 (`vague fix`, and test code going to [the test hand-off](#the-test-hand-off)), the 3f steps and
-scope self-check, and step 4's Files rule — no commits, no tests run. The P3 rule does not move: a medium-confidence Small P3 still surfaces as
+scope self-check, and step 4's Files rule — no commit before [3i](#3i-commit), no tests run. The P3 rule does not move: a medium-confidence Small P3 still surfaces as
 `unverified at P3`.
 
 ### 3h. The second opinion
@@ -563,6 +563,24 @@ next run.
 **No skill rewrites or removes a `Fable:` line.** A finding re-opened by hand keeps its old one;
 deleting a stale line is the user's job. Any line `/review-walk` later writes goes below it.
 
+### 3i. Commit
+
+After the second opinion, the touched set is committed as one commit. It runs last so every
+patch-based revert above still works on uncommitted edits. An empty touched set commits nothing.
+
+1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the
+   touched set. On any hit, commit nothing and name each file in the report.
+2. Write the message to a temp file outside the repository with the Write tool: the subject
+   `fix: apply review-sweep fixes (review-sweep)`, a blank line, then the session's attribution lines.
+3. Run `git add <file1> <file2> ...` with every touched-set path by name, then
+   `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash
+   call, never a heredoc, never `--no-verify`. The touched set never holds a baseline-dirty path,
+   so the commit carries the sweep's edits and nothing of the user's.
+4. **When the commit fails**, report the error; the edits stay uncommitted.
+
+A guard hit or a failed commit leaves the fixes in the working tree, where `/test-plan` will not
+see them — the report says so plainly.
+
 ## Step 4: Status Update Protocol
 
 The review doc is the durable record. Every outcome above is written into it with `Edit` before
@@ -642,8 +660,8 @@ otherwise the line has two plausible splits and neither reader nor script can te
 | `inbox unavailable` | The fix is test code alone, and the inbox write failed or stopped ([the test hand-off](#the-test-hand-off)); nothing was sent. | Clear the cause the report names, then send it from the walk (`6`). |
 | `interrupted` | A previous sweep run died mid-fix on this finding. | Check the working tree for a half-applied edit before doing anything else. |
 | `recommend wont-fix: <code> — <why>` | Real, confirmed in the code, and the sweep judges it should not be fixed; `<code>` is `not-worth-it`, `accepted-risk`, `pre-existing`, or `by-design`. Status stays `open`, and no `Skip reason:` line is written. | Accept the recommendation in the walk or decide otherwise — the sweep closed nothing. |
-| `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)); when its test part was sent too, a `**Sent to tests:**` line follows ([the test hand-off](#the-test-hand-off)). | Read the diff. It is uncommitted and in the working tree. |
-| `sent to tests` | The fix is test code alone, and the sweep sent it to the branch's test inbox, the entry named on the `**Sent to tests:**` line below (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Nothing now; the `/test-plan` after `/push` plans it. |
+| `implemented — <what changed>` | The fix landed (`done`); the sweep made this edit. The free text is required here, however small the change; on a finding only the always-fix row unlocked it ends `, per always-fix rule: <the rule, quoted>` ([3d](#3d-the-implement-rule)); when its test part was sent too, a `**Sent to tests:**` line follows ([the test hand-off](#the-test-hand-off)). | Read the diff in the sweep's commit ([3i](#3i-commit)). |
+| `sent to tests` | The fix is test code alone, and the sweep sent it to the branch's test inbox, the entry named on the `**Sent to tests:**` line below (`done`); no source was edited ([the test hand-off](#the-test-hand-off)). | Nothing now; `/test-plan` plans it. |
 | `wont-fix` | The sweep closed the finding out (`wont-fix`) on evidence (3c), on a P4 judgment ([3g](#3g-p4-nits)), or on a P3/P4 never-fix policy match (stage 1 row 3), the last written `**Sweep:** wont-fix: policy — <the rule, quoted>`. The `Skip reason:` line below carries the code and the evidence. | Check the call if you doubt it; edit the policy if a policy rule is wrong. |
 
 ### `wont-fix` and `Skip reason:`
@@ -676,10 +694,10 @@ untracked file as a tripwire precisely so this cannot happen by accident. The on
 branch's test inbox, which [the test hand-off](#the-test-hand-off) creates when it is absent, per
 the test-protocol spec.
 
-Edits are left **uncommitted**. The sweep never runs `git add`, `git commit`, `git push`, or
-`git stash`, and never files an issue. Its only writes are to the reviewed source files, to the
-review doc, to the test inbox, and — at the end of the run — one stamp on the linked issue per
-[the issue-log spec](../issue-log/SKILL.md).
+The sweep's only git writes are [3i](#3i-commit)'s `git add` by name and `git commit -F`; it never
+runs `git push` or `git stash`, and never files an issue. Its only file writes are to the reviewed
+source files, to the review doc, to the test inbox, and — at the end of the run — one stamp on the
+linked issue per [the issue-log spec](../issue-log/SKILL.md).
 
 ## Step 5: The Report
 
@@ -725,15 +743,14 @@ members.
    path a revert left in an unexpected state. Every one with an **absolute path** and the command
    that recovers it.
 
-10. **Uncommitted-state reminder.** One line that the sweep committed nothing, plus the touched set
-   listed as the files the sweep edited. No file holds both user edits and sweep edits — a
-   baseline-dirty file is never touched (the `dirty file` exit) — so this list is exactly what the
-   user is reviewing on top of their own in-flight work.
+10. **Commit receipt.** `Committed <sha>` plus the touched set listed as the files the sweep
+   edited, or `Nothing committed — no fixes landed`. On a secret-guard hit or a failed commit, the
+   hit files or the error, and one line that the fixes are uncommitted and `/test-plan` will not
+   see them until they are committed.
 
 11. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
-    - Then `/push`, which commits the sweep's edits.
     - Then `/test-plan`.
 
 **Zero implemented is a successful terminal state.** The report prints in full, the closes,
@@ -802,10 +819,11 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
   the doc, does not re-rank them, and does not second-guess a finding's tier, P1 to P4, or its
   `Effort:` value — it only decides whether each one is settled by evidence, worth a won't-fix
   recommendation, or cheap and certain enough to land.
-- **Git and file writes are bounded by step 4's Files rule** — no commits, no `git add`, no new
-  files but the test inbox, no issues filed, the stamp the only GitHub write. In addition: no `git stash`, no
+- **Git and file writes are bounded by step 4's Files rule** — `git add` by name and
+  `git commit -F` only in [3i](#3i-commit), never a push, no new files but the test inbox, no issues
+  filed, the stamp the only GitHub write. In addition: no `git stash`, no
   `git checkout` of a path the sweep did not itself edit this run, and no branch or history
-  operation of any kind.
+  operation beyond 3i's one commit.
 - **Every revert is patch-based.** Restore, then re-apply the saved patch. A bare `git checkout --`
   on a shared file would take an earlier finding's fix with it, and a `git stash pop` conflict is
   the one failure mode that can lose the user's work outright.

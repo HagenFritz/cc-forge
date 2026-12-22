@@ -88,6 +88,9 @@ Parse every finding's `Status:` line:
 3. If every finding is terminal, report completion and exit:
    > "Walk already complete. N findings — n done / n deferred / n wont-fix."
 
+Before the first card, run `git status --porcelain` once and keep its paths as this session's
+**dirty baseline**. [Commit the fix](#commit-the-fix) never stages a baseline path.
+
 Open with one line — `Walking <path>: N findings, n remaining.` — then render the first card.
 In batch mode, [Batch mode](#batch-mode) runs before any card, an `in-progress` resume
 point included; that finding is walked as a card after the batch.
@@ -144,6 +147,9 @@ segment with its ` · `.
        [Skip reason format](#skip-reason-format) as `<code> — as recommended: <why>`.
      - send to tests → [Send to tests](#send-to-tests) steps 1–4. An inbox write that fails
        leaves the finding `in-progress` as that section says; mark it `→ card`.
+
+     An applied implement or send to tests that changed code then runs
+     [Commit the fix](#commit-the-fix) — one commit per finding, before the next candidate.
 
   The actions' one-line messages to the user are held. After the last candidate, one block:
 
@@ -352,7 +358,9 @@ The review doc is the durable progress store. Every advancing action mutates the
    - `partial` — only part of `Fix:` landed; say which part did not and why.
 
    You made the edit, so you pick the code — never ask the user for it.
-4. One line to the user: what changed, in which file(s). Then the next card.
+4. [Commit the fix](#commit-the-fix).
+5. One line to the user: what changed, in which file(s), and the commit receipt. Then the next
+   card.
 
 ### Defer
 
@@ -463,13 +471,36 @@ The walk never writes a test. A fix's test need goes to the branch's
    ```
 
    `Applied:` follows [Implement](#implement)'s rules, judged on the code part alone.
-5. One line to the user: what changed, if anything, and `sent to tests as I-<NNN>`. Then the
-   next card.
+5. When code landed for this finding, in step 2 or an earlier `6`, [Commit the fix](#commit-the-fix).
+6. One line to the user: what changed, if anything, the commit receipt when there is one, and
+   `sent to tests as I-<NNN>`. Then the next card.
 
 **An inbox write that fails or stops** — a `target:` mismatch, an integrity stop, an `Edit`
 that still misses after the spec's re-read — leaves the finding `in-progress` with no
 `Sent to tests:` line. Say so in one line, naming the cause and whether the code part landed,
 and re-show the action line on the same finding.
+
+### Commit the fix
+
+Each verdict that changed code is committed on its own, right after its `Status:` write, so
+`/test-plan` sees it without a push. Per finding rather than once at the summary: a walk resumes
+across sessions, and a summary-time commit could not tell an earlier session's edits from the
+user's hand edits. The commit is recorded nowhere in the doc.
+
+1. The finding's files are the paths you edited for this verdict, less any path in the session's
+   dirty baseline (Step 2). None left → no commit; say the edited baseline files stay uncommitted.
+2. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to those
+   files. On any hit, commit nothing and name each file.
+3. Write the message to a temp file outside the repository with the Write tool: the subject
+   `fix: <finding ID> <title> (review-walk)`, a blank line, then the session's attribution lines.
+4. Run `git add <file1> <file2> ...` with every one of the finding's files by name, deletions
+   included, then `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain
+   command per Bash call, never a heredoc, never `--no-verify`.
+5. **When the commit fails**, report the error.
+
+The receipt is `committed <sha>`. A guard hit, a failed commit, or a baseline file left out
+leaves those edits uncommitted, where `/test-plan` will not see them; say so in the finding's
+one-line message.
 
 ### Skip reason format
 
@@ -559,13 +590,15 @@ After all findings are terminal:
   `Tracking:` lines — never from session memory.
 - **Open inbox entries** — when the branch's inbox exists, the IDs of its entries whose
   `**State:**` is `open`, read fresh from the inbox after its integrity stops, and one line:
-  `/push`, then `/test-plan` plans them. Omit when there are none.
+  `/test-plan` plans them. Omit when there are none.
+- **Uncommitted** — each finding whose code this session left uncommitted
+  ([Commit the fix](#commit-the-fix)), with its files: `/test-plan` will not see them until they
+  are committed. Session-scoped, like Terms added. Omit when none.
 - **Terms added** — how many terms this session captured to `~/.claude/glossary.md`. This
   one *is* session-scoped: count the confirmation lines from Add term. A capture that
   reported the term was already present counts too. Omit the line when none.
 - Stamp the walk outcome (§6a).
-- Next step, one line: `/push`, which commits any applied fixes and posts the review
-  outcomes, then `/test-plan`.
+- Next step, one line: `/test-plan`.
 
 ### 6a. Stamp the Walk Outcome
 
@@ -598,6 +631,8 @@ review doc's path rides in `paths`.
 - **An accepted won't-fix recommendation writes its reason** on `Skip reason:`, marked
   `as recommended:`. Nothing else of the Recommendation reaches the doc, per
   [the walk-protocol](../walk-protocol/SKILL.md#a-computed-recommendation).
+- **The walk's only git writes are [Commit the fix](#commit-the-fix)'s** `git add` by name and
+  `git commit -F`. It never pushes or stashes.
 - **The walk writes no test.** A fix's test need reaches the test side only as an inbox
   entry, through Send to tests.
 - **Only the user defers, and defer always files an issue.** The walk never defers on its
