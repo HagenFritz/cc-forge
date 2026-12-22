@@ -79,7 +79,7 @@ Run each new test. When it fails because the code is clearly wrong, fix the code
 
 ### Step 6: Final run
 
-When anything changed since step 3, run every kept, updated, and new test once more. When a test that passed earlier now fails, a later fix broke it: undo that fix and run once more. There are no further rounds. Afterward, remove any new test that is not passing, put back the original text of any such updated test, and report each one first.
+When anything changed since step 3, run every kept, updated, and new test once more. When a test that passed earlier now fails, rerun that test alone. When it fails again and a later fix explains it, undo that fix and run once more. Otherwise leave it and report it. There are no further rounds. Afterward, remove any new test that is not passing, put back the original text of any such updated test, and report each one first.
 
 ### Step 7: Commit
 
