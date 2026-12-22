@@ -102,7 +102,7 @@ One pass, recorded as plain text and passed to the lenses, the synthesizer, and 
 
 All three in **one parallel batch**, per [the spec's three lenses](../test-protocol/SKILL.md#the-three-lenses). The roster is [the spec's](../test-protocol/SKILL.md#the-roster) — never add, substitute, or skip one.
 
-Each brief carries exactly the values that lens's `## Inputs` section names, and nothing else. **A brief missing one of them is a broken dispatch, not a degraded one** — the spec lens in particular has no file tools and cannot fetch what the brief omits.
+Each brief carries exactly the values that lens's `## Inputs` section names, then the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line), and nothing else. **A brief missing one of them is a broken dispatch, not a degraded one** — the spec lens in particular has no file tools and cannot fetch what the brief omits.
 
 ```
 Task forge:test-plan:spec-lens(
@@ -112,6 +112,7 @@ Task forge:test-plan:spec-lens(
   - the surface digest
   - the repo's test conventions
   - the file names of existing tests
+  - the model-stamp brief line
 )
 
 Task forge:test-plan:blast-radius-lens(
@@ -122,6 +123,7 @@ Task forge:test-plan:blast-radius-lens(
   - the repo's test conventions
   - step 1's entries block, or "none"
   - the mode: full
+  - the model-stamp brief line
 )
 
 Task forge:test-plan:surface-lens(
@@ -129,6 +131,7 @@ Task forge:test-plan:surface-lens(
   - the changed file paths
   - the surface digest
   - the repo's UI conventions, if step 4 found any
+  - the model-stamp brief line
 )
 ```
 
@@ -138,17 +141,17 @@ Handle an empty or failed lens by [the spec's lens-failure posture](../test-prot
 
 ### 6. Full mode: persist and synthesize
 
-Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with every value its `## Inputs` section names, the test-protocol spec's absolute path first, lens output attributed per lens so it can write `**Source:**`, step 1's entries block, and the mode `full`. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
+Persist each lens's raw returned output per [the spec's raw scratch contract](../test-protocol/SKILL.md#the-raw-scratch-contract) **before** dispatching the synthesizer, then [dispatch it](../test-protocol/SKILL.md#dispatching-the-synthesizer) with every value its `## Inputs` section names, the test-protocol spec's absolute path first, lens output attributed per lens so it can write `**Source:**`, step 1's entries block, the mode `full`, and the model-stamp brief line. Run [the count check](../test-protocol/SKILL.md#the-count-check) on what comes back, summing each lens's `Proposed: <n> cases` line plus the blast-radius lens's `Revise: <n> verdicts` line as the raw total.
 
 The synthesizer is always-run infrastructure: never count it among the lenses and never list it in a roster.
 
 ### 7. Full mode: verify the document
 
-Follow [the spec's verification section](../test-protocol/SKILL.md#verifying-the-document) — it owns every structural and freshness check, re-reading the verified file as the report's source of truth, and the scratch deletion gated on those checks passing. A dispatch that fails, or a document that fails a check, goes to [the spec's inline fallback](../test-protocol/SKILL.md#inline-fallback).
+Follow [the spec's verification section](../test-protocol/SKILL.md#verifying-the-document) — it owns every structural and freshness check, re-reading the verified file as the report's source of truth, and the `models:` stamp and scratch deletion gated on those checks passing. A dispatch that fails, or a document that fails a check, goes to [the spec's inline fallback](../test-protocol/SKILL.md#inline-fallback).
 
 ### 8. Full mode: judge the kept cases
 
-Follow [the spec's judge section](../test-protocol/SKILL.md#the-judge) — it owns when the judge runs and when it does not, the dispatch block, [the rule](../test-protocol/SKILL.md#the-judges-rule), [the return](../test-protocol/SKILL.md#the-judges-return) and [the checks on it](../test-protocol/SKILL.md#checking-the-return), [the write order](../test-protocol/SKILL.md#writing-the-verdicts), [the `**Judge:**` line](../test-protocol/SKILL.md#the-judge-line), and the `judged:` key in [the frontmatter](../test-protocol/SKILL.md#frontmatter).
+Follow [the spec's judge section](../test-protocol/SKILL.md#the-judge) — it owns when the judge runs and when it does not, the dispatch block, [the rule](../test-protocol/SKILL.md#the-judges-rule), [the return](../test-protocol/SKILL.md#the-judges-return) and [the checks on it](../test-protocol/SKILL.md#checking-the-return), [the write order](../test-protocol/SKILL.md#writing-the-verdicts), [the `**Judge:**` line](../test-protocol/SKILL.md#the-judge-line), and the `judged:` key and `models:` stamp in [the frontmatter](../test-protocol/SKILL.md#frontmatter).
 
 This skill's values, in the dispatch block's order:
 
@@ -159,10 +162,11 @@ Task forge:test-plan:test-judge(
   - the repo root from step 1
   - the default branch from step 1
   - the test conventions from step 4 — test directories, runner, existing test file names — or "no test directory"
+  - the model-stamp brief line
 )
 ```
 
-In inbox mode, step 10 adds a sixth value: the batch's `T-NNN` IDs.
+In inbox mode, step 10 adds one value before the brief line: the batch's `T-NNN` IDs.
 
 A failed dispatch, a rejected return, or a write that stopped partway is handled per [the spec's judge-failure posture](../test-protocol/SKILL.md#judge-failure-posture).
 
@@ -172,7 +176,7 @@ Once step 8 has ended, write the synthesizer's mapping into the inbox, per [the 
 
 ### 10. Inbox mode
 
-Follow [inbox mode](../test-protocol/SKILL.md#inbox-mode) step by step; it owns the scratch directory, the snapshot, the append anchors, and the write order. This skill's values for each dispatch:
+Follow [inbox mode](../test-protocol/SKILL.md#inbox-mode) step by step; it owns the scratch directory, the snapshot, the append anchors, the `models:` stamps, and the write order. This skill's values for each dispatch:
 
 ```
 Task forge:test-plan:blast-radius-lens(
@@ -183,11 +187,12 @@ Task forge:test-plan:blast-radius-lens(
   - the repo's test conventions
   - step 1's entries block
   - the mode: inbox
+  - the model-stamp brief line
 )
 ```
 
 - **Synthesizer** — step 6's values, with the blast-radius lens's output as the only lens output and the mode `inbox` with the test doc's absolute path. Read its `Scratch path:` line where full mode reads `Doc path:`.
-- **Verify** per [the append-mode check](../test-protocol/SKILL.md#the-append-mode-check). A failed check ends the run there: report which check failed, post no stamp, and render no report.
+- **Verify** per [the append-mode check](../test-protocol/SKILL.md#the-append-mode-check). A failed check ends the run there: report which check failed, post no issue stamp, and render no report.
 - **Judge** with step 8's dispatch plus the batch's `T-NNN` IDs; a batch with none is not judged, per [the judge](../test-protocol/SKILL.md#the-judge).
 - **Batch line** — append it to [`## Inbox batches`](../test-protocol/SKILL.md#the-documents-inbox-batches-section) in that section's shape, creating the heading where it says.
 
@@ -234,6 +239,6 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ## What this skill never does
 
 - **It writes no test file and runs no test.** Both belong to `/test-plan-run`; the writer is never dispatched from here.
-- **It never changes an earlier line of a test document.** A full-mode run writes a new document and adds only judge lines and the `judged:` key to it; an inbox-mode run only appends to the branch's existing one, per [inbox mode](../test-protocol/SKILL.md#inbox-mode), and judges only its batch. Beyond that it writes the reconcile pass's repairs, the inbox's mapping, and the report page. Handing it a path to a `docs/tests/*.md` file is not a resume request — `/test-plan-run` is what resumes.
+- **It never changes an earlier line of a test document**, the [`models:` field](../model-stamp/SKILL.md#the-brief-line) aside. A full-mode run writes a new document and adds only judge lines and the `judged:` and `models:` keys to it; an inbox-mode run only appends to the branch's existing one, per [inbox mode](../test-protocol/SKILL.md#inbox-mode), and judges only its batch. Beyond that it writes the reconcile pass's repairs, the inbox's mapping, and the report page. Handing it a path to a `docs/tests/*.md` file is not a resume request — `/test-plan-run` is what resumes.
 - **It never applies a triage answer and plans only `open` entries.** Triage belongs to `/test-plan-run`.
 - **It never commits, pushes, or opens a PR or issue.** `docs/tests/` is a local artifact.

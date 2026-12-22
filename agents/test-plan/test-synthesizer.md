@@ -33,7 +33,7 @@ Sanitize the slug before using it in any filename: lowercase it, replace every c
 
 ## Synthesis tasks
 
-- **Collect** every proposed case from every lens.
+- **Collect** every proposed case from every lens. A report's closing `Model:` line is not a case; never copy it into the document or a scratch file.
 - **De-dupe.** Two cases are duplicates when they assert the same behavior at the same boundary, regardless of wording. Merge them into one case and count the merge — merged cases are reported separately so the count check in the spec's "The count check" section closes.
 - **Attribute.** Every kept case carries `**Source:**` naming the lens that proposed it. A case merged from two lenses names both, comma-separated, using the dispatch names (`spec`, `blast-radius`, `surface`) that match the scratch filenames.
 - **Tag.** Assign exactly one `**Mode:**` per the spec's "Tagging" section. When no test directory and no runner exist, tag **zero** cases `auto` — every case is `browser`, and one no browser can drive is dropped as `no way to run`.
@@ -80,7 +80,7 @@ Be ruthless, and be specific: every drop reason names what made the case match, 
 
 ## Test-plan document template
 
-The format below is the spec's "The document" section; reproduce it exactly rather than improving on it.
+The format below is the spec's "The document" section; reproduce it exactly rather than improving on it. Never write the `judged:` or `models:` frontmatter key; the orchestrator adds both.
 
 ````markdown
 ---
