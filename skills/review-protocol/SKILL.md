@@ -187,6 +187,9 @@ truth — do not rely on in-context memory surviving compaction across the phase
 agent dispatch and synthesis. The fallback re-derives this path from the slug, so it
 works even if the write happened before a compaction.
 
+Delete `docs/reviews/.raw/<sanitized-slug>/` before persisting the run's first return: a clean
+review or a fallback leaves its files there, and they would read as this run's.
+
 `docs/reviews/.raw/` is gitignored scratch, not a review artifact.
 
 ## Dispatching the synthesizer

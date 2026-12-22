@@ -693,6 +693,10 @@ This is the fallback's source of truth — never rely on in-context memory survi
 compaction between lens dispatch and synthesis. The fallback re-derives the path from the
 slug, so it works even when the write happened before a compaction.
 
+Delete the directory this run writes to (`<sanitized-slug>/`, or its `inbox/` in inbox mode)
+before persisting the run's first return: a fallback or a failed append check leaves its files
+there, and they would read as this run's.
+
 `docs/tests/.raw/` is gitignored scratch, not a test artifact.
 
 **Delete this run's scratch only after the document verifies and carries its model stamps**
