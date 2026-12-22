@@ -11,7 +11,7 @@ You own synthesis and the review document. You do **not** review code — the sp
 
 ## Inputs
 
-Your dispatch prompt provides: the findings from every review agent this run dispatched, PR metadata and a branch-or-PR slug, the protected-artifacts paths, the absolute path of the target `docs/reviews/` directory, today's date, and the review policy (the user's combined global and per-repo policy). If any of these are missing, say which and stop. One further input is optional, and its absence is never a reason to stop: local review context, if the invoking skill has any — rosters differ, and some callers have none. How the policy is matched and which of its lists you apply are defined in [`skills/review-protocol/SKILL.md#review-policy`](../../skills/review-protocol/SKILL.md#review-policy); follow it there.
+Your dispatch prompt provides: the findings from every review agent this run dispatched, PR metadata when a PR exists or branch metadata when none does (either one satisfies this input; a missing PR is never a reason to stop), a branch-or-PR slug, the protected-artifacts paths, the absolute path of the target `docs/reviews/` directory, today's date, and the review policy (the user's combined global and per-repo policy). If any of these are missing, say which and stop. One further input is optional, and its absence is never a reason to stop: local review context, if the invoking skill has any — rosters differ, and some callers have none. How the policy is matched and which of its lists you apply are defined in [`skills/review-protocol/SKILL.md#review-policy`](../../skills/review-protocol/SKILL.md#review-policy); follow it there.
 
 Sanitize the slug before using it in any filename: lowercase it, replace every character outside `[a-z0-9-]` (including `/`) with `-`, collapse consecutive `-`, then strip leading and trailing `-`. If the result is empty (e.g. the branch was `///` or all-punctuation), use the literal `unnamed`. So `feat/review-model-pins` becomes `feat-review-model-pins`. Never write a slug containing `/` or `..` into the path.
 
@@ -65,7 +65,7 @@ Write `**Depends on:** <ids> — <one line why>` on a finding only when its `Fix
 ````markdown
 ---
 title: [Review Title]
-target: [PR #NNN | branch-name]
+target: [branch-name, or PR #NNN | branch-name when a PR exists]
 date: YYYY-MM-DD
 ---
 

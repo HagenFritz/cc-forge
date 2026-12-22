@@ -30,7 +30,7 @@ First, I need to determine the review target type and set up the code for analys
 
 #### Immediate Actions:
 
-Follow [the review-protocol spec](../review-protocol/SKILL.md#determining-the-target) — it owns the argument-to-target mapping, the branch check, the PR-metadata fetch, the analysis-tool and security-scanning setup, and the rule that the code on disk must be the code being reviewed before any review agent is dispatched.
+Follow [the review-protocol spec](../review-protocol/SKILL.md#determining-the-target) — it owns the argument-to-target mapping, the branch check, the PR-or-branch metadata and changed-files list, the analysis-tool and security-scanning setup, and the rule that the code on disk must be the code being reviewed before any review agent is dispatched.
 
 This review's working-tree policy is a **worktree offer**: when the current branch is not the review target, offer an isolated checkout — "Use git-worktree skill for isolated Call `skill: git-worktree` with branch name" — or use `gh pr checkout` / a manual checkout to switch. Either way, the code must be ready for analysis (in the worktree or on the current branch) before proceeding.
 
@@ -102,7 +102,7 @@ Always run these last regardless of mode:
 
 <conditional_agents>
 
-These agents are run ONLY when the PR matches specific criteria. Check the PR files list to determine if they apply:
+These agents are run ONLY when the change matches specific criteria. Check the changed-files list the spec's target step produced to determine if they apply:
 
 **ADVERSARIAL: If the diff is ≥50 lines OR touches shared state, concurrency, auth, or value-bearing operations (payments, credits, redemptions, voting):**
 
