@@ -123,7 +123,8 @@ Every `Edit` anchor must contain the item's unique identifier — the `R`-ID, th
 ordinal, the finding ID. That identifier is the only token the producing skill
 guarantees unique. Two items can share a name, and once both carry the same state value
 the anchor text becomes identical in two places: an anchor that reports success while
-silently mutating the wrong item.
+silently mutating the wrong item. The one edit anchored elsewhere is
+[the `models:` stamp](#the-models-stamp).
 
 **Build the anchor from the doc's own text**, copied byte for byte from the fresh read
 below — never from a hardcoded or normalized form. Where a doc admits more than one
@@ -199,6 +200,17 @@ disappears at the end of the session. **Never auto-edit another item** to reconc
 dangling reference; that is the human's call. When scanning, exclude the item's own
 line, or every withdrawal reports a citation that does not exist.
 
+### The `models:` stamp
+
+Straight after the first verdict a run writes, in `review-walk`'s batch or on a card, stamp
+`main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), with
+the walk's own name as `skill`. A verdict here is any terminal state value except
+`skipped`; a claim, or a claim reset on Cancel, is not one. A run that records no verdict
+stamps nothing.
+
+It is its own `Edit`, made before the walk does anything else for that verdict. Re-read the
+frontmatter first and run the match count on the anchor the model-stamp spec names.
+
 ## Capturing a term
 
 This is where every walk's `add term` routes. It is a **side buffer**: it writes to one
@@ -260,7 +272,7 @@ keep the sentence short.
 
 ### The stamp
 
-The stamp fires **only** at the final summary. A walk that dies before reaching it
+The issue stamp fires **only** at the final summary. A walk that dies before reaching it
 posts nothing; a walk the user deliberately ends early does reach it and does stamp,
 with the unwalked items counted in the unreviewed line. Counts come from the summary,
 so they describe the whole doc rather than this session's slice.
@@ -283,7 +295,8 @@ mechanics, marker encoding, and failure posture are defined in
   Render what exists; never infer the rest.
 - **Never mutate the doc outside the item being walked.** Sections the walk does not
   own stay untouched even when a verdict makes one stale; reconciling that is the
-  human's call.
+  human's call. The one exception is the `models:` field, per
+  [the model-stamp spec](../model-stamp/SKILL.md#the-brief-line).
 - **Never act on a destructive action without the before/after confirm.**
 - **Stop the walk on an ambiguous anchor.** More than one match means refusing to
   write and surfacing it.
