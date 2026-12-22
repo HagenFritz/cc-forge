@@ -2004,12 +2004,13 @@ reads as one untitled block:
 
 The block is appended, never rewritten. An earlier run's receipts stay exactly as written.
 
-**Straight after appending a block**, stamp `main` and `test-writer` in `models:` per
-[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), a [triage](#triage) pass
-included: one `test-writer` run for each writer return that mode run or pass acted on,
-whatever verdict it led to. With none, as in every `browser` run, stamp `main` only. When
-this run's block is already there, an interrupted pass of this step wrote it: do not append
-or count the writer again.
+**The stamp**, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), a
+[triage](#triage) pass included:
+
+- **`main`** — with each case's `Status:` or `**Triage:**` write, and with the block.
+- **`test-writer`** — straight after appending the block, one run for each writer return that
+  mode run or pass acted on, whatever verdict it led to. When this run's block is already
+  there, an interrupted pass of this step wrote it: do not append or count the writer again.
 
 ## Evidence
 

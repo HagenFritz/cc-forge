@@ -96,6 +96,8 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 ### 3. Run the scope
 
+Every `Status:` write below is followed by [the `main` stamp](../test-protocol/SKILL.md#the-receipts) in the document's `models:`.
+
 #### `auto`
 
 1. **Regenerate the surface digest** from the current tree, the way `/test-plan` builds it — [its step 3](../test-plan/SKILL.md) owns the per-language extraction, and [the spec](../test-protocol/SKILL.md#the-surface-digest) owns what each file class contributes. Differs from the one the document was written against → emit the one-line drift warning and continue.
@@ -182,7 +184,7 @@ Append one block per mode run — a triage pass is one block — to the document
 
 Counts come from **real runner output**, parsed from what the command printed. An exit code of 0 is not a pass count.
 
-With each block, stamp `main` and `test-writer` in the document's `models:`, per [the receipts](../test-protocol/SKILL.md#the-receipts).
+With each block, write [its `models:` stamp](../test-protocol/SKILL.md#the-receipts).
 
 ### 6. Render the report
 
