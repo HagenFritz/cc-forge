@@ -76,7 +76,7 @@ A triage pass prints `triage` as its scope. Then read the document in full.
 
 Everything here runs **before any agent is dispatched, any test file is written, and any browser session is driven.**
 
-1. **Git.** `git rev-parse --show-toplevel` and `git rev-parse --abbrev-ref HEAD`. Not a git repository, or a detached `HEAD`, is a stop — the target gate compares against a branch name and has nothing to compare to.
+1. **Git.** `git rev-parse --show-toplevel` and `git rev-parse --abbrev-ref HEAD`. Not a git repository, or a detached `HEAD`, is a stop — the target gate compares against a branch name and has nothing to compare to. Then run `git status --porcelain` once and keep its paths as this run's **dirty baseline**; [the commit](#auto) never stages a baseline path, so it carries this run's tests and nothing of the user's.
 
 2. **[The integrity stops](../test-protocol/SKILL.md#integrity-stops)** over the inbox and the document.
 
@@ -142,7 +142,13 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 8. **Run the `redundant` cases** per [the spec's redundant section](../test-protocol/SKILL.md#redundant): check each cover, then send every removal to the writer in delete-only revise dispatches carrying only `redundant` targets, at most one per file — each still carries the test directories and conventions; the digest and fixtures may be empty — confirm each remaining file still collects, and have the writer restore any that does not. Record each outcome as in step 7, then delete the snapshot directory per [the spec](../test-protocol/SKILL.md#delete).
 
-9. **Leave the test files uncommitted** — deleted ones included, as working-tree deletions. `/push` commits them. Never `git add`, never commit, never push, never stash.
+9. **Commit.** The test files this run wrote, updated, or deleted are committed as one commit, so the single `/push` after testing carries them. The set is every such path `git status --porcelain` now shows changed, minus the step 2.1 baseline; a file created and discarded this run is gone and is not in it. An empty set commits nothing.
+   1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the set. On any hit, commit nothing and name each file in the report.
+   2. Write the message to a temp file outside the repository with the Write tool: the subject `test: add tests from the test plan (test-plan-run)`, a blank line, then the session's attribution lines.
+   3. Run `git add <file1> <file2> ...` with every path in the set by name, deletions included, then `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash call, never a heredoc, never `--no-verify`.
+   4. **When the commit fails**, report the error; the tests stay uncommitted.
+
+   A baseline-dirty test file this run changed stays uncommitted and is named in the report. The outcome goes in the receipts block's `Commit` field. A guard hit or a failed commit leaves the tests in the working tree, where the next `/push` would commit them — the report says so plainly.
 
 #### `browser`
 
@@ -219,8 +225,8 @@ A no-argument run that covered two modes stamps **once per mode**, each with its
 - **It never edits or writes a test file in the main session.** Every test change goes through the writer and the checks in [writing into an existing file](../test-protocol/SKILL.md#writing-into-an-existing-file); a whole-file delete is the one thing it does itself. When the writer refuses or fails, the case is `blocked — writer refused`.
 - **It never rewrites a test on disk**, past the narrow changes [the spec](../test-protocol/SKILL.md#what-a-re-run-does) allows: a within-file `delete`, a `redundant`, or a discard removing its named test, an `update` correcting its stale check, and a triage `bug` rewrite of a discarded case. There is no `--rewrite` flag and no prompt that offers one; a triage answer is how a human asks for anything else.
 - **It never runs a finished case again.** No flag or argument forces one, and a case awaiting triage waits for a triage paste.
-- **It never runs the suite.** Only this run's new or re-verified tests, the gate's single targets, and the pre-run's touched test files, per the spec — CI runs the suite on each push `/push` makes.
-- **It never commits, pushes, or stashes.** The tests land in the working tree and stay there.
+- **It never runs the suite.** Only this run's new or re-verified tests, the gate's single targets, and the pre-run's touched test files, per the spec — the suite runs once in CI, on the PR `/push` opens after testing.
+- **It never pushes or stashes.** Its one commit is [step 9](#auto)'s, of this run's test files only.
 - **It never dispatches a lens or the synthesizer**, and no triage answer reaches one. A document that does not exist, and an inbox entry nobody has decided on, are `/test-plan`'s to plan.
 - **It never calls `AskUserQuestion`.** A decision the run cannot make goes into the document and the report, and comes back as a triage paste.
 - **It never touches a cut case**, per [the spec](../test-protocol/SKILL.md#the-five-status-values).
