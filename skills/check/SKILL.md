@@ -91,6 +91,8 @@ When anything changed since step 3, run every kept, updated, and new test once m
    - <what the test checked> (<test file>) — <short reason>
    ```
 
+   Plain words only: no issue numbers or closing keywords, and any `@name` or tag in backticks.
+
 3. Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the edited files. On a hit, stop before the commit, name each file, give the message file's absolute path, and say to `git add` the edited files except the flagged one and run `git commit -F <absolute path>`.
 4. Run `git add <file1> <file2> ...` with each edited file by name, then `git commit -F <temp-file>`. One plain command per Bash call, no heredocs.
 5. **When the commit fails,** fix what the hook names and commit once more. When it fails again, or the hook fails on a test deliberately left failing, print the report and stop with the edits in place. On this path the report includes the full `Deleted tests:` block, then says: "Resolve <what the test checks, or what the hook names>, `git add` that fix, then run `git commit -F <absolute path>`; any other commit loses the deleted-tests list. Then re-run /check for the browser flows."
