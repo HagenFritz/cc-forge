@@ -86,7 +86,7 @@ target: <branch>
 session_id: <session_id>
 issue: <n | none>
 models:
-  - {skill: reflect, role: main, model: <id>, effort: <n>}
+  - {skill: reflect, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # Reflection: <branch>

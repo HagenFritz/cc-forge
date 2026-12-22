@@ -73,7 +73,7 @@ plan: <repo-relative path of the plan, or of the spec or todo file when there is
 base: <SHA HEAD pointed at when the run started>
 status: in-progress   # in-progress | complete
 models:
-  - {skill: work, role: main, model: <id>, effort: <n>}
+  - {skill: work, role: main, model: <exact model ID>, effort: <number>}
 ---
 ```
 

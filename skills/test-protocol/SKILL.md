@@ -1109,7 +1109,7 @@ status: in-progress   # in-progress | complete
 lenses: <which lenses contributed, and any that returned empty or failed>
 judged: <cut <n> of <m> | not judged — <reason> | incomplete — <k> of <m> written>
 models:
-  - {skill: test-plan, role: main, model: <id>, effort: <n>}
+  - {skill: test-plan, role: main, model: <exact model ID>, effort: <number>}
 ---
 ```
 
