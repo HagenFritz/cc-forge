@@ -37,8 +37,8 @@ every command; **the observer** means
 - **The observer flags and never blocks.** It never gates a commit, reverts, edits, or
   re-dispatches. Acting on a card is a human reply in `/work`.
 - **No "Unverified" section and no unchecked-line count.** A `Verification` line the
-  observer cannot check statically is skipped silently — behavior is the test plan's
-  domain, not this doc's.
+  observer cannot check statically is skipped silently — `/check` covers behavior,
+  not this doc.
 - **No interactive deviation walk.** Cards are resolved by a one-line reply, never walked.
 
 ## Prerequisites
@@ -57,10 +57,10 @@ One file per run at:
 docs/work/YYYY-MM-DD-NNN-<slug>-work.md
 ```
 
-`<slug>` is the branch name sanitized exactly as `agents/test-plan/test-synthesizer.md`
-sanitizes it, so `feat/foo` becomes `feat-foo`. `NNN` is the highest same-date sequence in
-`docs/work/` plus 1, starting at `001`; a sequence segment that is not a zero-padded
-integer is ignored. [Resume](#resume) finds docs by this convention — never change it.
+`<slug>` is the branch name sanitized exactly as
+[the review synthesizer](../../agents/review/review-synthesizer.md) sanitizes it, so
+`feat/foo` becomes `feat-foo`. `NNN` is the highest same-date sequence in `docs/work/`
+plus 1, starting at `001`; a sequence segment that is not a zero-padded integer is ignored. [Resume](#resume) finds docs by this convention — never change it.
 
 ### Frontmatter
 
@@ -126,9 +126,6 @@ Exactly three, in this order, every heading always present:
 1. `## Changes`
 2. `## Decisions`
 3. `## Deviations`
-
-Stale tests workers report never enter the doc: `/work` appends them to the branch's test
-inbox, per [`test-protocol`](../test-protocol/SKILL.md#the-test-inbox).
 
 ## Changes
 
@@ -371,10 +368,10 @@ The user replies with a verb and a card ID
 - **A fix or revert commit is never observed.** The user ordered it, so the observer
   could only flag the correction itself. The orchestrator commits it, rewrites
   `## Changes`, and moves the card's `Status:`.
-- **Warn before dispatching** when a review doc (`docs/reviews/*.md`) or a test doc
-  (`docs/tests/*.md`) with a matching `target:` already exists for the branch — both
-  describe the tree the fix or revert is about to change. Only each doc's existence and
-  its `target:` are checked; its contents are never read.
+- **Warn before dispatching** when a review doc (`docs/reviews/*.md`) with a matching
+  `target:` already exists for the branch — it describes the tree the fix or revert is
+  about to change. Only the doc's existence and its `target:` are checked; its contents
+  are never read.
 - A verb that does not apply to the card is not acted on; the reply names the verbs that
   do.
 - **Silence leaves `open`.** No reply is ever inferred.
@@ -405,4 +402,4 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **Deviations stay in the doc.** Never a PR body, never a stamp, never a new issue-log
   event.
 - **Only a user reply moves a card off `open`.**
-- **No other skill reads the doc.** Stale tests go to the test inbox, never here.
+- **No other skill reads the doc.**
