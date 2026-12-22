@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // One-time backfill of the `models:` frontmatter field in workflow docs.
 // Dry run unless --write is given. Git and gh are only ever read.
+// Run --write with no other session, /tree or /land active: they can rewrite or copy a doc mid-run.
 
 'use strict'
 
@@ -553,11 +554,12 @@ function writeCopy(copy, block) {
 function writeRepo(repo) {
   let written = 0
   const failures = []
+  const skipped = []
   for (const doc of repo.docs.values()) {
     if (doc.skip) continue
     const changed = doc.copies.find((c) => !fs.existsSync(c.file) || fs.statSync(c.file).mtimeMs !== c.mtimeMs)
     if (changed) {
-      process.stdout.write(`not written, changed during the run: ${changed.file}\n`)
+      skipped.push(changed.file)
       continue
     }
     for (const copy of doc.copies.filter((c) => !c.block).reverse()) {
@@ -571,9 +573,10 @@ function writeRepo(repo) {
       written++
     }
   }
-  process.stdout.write(`${repo.main}: wrote ${written} files, ${failures.length} failed\n`)
+  process.stdout.write(`${repo.main}: wrote ${written} files, ${failures.length} failed, ${skipped.length} docs not written because they changed during the run\n`)
   for (const failure of failures) process.stdout.write(`failed: ${failure}\n`)
-  if (failures.length) process.exitCode = 1
+  for (const file of skipped) process.stdout.write(`changed during the run: ${file}\n`)
+  if (failures.length || skipped.length) process.exitCode = 1
 }
 
 function main() {
