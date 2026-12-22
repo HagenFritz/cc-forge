@@ -12,6 +12,8 @@ A test earns its place only if it would catch one of these:
 4. A message or write going to the wrong person or outside system.
 5. A core flow that is completely unusable.
 
+Write a new automated test only for items 1–4. `/check`'s browser flows cover item 5.
+
 Importance is the only filter. There is no target or limit on how many tests exist.
 
 ## Never tested

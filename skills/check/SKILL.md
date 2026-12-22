@@ -67,7 +67,7 @@ When an updated test does not pass, put its original text back and report it fir
 
 ### Step 5: Write
 
-Write a new test for each risk under policy items 1–4 in the changed code that no kept test covers. Item 5 is for the browser flows. Be stingy: zero new tests is a normal result.
+Write a new test for each risk in the changed code that no kept test covers and that [the policy](test-policy.md#what-earns-a-test) allows a new test for. Be stingy: zero new tests is a normal result.
 
 Run each new test. When it fails because the code is clearly wrong, fix the code. A new test that still does not pass, or cannot run, is removed and its problem reported first.
 
