@@ -72,6 +72,8 @@ date: YYYY-MM-DD
 plan: <repo-relative path of the plan, or of the spec or todo file when there is no plan>
 base: <SHA HEAD pointed at when the run started>
 status: in-progress   # in-progress | complete
+models:
+  - {skill: work, role: main, model: <exact model ID>, effort: <number>}
 ---
 ```
 
@@ -80,6 +82,29 @@ status: in-progress   # in-progress | complete
   in-context state.
 - `status:` becomes `complete` only after [the wrap-up pass](#wrap-up-mode) has been
   recorded.
+- `models:` is the model stamp, in
+  [the model-stamp spec's format](../model-stamp/SKILL.md#the-field), written at
+  [the stamp points](#the-model-stamp).
+
+### The model stamp
+
+[Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) every worker
+and observer return and keep it for the doc update that records that return. The stamp
+points, each per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp):
+
+- **Creation** — `main`, which every point below also stamps.
+- **A unit's doc update** — `worker` and `scope-observer`, straight after the unit's
+  [observed marker](#the-observed-marker) is written. A unit whose marker was already there
+  is never stamped again. A committed unit recorded on [resume](#resume) whose worker return
+  is lost gets one `worker` run with `model: unknown`.
+- **The wrap-up pass** — `scope-observer`, straight after the wrap-up marker, under the same
+  guard, plus `worker` for any dispatch made after the last unit's update.
+- **A `fix` or `revert`** — `worker`, straight after the card's `Status:` moves. A `keep`
+  stamps nothing.
+
+A worker return counts when its changes are in the commit, even if it was sent back. A
+[failed](#failure) observer dispatch is never stamped. A run with no plan has no markers:
+stamp `worker` straight after each update, and on resume add none for earlier work.
 
 ### Lifecycle
 
@@ -88,7 +113,8 @@ status: in-progress   # in-progress | complete
   Implementation` questions. A blocked first unit or a kill still leaves a doc.
 - **Updated after every unit's commit**: `## Changes` rewritten, `## Decisions`
   rewritten, new cards appended, and the unit's
-  [observed marker](#the-observed-marker) written. The doc is written incrementally, never
+  [observed marker](#the-observed-marker) written, then
+  [the model stamp](#the-model-stamp). The doc is written incrementally, never
   only at the end, so a compaction or a kill loses at most one unit's record — and resume
   rebuilds that from git.
 - **Closed at wrap-up**: wrap-up cards written, then `status: complete`.
@@ -234,6 +260,10 @@ first value of every observer dispatch, in both modes. The observer reads the sp
 anything else and stops with `spec not readable: <path>` when it cannot; the caller handles
 that stop as [an observer failure](#failure).
 
+**The observer gets the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line)**
+as the last value of every dispatch, in both modes. The inputs listed below are the other
+values.
+
 **In a worktree, one plain command per call.** The observer runs each `grep`, `ls`, or `git`
 check as its own `Bash` call — no heredocs, chained commands, functions, or `git` inside
 `$(…)` — since the worktree isolation check refuses those forms.
@@ -272,8 +302,8 @@ passing line leaves no trace.
 **May see:** the plan's fields for the unit or units under audit, the plan's
 `Scope Boundaries`, the diff or range, and the addenda list.
 
-**May not see:** the worker's return — its account of what it did and why. A persuasive
-rationale would suppress the flag the card exists to raise.
+**May not see:** the worker's return — its account of what it did and why, and its model
+line. A persuasive rationale would suppress the flag the card exists to raise.
 
 **Where the wall is controlled and where it is only instructed** — stated plainly, because
 an instructed wall is weaker than it looks:
@@ -291,7 +321,7 @@ an instructed wall is weaker than it looks:
 
 Cards in [the D-card shape](#the-d-card) **without** `**Reason:**` and without `n` — the
 orchestrator assigns `n` per [numbering](#numbering) — or the explicit line
-`no deviations`.
+`no deviations`. Only the model line the dispatch asks for may follow either one.
 
 ### Failure
 

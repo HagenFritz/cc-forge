@@ -181,6 +181,8 @@ The requirements document is for product definition and scope control. Do **not*
 date: YYYY-MM-DD
 sequence: NNN
 topic: <kebab-case-topic>
+models:
+  - {skill: brainstorm, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # <Topic Title>
@@ -236,6 +238,8 @@ Before finalizing, check:
 If planning would need to invent product behavior, scope boundaries, or success criteria, the brainstorm is not complete yet.
 
 Ensure `docs/brainstorms/` directory exists before writing. Build the filename following the convention `YYYY-MM-DD-NNN-<topic>-requirements.md` — check existing files for today's date to determine the next sequence number (zero-padded to 3 digits, starting at 001).
+
+Whether writing a new document or updating a resumed one, stamp `main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp).
 
 If a document contains outstanding questions:
 - Use `Resolve Before Planning` only for questions that truly block planning

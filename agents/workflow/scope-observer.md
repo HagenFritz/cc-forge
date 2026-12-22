@@ -62,9 +62,9 @@ Cards in the shape of the spec's "The D-card" section, with two omissions the sp
 - **No `n`.** Write the heading as `### D<severity>: <title>`; the orchestrator assigns the number.
 - **No `**Reason:**` line.** You never saw the worker's reasons; the orchestrator fills that field.
 
-`**Status:**` is always `open`, and every card carries its `**Category:**`. Order the cards `D1`, then `D2`, then `D3`. `**Files:**` holds absolute paths.
+`**Status:**` is always `open`, and every card carries its `**Category:**`. Order the cards `D1`, then `D2`, then `D3`. `**Files:**` holds absolute paths. Put nothing after the last card but the model line your dispatch asks for.
 
-When nothing deviates, return exactly this line and nothing else:
+When nothing deviates, return exactly this line, with nothing after it but that model line:
 
 ```
 no deviations

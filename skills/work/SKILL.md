@@ -74,9 +74,9 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 5. **Create the Work Doc**
 
-   Once the user has approved the start, create the run's work doc in `docs/work/` per [the work-protocol spec](../work-protocol/SKILL.md#the-document) — its filename, frontmatter (`base:` is `git rev-parse HEAD` now), three sections, and empty-section placeholders are all the spec's. Seed `## Decisions` from the `Deferred to Implementation` questions resolved in step 1. When the input is a spec or todo file with no plan units, the Deviations section takes the spec's no-plan state and no observer runs this run.
+   Once the user has approved the start, create the run's work doc in `docs/work/` per [the work-protocol spec](../work-protocol/SKILL.md#the-document) — its filename, frontmatter (`base:` is `git rev-parse HEAD` now), three sections, and empty-section placeholders are all the spec's, as is [the `models:` stamp](../work-protocol/SKILL.md#the-model-stamp) written with it. Seed `## Decisions` from the `Deferred to Implementation` questions resolved in step 1. When the input is a spec or todo file with no plan units, the Deviations section takes the spec's no-plan state and no observer runs this run.
 
-   **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched. Each such dispatch passes `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md`, resolved to an absolute path, as its first value.
+   **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched. Each such dispatch passes `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md`, resolved to an absolute path, as its first value and the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) as its last.
 
 ### Phase 2: Execute
 
@@ -111,10 +111,11 @@ This command takes a work document (plan, specification, or todo file) and execu
    - **The digest** — the orchestrator's accumulated notes from every prior unit, verbatim.
    - **Addenda**, when any — drive-by fixes the orchestrator spotted in earlier diffs. The same list goes to this unit's observer.
    - **The return contract:** what changed per file, with a one-line summary each; any deviation from the unit's Approach with its reason; discoveries bearing on later units; **stale tests** — existing tests the change may have made stale, each as its path (optionally `::<test name>`) plus one sentence on why, found by grepping the test directories for the symbols and modules the unit changed, renamed, or removed and then judging each hit, erring broad; or — if the unit cannot be completed — a blocked report saying exactly what gates it.
+   - **The model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line)**, as its own value, in every worker dispatch: follow-ups, micro-dispatches, and `fix` or `revert` dispatches included.
 
    **The orchestrator's review** is conformance-level: the diff does what the unit's Goal says, stays inside the unit's Files and the plan's Scope Boundaries, and matches repo conventions. `Verification` is not checked here — the observer's wrap-up pass owns it. Deviations the worker justified are accepted or sent back with a follow-up dispatch; unjustified drift is a re-dispatch with a corrected brief. Never fix it by hand.
 
-   **The observer dispatch** — after the review, before the commit. Dispatch `forge:workflow:scope-observer` in `unit` mode with the inputs [the spec names](../work-protocol/SKILL.md#unit-mode): the spec's path, `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` resolved to an absolute path, then the absolute plan path, the unit ordinal, the uncommitted working tree, and this unit's addenda list. The observer brief carries nothing from the worker's return — not its summary, its deviations, or its reasons. A failed dispatch is handled per [the spec](../work-protocol/SKILL.md#failure): the unit commits anyway.
+   **The observer dispatch** — after the review, before the commit. Dispatch `forge:workflow:scope-observer` in `unit` mode with the inputs [the spec names](../work-protocol/SKILL.md#unit-mode): the spec's path, `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` resolved to an absolute path, then the absolute plan path, the unit ordinal, the uncommitted working tree, this unit's addenda list, and the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line). The observer brief carries nothing from the worker's return — not its summary, its deviations, its reasons, or its model line. A failed dispatch is handled per [the spec](../work-protocol/SKILL.md#failure): the unit commits anyway.
 
    **The work doc update** — after the commit and the digest, one update per [the spec's lifecycle](../work-protocol/SKILL.md#lifecycle):
    - Rewrite `## Changes` from git and the accumulated per-file summary lines.
@@ -122,6 +123,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - Rewrite `## Decisions` from the digest.
    - Turn the observer's return into cards: assign each its number and fill its `Reason:` per [the spec's `Reason:` rule](../work-protocol/SKILL.md#reason), and card every deviation the worker reported that the observer missed and that is still in the committed diff.
    - Write the unit's [observed marker](../work-protocol/SKILL.md#the-observed-marker).
+   - Then write the unit's [`models:` stamp](../work-protocol/SKILL.md#the-model-stamp).
 
    **The digest** — after each review, record 1–3 bullets: decisions made, patterns established, gotchas hit. Cap ~4 lines per unit; when the run grows long, consolidate rather than append. The digest states *constraints on future work* ("auth helpers live in lib/auth, not per-route", "the fixtures assume UTC"), not a change log.
 
@@ -256,7 +258,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 1. **Wrap-Up Observer Pass**
 
-   Dispatch `forge:workflow:scope-observer` once in [`wrap-up` mode](../work-protocol/SKILL.md#wrap-up-mode) with the spec's path, `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` resolved to an absolute path, then the absolute plan path and the ordinals of every unit this run committed — never a blocked one. This is the run's only check of the plan's `Verification` lines. Record its cards, numbered per the spec, and the wrap-up marker; a failed dispatch is recorded per [the spec](../work-protocol/SKILL.md#failure) and never blocks. When the Deviations section carries the no-plan state, skip the dispatch. Either way, then set the work doc's `status: complete`.
+   Dispatch `forge:workflow:scope-observer` once in [`wrap-up` mode](../work-protocol/SKILL.md#wrap-up-mode) with the spec's path, `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md` resolved to an absolute path, then the absolute plan path, the ordinals of every unit this run committed — never a blocked one — and the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line). This is the run's only check of the plan's `Verification` lines. Record its cards, numbered per the spec, and the wrap-up marker; a failed dispatch is recorded per [the spec](../work-protocol/SKILL.md#failure) and never blocks. When the Deviations section carries the no-plan state, skip the dispatch. Either way, then write [the wrap-up `models:` stamp](../work-protocol/SKILL.md#the-model-stamp) and set the work doc's `status: complete`.
 
 2. **Update Plan Status**
 
@@ -279,7 +281,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 5. **Act on Replies**
 
-   The user acts on a card by replying with a verb and its card ID. Which verbs a card takes, what each does, the pre-dispatch warning, and the revert brief's hunk rule are all [the spec's reply verbs](../work-protocol/SKILL.md#reply-verbs). What `/work` adds is the mechanics: a `fix` or `revert` dispatches an Opus worker like any unit, then review → commit → work-doc update, with no observer pass; the card's `Status:` moves once that commit lands. It gets no issue stamp.
+   The user acts on a card by replying with a verb and its card ID. Which verbs a card takes, what each does, the pre-dispatch warning, and the revert brief's hunk rule are all [the spec's reply verbs](../work-protocol/SKILL.md#reply-verbs). What `/work` adds is the mechanics: a `fix` or `revert` dispatches an Opus worker like any unit, then review → commit → work-doc update, with no observer pass; the card's `Status:` moves once that commit lands, followed by [the `models:` stamp](../work-protocol/SKILL.md#the-model-stamp). It gets no issue stamp.
 
 ---
 

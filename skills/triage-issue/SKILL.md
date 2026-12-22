@@ -38,7 +38,7 @@ If the issue is already **closed**, note it and continue — a closed issue may 
 
 ## Step 3: Run Parallel Investigation Agents
 
-Spawn two agents in parallel using the Agent tool. Do NOT wait for one before launching the other.
+Spawn two agents in parallel using the Agent tool. Do NOT wait for one before launching the other. Add the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) to each prompt below.
 
 ### Agent 1: Codebase Search
 
@@ -105,7 +105,7 @@ Report:
 
 ## Step 4: Synthesize Findings
 
-Wait for both agents to complete, then synthesize their reports.
+Wait for both agents to complete, [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each return for the stamp in Step 5, then synthesize their reports.
 
 Determine the overall **verdict**:
 
@@ -133,6 +133,8 @@ Determine the filename:
 - Format: `docs/triage/YYYY-MM-DD-NNN-issue-<N>-<slug>.md`
 - Example: `docs/triage/2026-05-11-001-issue-42-null-pointer-on-checkout.md`
 
+Write the document with this structure, stamping `main` and both agents in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp):
+
 ```markdown
 ---
 issue: <N>
@@ -141,6 +143,8 @@ status: fixed | still-present | likely-fixed | likely-present | needs-investigat
 confidence: High | Medium | Low
 date: YYYY-MM-DD
 repo: <owner/repo>
+models:
+  - {skill: triage-issue, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # Triage: #<N> — <Issue Title>

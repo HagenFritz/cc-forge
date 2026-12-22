@@ -17,7 +17,7 @@ Sanitize the slug before using it in any filename: lowercase it, replace every c
 
 ## Synthesis tasks
 
-- Collect every finding from every agent report.
+- Collect every finding from every agent report. A report's closing `Model:` line is not a finding; never copy it into the document.
 - Surface `learnings-researcher` results: if past solutions are relevant, flag the matching findings as "Known Pattern" with links to the `docs/solutions/` files.
 - Discard protected-artifacts findings by two gates, and count everything discarded:
   - **Path gate (mechanical, primary):** any finding whose `File(s)` falls under a protected-artifacts path — `docs/brainstorms/*-requirements.md`, or anywhere under `docs/plans/` or `docs/solutions/` at any nesting depth (treat these as `docs/plans/**` and `docs/solutions/**`) — is discarded when its Fix touches that file's existence or tracking — deletion, removal, gitignore, archiving, pruning, moving, or "cleanup" — regardless of the exact wording.

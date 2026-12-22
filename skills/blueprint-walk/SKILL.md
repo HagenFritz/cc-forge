@@ -161,7 +161,8 @@ Then execute the chosen action using the Review-State Write Protocol (Step 5).
 ## Step 5: Review-State Write Protocol
 
 The plan doc is the durable progress store. Every advancing action writes a
-`**Reviewed:**` line into the unit using `Edit`.
+`**Reviewed:**` line into the unit using `Edit`. Every verdict is followed by
+[the `models:` stamp](../walk-protocol/SKILL.md#the-models-stamp).
 
 The written block sits directly under the unit's checkbox line, separated from it by a
 blank line, and followed by a blank line before the unit's first field:

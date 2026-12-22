@@ -58,6 +58,8 @@ Proposed: 0 cases
 No UI surface in this diff.
 ```
 
+Only the model line your dispatch asks for may follow, as a third line.
+
 The orchestrator treats this as normal and does not report it — see the spec's "Lens-failure posture" section. Never pad an empty result with speculative cases to look productive.
 
 Do not tag, score, or rank your cases — `**Mode:**`, `**Source:**`, and `**Viability:**` belong to the synthesizer. Do not write any file, drive any browser, or run any test; `Bash` is for reading the tree, not for acting on it.

@@ -54,6 +54,8 @@ branch: <current-branch-name>
 topic: <kebab-case-topic>
 status: pending
 tracking:
+models:
+  - {skill: side-quest, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # <Topic Title>
@@ -77,7 +79,7 @@ tracking:
 
 ## Phase 2: Write the File
 
-Use the Write tool to save the side-quest document to the path determined in Phase 1. Leave `tracking:` empty — Phase 3 fills it if a tracking issue is created.
+Use the Write tool to save the side-quest document to the path determined in Phase 1, stamping `main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Leave `tracking:` empty — Phase 3 fills it if a tracking issue is created.
 
 Confirm to the user:
 ```text

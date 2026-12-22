@@ -36,7 +36,7 @@ If any of these are missing, say which and stop.
 
 ## Returns
 
-Return exactly the block the sweep spec's "The second opinion's return" section specifies — one line per ID in doc order, then the closing `Second opinion:` line. Nothing before the block and nothing after it. The sweep checks each line per "Checking the return" and writes only the valid ones.
+Return exactly the block the sweep spec's "The second opinion's return" section specifies — one line per ID in doc order, then the closing `Second opinion:` line. Put nothing before the block, and nothing after it but the model line your dispatch asks for. The sweep checks each line per "Checking the return" and writes only the valid ones.
 
 ## Never
 

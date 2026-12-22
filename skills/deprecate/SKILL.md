@@ -48,6 +48,7 @@ Pass the full variant list to both agents below.
 ## Step 3: Run Parallel Investigation Agents
 
 Spawn two agents in parallel using the Agent tool. Do NOT wait for one before launching the other.
+Add the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) to each prompt below.
 
 ### Agent 1: Codebase Smell Scan
 
@@ -142,7 +143,8 @@ Report:
 
 ## Step 4: Synthesize and Assess Compat Risk
 
-After both agents return, combine findings. Flag each reference with
+After both agents return, [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return)
+each return for the stamp in Step 5, then combine findings. Flag each reference with
 `⚠️ COMPAT RISK: <reason>` when ANY of the following apply:
 
 - Exported at a package boundary (`__init__.py`, `index.ts`, `exports` field)
@@ -164,7 +166,8 @@ Determine the filename:
 - Format: `docs/deprecations/YYYY-MM-DD-NNN-<slug>.md`
 - Slug is a kebab-case version of the target (2–5 words)
 
-Write the plan with this structure:
+Write the plan with this structure, stamping `main` and both agents in `models:` per
+[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp):
 
 ```markdown
 ---
@@ -172,6 +175,8 @@ target: <exact symbol or concept>
 date: YYYY-MM-DD
 status: PENDING REVIEW
 compat_risk: low | medium | high
+models:
+  - {skill: deprecate, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # Deprecation Plan: <Target>

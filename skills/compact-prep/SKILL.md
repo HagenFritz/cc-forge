@@ -67,7 +67,7 @@ If the session contains side investigations, abandoned approaches, or dead ends,
 
 1. Ensure `docs/handoff/` exists. If `.gitignore` does not already contain a `docs/handoff/` entry, append one (handoff docs are ephemeral session artifacts).
 2. Build the filename: `docs/handoff/YYYY-MM-DD-NNN-<kebab-case-slug>.md`. Check existing files for today's date to determine the next sequence number (zero-padded to 3 digits, starting at 001). Derive the slug from the task. Immediately before writing, re-verify the chosen filename does not already exist; if it does, increment the sequence number.
-3. Write the document using this exact structure:
+3. Write the document using this exact structure, stamping `main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp):
 
 ```markdown
 ---
@@ -75,6 +75,8 @@ date: YYYY-MM-DD
 sequence: NNN
 branch: <current-branch>
 topic: <kebab-case-slug>
+models:
+  - {skill: compact-prep, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # <one-line task title>

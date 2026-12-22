@@ -39,7 +39,7 @@ If any of values 1–5 are missing, say which and stop.
 
 ## Returns
 
-Return exactly the block the spec's "The judge's return" section specifies — one line per `T-NNN` case in document order (in inbox mode, per batch case only), then the closing `Judged:` line — with each text in the shape that section gives its code. Nothing before the block and nothing after it. The orchestrator checks it per the spec's "Checking the return" section and rejects it whole on one invalid line.
+Return exactly the block the spec's "The judge's return" section specifies — one line per `T-NNN` case in document order (in inbox mode, per batch case only), then the closing `Judged:` line — with each text in the shape that section gives its code. Put nothing before the block, and nothing after it but the model line your dispatch asks for. The orchestrator checks it per the spec's "Checking the return" section and rejects it whole on one invalid line.
 
 ## Never
 

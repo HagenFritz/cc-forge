@@ -117,7 +117,7 @@ docs/initiatives/YYYY-MM-DD-NNN-<slug>-initiative.md
 
 ### Phase A5: Write the Doc
 
-Use the **Initiative Document Template** below. Write the file using the Write tool.
+Use the **Initiative Document Template** below. Write the file using the Write tool, stamping `main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp).
 
 Confirm:
 ```
@@ -206,6 +206,7 @@ Operations to perform:
 - Append cross-references to workstream Links fields.
 - Add or resolve Open Threads.
 - Bump `last_updated:` to today's date.
+- Stamp `main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Like the date bump, it needs no preview.
 
 Do not rewrite the full document. A failed Edit (anchor not found) means the doc has drifted — surface the failure, do not fall back to Write.
 
@@ -380,6 +381,8 @@ date: YYYY-MM-DD                        # creation date
 last_updated: YYYY-MM-DD                # bumped on every successful resume write-back
 origin: docs/brainstorms/<path>.md      # optional, if seeded by a brainstorm
 parent_issue: owner/repo#NNN            # optional, set after /create-initiative publishes
+models:
+  - {skill: initiative, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # <Initiative Title>

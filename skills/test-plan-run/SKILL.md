@@ -96,6 +96,8 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 ### 3. Run the scope
 
+Every `Status:` write below is followed by [the `main` stamp](../test-protocol/SKILL.md#the-receipts) in the document's `models:`.
+
 #### `auto`
 
 1. **Regenerate the surface digest** from the current tree, the way `/test-plan` builds it — [its step 3](../test-plan/SKILL.md) owns the per-language extraction, and [the spec](../test-protocol/SKILL.md#the-surface-digest) owns what each file class contributes. Differs from the one the document was written against → emit the one-line drift warning and continue.
@@ -106,7 +108,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
 
 4. **Run the `delete`, `regression`, and `update` cases** per [executing revise cases](../test-protocol/SKILL.md#executing-revise-cases), grouped per file per its per-file rule: [the gate](../test-protocol/SKILL.md#the-gate) on every selected one first, then whole-file deletes yourself, within-file deletes per [delete](../test-protocol/SKILL.md#delete), and updates per [update](../test-protocol/SKILL.md#update) — each edit snapshotted and sent to the writer in a revise dispatch shaped as in step 5, a file's next case only once its previous one is recorded. A `regression` or a gate pass is recorded then and never reaches the writer. Write each case's [evidence](../test-protocol/SKILL.md#evidence) — its `<ID>.diff` before the snapshot is deleted — before its `Status:`. `redundant` cases wait for step 8.
 
-5. **Dispatch the writer** with exactly the values its [`## Inputs` section](../../agents/test-plan/test-writer.md) names, the test-protocol spec's absolute path first, resolved per [the spec's roster](../test-protocol/SKILL.md#the-roster):
+5. **Dispatch the writer** with exactly the values its [`## Inputs` section](../../agents/test-plan/test-writer.md) names, the test-protocol spec's absolute path first, resolved per [the spec's roster](../test-protocol/SKILL.md#the-roster), then the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line):
 
    ```
    Task forge:test-plan:test-writer(
@@ -116,12 +118,15 @@ Everything here runs **before any agent is dispatched, any test file is written,
      - the repo's test conventions
      - the test directories it may read, named explicitly
      - the existing fixture names
+     - the model-stamp brief line
    )
    ```
 
    **The directory list is the writer's only path wall, for reads and writes alike** — no tool can be path-scoped by the loader, so an unnamed directory is an unbounded one. Name them all, and name nothing outside the test tree — never `docs/tests/` or its `*.evidence/` directories; the spec, and a restore's snapshot path, are the only files outside them it reads. A returned path outside the list is not a file to keep: discard it, and report it with the case it came from.
 
    Snapshot every existing file a dispatch may edit, record the tree's state before it, and check each edit and every other change when the writer returns, per [writing into an existing file](../test-protocol/SKILL.md#writing-into-an-existing-file).
+
+   [Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) every writer return before checking its paths, and keep it for [the receipts step](#5-append-the-receipts).
 
    Its return carries files written with their case IDs, a per-test live-service hint, and a **"cases not written"** section. "Left an existing file alone" and a case the digest could not support are **expected outcomes, not failures**: carry both into the report; neither stops the run. A case the writer refused or failed to carry out records `blocked — writer refused`.
 
@@ -178,6 +183,8 @@ A paste whose every line is rejected still writes its receipts, renders the repo
 Append one block per mode run — a triage pass is one block — to the document's `## Receipts` section per [the spec](../test-protocol/SKILL.md#the-documents-receipts-section), opening with `### Run <YYYY-MM-DD> — <auto | browser | triage>`, the date from `date +%F`, and carrying [the receipts fields](../test-protocol/SKILL.md#the-receipts). **Append only** — never rewrite or remove an earlier run's block, and never trim the section. It is the document's run history, and a run that read it as scratch would destroy the evidence the previous run left.
 
 Counts come from **real runner output**, parsed from what the command printed. An exit code of 0 is not a pass count.
+
+With each block, write [its `models:` stamp](../test-protocol/SKILL.md#the-receipts).
 
 ### 6. Render the report
 

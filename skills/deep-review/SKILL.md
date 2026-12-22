@@ -44,7 +44,7 @@ Read `cc-forge.local.md` in the project root. If found, use `review_agents` from
 
 If no settings file exists, use the default agent set (correctness, reliability, learnings-researcher) plus conditional agents (adversarial on large/sensitive diffs).
 
-Every code reviewer this skill dispatches is briefed per [the review-protocol spec](../review-protocol/SKILL.md#briefing-the-reviewers).
+Every review agent this skill dispatches, in any mode or section below, is briefed per [the review-protocol spec](../review-protocol/SKILL.md#briefing-the-reviewers).
 
 Then read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. The combined policy is the brief's `review policy` value for correctness-auditor, reliability-engineer, adversarial-reviewer, code-simplicity-reviewer, and every code reviewer in `review_agents`; learnings-researcher does not get it.
 
@@ -230,7 +230,7 @@ This review's inputs to that dispatch:
 
 #### Step 2: Verify the Review Document
 
-Follow [the review-protocol spec](../review-protocol/SKILL.md#verifying-the-review-document) — it owns the clean-review case, what counts as a failed dispatch, the model-rejection-versus-retry split, every structural and freshness check on the written doc, and the scratch deletion gated on those checks passing. When it falls through, follow [its inline fallback](../review-protocol/SKILL.md#inline-fallback).
+Follow [the review-protocol spec](../review-protocol/SKILL.md#verifying-the-review-document) — it owns the clean-review case, what counts as a failed dispatch, the model-rejection-versus-retry split, every structural and freshness check on the written doc, and the `models:` stamp and scratch deletion gated on those checks passing. When it falls through, follow [its inline fallback](../review-protocol/SKILL.md#inline-fallback).
 
 **Stamp the linked issue:** follow [the review-protocol spec](../review-protocol/SKILL.md#the-review-written-stamp) — it owns when the `review-written` stamp fires (and the clean-review and fallback cases that post none), the shared body below the marker heading, and the posting command. This review's filled template:
 

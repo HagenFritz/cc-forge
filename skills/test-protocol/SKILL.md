@@ -113,6 +113,11 @@ the judge, and the writer. The spec lens has no file tools and gets none. Each a
 the spec before anything else and stops with `spec not readable: <path>` when it cannot;
 the caller handles that stop by its existing failure posture for that agent.
 
+**Every roster agent gets the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line)**
+as the last value of every dispatch, retries, fix rounds, and restore requests included.
+[Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each return
+and keep it for the stamp; a lens's stays in its [scratch file](#the-raw-scratch-contract).
+
 **No caller adds, substitutes, or skips a roster agent.** A lens that fails is handled by
 [the lens-failure posture](#lens-failure-posture), not replaced.
 
@@ -669,8 +674,8 @@ doc. It is idempotent and prints one line per repair, `reconciled I-<NNN>: <what
 
 ## The raw scratch contract
 
-Before dispatching the synthesizer, persist each lens's raw returned output to one
-deterministic path:
+Before dispatching the synthesizer, persist each lens's raw returned output, its model line
+included, to one deterministic path, even when it proposes nothing:
 
 ```
 docs/tests/.raw/<sanitized-slug>/<lens>.md
@@ -688,11 +693,15 @@ This is the fallback's source of truth — never rely on in-context memory survi
 compaction between lens dispatch and synthesis. The fallback re-derives the path from the
 slug, so it works even when the write happened before a compaction.
 
+Delete the directory this run writes to (`<sanitized-slug>/`, or its `inbox/` in inbox mode)
+before persisting the run's first return: a fallback or a failed append check leaves its files
+there, and they would read as this run's.
+
 `docs/tests/.raw/` is gitignored scratch, not a test artifact.
 
-**Delete this run's scratch only after the document verifies** — `rm -rf
-docs/tests/.raw/<sanitized-slug>/`. Never before, and never on the fallback path, which
-reads from it.
+**Delete this run's scratch only after the document verifies and carries its model stamps**
+— `rm -rf docs/tests/.raw/<sanitized-slug>/`. Never before, and never on the fallback path,
+which reads from it.
 
 ### Inline fallback
 
@@ -707,7 +716,10 @@ from memory. Then locate the synthesizer's rules and template by trying, in orde
 
 Follow whichever resolved, and state in the completion report that the document was
 produced by fallback, not the synthesizer. A fallback document is never
-[judged](#the-judge): write `judged: not judged — fallback document` in its frontmatter.
+[judged](#the-judge): write `judged: not judged — fallback document` in its frontmatter. As
+you write the document, stamp `main` and each lens that returned in this run in `models:`
+per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), taking their model lines
+from the scratch files; add no `test-synthesizer` entry.
 In [inbox mode](#inbox-mode) the fallback writes the files the synthesizer would, the
 orchestrator appends them as usual, and the batch is never judged: its
 [batch line](#the-documents-inbox-batches-section) records `not judged — fallback batch`.
@@ -735,11 +747,13 @@ Task forge:test-plan:test-synthesizer(
   - today's date
   - the open inbox entries the lens was given, in their data block, or "none"
   - the mode: full, or inbox with the absolute path of the existing document
+  - the model-stamp brief line
 )
 ```
 
-The synthesizer's `## Inputs` section (`agents/test-plan/test-synthesizer.md`) is the
-authoritative description of each value — **pass the values, not restatements of what they
+The last value is [the model-stamp spec's](../model-stamp/SKILL.md#the-brief-line). The
+synthesizer's `## Inputs` section (`agents/test-plan/test-synthesizer.md`) is the
+authoritative description of the other values — **pass the values, not restatements of what they
 mean.** It owns the filename convention
 (`docs/tests/YYYY-MM-DD-NNN-<slug>-test-plan.md`) and sanitizes the slug the same way the
 review synthesizer does, so `feat/foo` becomes `feat-foo`. In full mode it writes the
@@ -755,7 +769,8 @@ the inbox, per [inbox mode](#inbox-mode) step 8, which full mode follows too.
 
 `/test-plan`'s path when the branch already has a document, per
 [where a run enters](#where-a-run-enters). It never runs the three-lens pipeline, and the
-document's earlier lines are never changed.
+document's earlier lines are never changed, the
+[`models:` field](../model-stamp/SKILL.md#the-brief-line) aside.
 
 1. **Lens.** Dispatch the blast-radius lens alone, with the open entries, under its
    [inbox-mode limits](#blast-radius-lens). Persist its raw output to
@@ -780,8 +795,12 @@ document's earlier lines are never changed.
    A Drop List that holds only the `_None — every proposed case was kept._` line takes
    the table header and rows in place of that line — the one earlier line an append may
    replace.
-6. **Verify**, per [the append-mode check](#the-append-mode-check). Delete this run's
-   scratch only once it passes.
+6. **Verify**, per [the append-mode check](#the-append-mode-check). Once it passes, stamp
+   `main`, `blast-radius-lens`, and `test-synthesizer` in `models:` per
+   [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), all in one `Edit`, taking
+   the lens's model line from its scratch file; a fallback batch adds no `test-synthesizer`
+   entry. When the document's `models:` already differs from `before.md`'s, an interrupted
+   pass of this step wrote it: do not stamp again. Then delete this run's scratch.
 7. **Judge the batch**, per [the judge](#the-judge).
 8. **Mapping into the inbox**, after the judge step ends, one `Edit` per entry per
    [numbering and writes](#numbering-and-writes): an entry mapped to a case becomes
@@ -790,7 +809,11 @@ document's earlier lines are never changed.
    becomes `dropped` with that reason as its `**Note:**`. An entry the lens left with no
    proposal stays `open` and is named in the report.
 9. **Batch line.** Append one line to
-   [`## Inbox batches`](#the-documents-inbox-batches-section).
+   [`## Inbox batches`](#the-documents-inbox-batches-section). When it records a judge
+   return that was used (`cut` or `incomplete`), then stamp `test-judge` in `models:` per
+   [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). When a line naming this
+   batch's cases is already there, an interrupted pass of this step wrote it: write neither
+   again.
 
 Cases are appended to the document before any entry moves, per
 [the write order](#invariants).
@@ -830,7 +853,12 @@ On success, verify the document rather than trusting the return message:
   This guards against a stale same-path document from an earlier run.
 - Re-read the verified file as the source of truth for the completion report. Never report
   from the synthesizer's return message alone.
-- Only once every check passes, delete this run's scratch.
+- Only once every check passes, stamp `main`, `test-synthesizer`, and each lens that
+  returned in this run, an empty one included, in `models:` per
+  [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), all in one `Edit`, taking the
+  lenses' model lines from the scratch files, not from memory. When the document already has the field, an
+  interrupted pass of this step wrote it: do not stamp again.
+- Then delete this run's scratch.
 
 A document that fails any check is treated as a failed dispatch: go to the inline
 fallback.
@@ -848,7 +876,9 @@ checks in place of the ones above:
 - The frontmatter `target:` matches this run's branch. `date:` is not checked: it stays the
   first run's date.
 - **Every earlier line is unchanged:** `diff` of `before.md` against the document reports
-  only added lines, besides the one replaced `_None — …_` Drop List line.
+  only added lines, besides the one replaced `_None — …_` Drop List line and the
+  [`models:` field](../model-stamp/SKILL.md#the-brief-line), which an interrupted pass of
+  inbox mode's step 6 may already have stamped.
 - Re-read the verified file as the source of truth for the report.
 
 A failed check restores the document from `before.md`, leaves every entry as it was, keeps
@@ -888,11 +918,13 @@ Task forge:test-plan:test-judge(
   - the repo's test conventions — test directories, runner, existing test file names —
     or "no test directory"
   - in inbox mode, the batch's T-NNN IDs
+  - the model-stamp brief line
 )
 ```
 
-The judge's `## Inputs` section (`agents/test-plan/test-judge.md`) is the authoritative
-description of each value — **pass the values, not restatements of what they mean.** The
+The last value is [the model-stamp spec's](../model-stamp/SKILL.md#the-brief-line). The
+judge's `## Inputs` section (`agents/test-plan/test-judge.md`) is the authoritative
+description of the other values — **pass the values, not restatements of what they mean.** The
 conventions are the ones the caller discovered for the lenses. The judge's only command is
 one read-only `git -C <directory> diff <base>...HEAD`, pointed at the directory it was
 handed.
@@ -983,7 +1015,7 @@ Four fields, split on the first three `|` with the whitespace around each field 
 case ID | verdict (`keep` or `cut`) | code
 (empty on `keep`) | text. The text is one line, written verbatim as the `<regression>` or
 `<text>` of [the `**Judge:**` line](#the-judge-line), evidence included. The closing line
-is `Judged: <m> cases, cut <n>`.
+is `Judged: <m> cases, cut <n>`. Only the model line the dispatch asks for may follow it.
 
 Three texts carry a severity prefix, joined by ` · ` (space, middle dot, space):
 
@@ -996,7 +1028,9 @@ restored by hand needs none.
 
 ### Checking the return
 
-The orchestrator checks the return before it writes anything. **One invalid verdict
+The orchestrator first
+[takes the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) the return,
+then checks what is left before it writes anything. **One invalid verdict
 rejects the whole return, and nothing is written.** A return is invalid when:
 
 - the closing `Judged:` line is missing, or its counts differ from the lines above it;
@@ -1035,7 +1069,11 @@ Straight after a valid return, with no step between:
    in inbox mode, the batch's.
 3. **`judged:`.** Insert the key directly under the `lenses:` line, per
    [frontmatter](#frontmatter): `cut <n> of <m>` when the counts match, and
-   `incomplete — <k> of <m> written` when they differ.
+   `incomplete — <k> of <m> written` when they differ. In the same `Edit`, stamp
+   `test-judge` in `models:` per
+   [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), so a `judged:` key already
+   there means the stamp is too. An inbox-mode run stamps with its batch line instead, per
+   [inbox mode](#inbox-mode) step 9.
 
 **The lines are the truth; `judged:` is a summary.** [The cut-case rule](#the-five-status-values)
 reads each case's own line, so every line written stays in force when the write stopped
@@ -1057,7 +1095,8 @@ goes on to its report and stamp.
 ## The document
 
 One file per full run, at `docs/tests/YYYY-MM-DD-NNN-<slug>-test-plan.md`. An
-[inbox-mode](#inbox-mode) run appends to it and changes none of its earlier lines.
+[inbox-mode](#inbox-mode) run appends to it and changes none of its earlier lines but the
+[`models:` field](../model-stamp/SKILL.md#the-brief-line).
 
 ### Frontmatter
 
@@ -1069,6 +1108,8 @@ date: YYYY-MM-DD
 status: in-progress   # in-progress | complete
 lenses: <which lenses contributed, and any that returned empty or failed>
 judged: <cut <n> of <m> | not judged — <reason> | incomplete — <k> of <m> written>
+models:
+  - {skill: test-plan, role: main, model: <exact model ID>, effort: <number>}
 ---
 ```
 
@@ -1089,6 +1130,8 @@ no inbox-mode run rewrites it — each batch's outcome goes in
 
 A document with no `judged:` key predates the judge, or its run ended before the key was
 written. Either way each case's own `**Judge:**` line governs.
+
+`models:` is the model stamp, in [the spec's format](../model-stamp/SKILL.md#the-field).
 
 ### Case blocks
 
@@ -1961,6 +2004,14 @@ reads as one untitled block:
 
 The block is appended, never rewritten. An earlier run's receipts stay exactly as written.
 
+**The stamp**, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), a
+[triage](#triage) pass included:
+
+- **`main`** — with each case's `Status:` or `**Triage:**` write, and with the block.
+- **`test-writer`** — straight after appending the block, one run for each writer return that
+  mode run or pass acted on, whatever verdict it led to. When this run's block is already
+  there, an interrupted pass of this step wrote it: do not append or count the writer again.
+
 ## Evidence
 
 Runner output and before/after changes for [the report's](#the-report) drilldowns, kept
@@ -2207,7 +2258,7 @@ that spec's writer-fills-its-own-template convention.
 
 Posted once the document has passed every verification check — the same gate
 that deleted the scratch — and [the judge](#the-judge) step has ended, whatever its
-outcome. A **fallback-produced document posts no stamp**; the stamp attests to a verified
+outcome. A **fallback-produced document posts no issue stamp**; the stamp attests to a verified
 document.
 
 It is a document-producing event, so the body starts with `**Doc:**` and the marker
@@ -2282,7 +2333,8 @@ happened.
 - **The roster is fixed and lives here.** Never re-enumerate the lenses, the synthesizer,
   the judge, or the writer in a caller — cite [the roster](#the-roster).
 - **Persist raw lens output to scratch before dispatching**, and delete it only after the
-  document verifies — never on the fallback path, which reads from it.
+  document verifies and carries its model stamps — never on the fallback path, which reads
+  from it.
 - **Never claim a document was written until it verifies.** Confirm it exists, carries the
   anchors the consumers need, and is this run's rather than an earlier one's.
 - **Check `target:` before any write.** A document from another branch is never acted on.
@@ -2322,4 +2374,4 @@ happened.
 - **A cut case is out of every run.** A case whose `**Walk:**` or `**Judge:**` line begins
   `cut` is never written, run, presented, or counted.
 - **Zero cases in a mode is success.** Report it and move on.
-- **Every terminal outcome stamps**, including one that ran nothing.
+- **Every terminal outcome posts its issue stamp**, including one that ran nothing.
