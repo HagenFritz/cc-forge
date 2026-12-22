@@ -47,6 +47,8 @@ If no argument is provided, proceed with open-ended ideation.
 
 ## Execution Flow
 
+Give every sub-agent dispatched in Phases 1-3, refinement rounds included, the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line), and [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each return for the stamp in Phase 5. The unnamed sub-agents' roles are `context-scan` (Phase 1), `ideator` (Phase 2), and `critic` (Phase 3).
+
 ### Phase 0: Resume and Scope
 
 #### 0.1 Check for Recent Ideation Work
@@ -147,6 +149,7 @@ Follow this mechanism exactly:
    - focus hint
    - per-agent volume target (~7-8 ideas by default)
    - instruction to generate raw candidates only, not critique
+   - model-stamp brief line
 8. When using sub-agents, assign each one a different ideation frame as a **starting bias, not a constraint**. Prompt each agent to begin from its assigned perspective but follow any promising thread wherever it leads — cross-cutting ideas that span multiple frames are valuable, not out of scope.
 
    **Frame selection depends on whether issue intelligence is active:**
@@ -269,7 +272,7 @@ To write the artifact:
 2. Choose the file path:
    - `docs/ideation/YYYY-MM-DD-<topic>-ideation.md`
    - `docs/ideation/YYYY-MM-DD-open-ideation.md` when no focus exists
-3. Write or update the ideation document
+3. Write or update the ideation document, stamping `main` and each sub-agent whose output was used in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp)
 
 Use this structure and omit clearly irrelevant fields only when necessary:
 
@@ -278,6 +281,8 @@ Use this structure and omit clearly irrelevant fields only when necessary:
 date: YYYY-MM-DD
 topic: <kebab-case-topic>
 focus: <optional focus hint>
+models:
+  - {skill: ideate, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # Ideation: <Title>
@@ -308,7 +313,7 @@ focus: <optional focus hint>
 If resuming:
 - update the existing file in place
 - append to the session log
-- preserve explored markers
+- preserve explored markers and earlier `models:` entries
 
 ### Phase 6: Refine or Hand Off
 

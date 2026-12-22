@@ -62,7 +62,7 @@ If no relevant entries are found, proceed to Phase 1 without passing memory cont
 
 <parallel_tasks>
 
-Launch these subagents IN PARALLEL. Each returns text data to the orchestrator.
+Launch these subagents IN PARALLEL. Each returns text data to the orchestrator. Give each the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line); their roles are `context-analyzer`, `solution-extractor`, `related-docs-finder`, `prevention-strategist`, and `category-classifier`.
 
 #### 1. **Context Analyzer**
    - Extracts conversation history
@@ -107,11 +107,12 @@ Launch these subagents IN PARALLEL. Each returns text data to the orchestrator.
 
 The orchestrating agent (main conversation) performs these steps:
 
-1. Collect all text results from Phase 1 subagents
+1. Collect all text results from Phase 1 subagents, [taking the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each
 2. Assemble complete markdown file from the collected pieces
 3. Validate YAML frontmatter against schema
-4. Create directory if needed: `mkdir -p docs/solutions/[category]/`
-5. Write the SINGLE final file: `docs/solutions/[category]/[filename].md`
+4. After validating, so the schema check never rejects it, stamp `main` and each Phase 1 subagent in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp)
+5. Create directory if needed: `mkdir -p docs/solutions/[category]/`
+6. Write the SINGLE final file: `docs/solutions/[category]/[filename].md`
 
 </sequential_tasks>
 
@@ -175,6 +176,8 @@ Based on problem type, optionally invoke specialized agents to review the docume
 - **database_issue** → `data-integrity-guardian`
 - Any code-heavy issue → `python-reviewer` or `typescript-reviewer` + `code-simplicity-reviewer`
 
+Brief these agents and take off their model lines as in Phases 1 and 2. When a review changes the documentation, stamp that agent with the edit.
+
 </parallel_tasks>
 
 ---
@@ -192,7 +195,7 @@ The orchestrator (main conversation) performs ALL of the following in one sequen
 1. **Extract from conversation**: Identify the problem, root cause, and solution from conversation history. Also read MEMORY.md from the auto memory directory if it exists -- use any relevant notes as supplementary context alongside conversation history. Tag any memory-sourced content incorporated into the final doc with "(auto memory [claude])"
 2. **Classify**: Determine category and filename (same categories as full mode)
 3. **Write minimal doc**: Create `docs/solutions/[category]/[filename].md` with:
-   - YAML frontmatter (title, category, date, tags)
+   - YAML frontmatter (title, category, date, tags, and `models:` with a `main` stamp per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp))
    - Problem description (1-2 sentences)
    - Root cause (1-2 sentences)
    - Solution with key code snippets

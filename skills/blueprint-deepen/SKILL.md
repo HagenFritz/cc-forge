@@ -251,6 +251,7 @@ For each selected section, pass:
 - Why the section was selected, including which checklist triggers fired
 - The plan depth and risk profile
 - A specific question to answer
+- The model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line)
 
 Instruct the agent to return:
 - findings that change planning quality
@@ -281,6 +282,8 @@ Prefer local repo and institutional evidence first. Use external research only w
 
 If a selected section can be improved by reading the origin document more carefully, do that before dispatching external agents.
 
+In either mode, [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each return for the stamp in Phase 6.
+
 #### 4.1 Direct Mode
 
 Have each selected agent return its findings directly to the parent.
@@ -299,9 +302,9 @@ Use a per-run scratch directory under `.context/cc-forge/blueprint-deepen/`, for
 Use the scratch directory only for the current deepening pass.
 
 For each selected agent:
-- give it the same plan summary, section text, trigger rationale, depth, and risk profile described in Step 3.2
+- give it everything Step 3.2 lists
 - instruct it to write one compact artifact file for its assigned section or sections
-- have it return only a short completion summary to the parent
+- have it return only a short completion summary to the parent, followed by its model line
 
 Prefer a compact markdown artifact unless machine-readable structure is clearly useful. Each artifact should contain:
 - target section id and title
@@ -348,6 +351,7 @@ Allowed changes:
 - Strengthen or add per-unit technical design fields where the unit's approach is non-obvious and the current approach notes are thin
 - Add an optional deep-plan section only when it materially improves execution quality
 - Add or update `deepened: YYYY-MM-DD` in frontmatter when the plan was substantively improved
+- Add this pass's entries to `models:` in frontmatter, as Phase 6 describes
 
 Do **not**:
 - Add implementation code — no imports, exact method signatures, or framework-specific syntax. Pseudo-code sketches and DSL grammars are allowed in both the top-level High-Level Technical Design section and per-unit technical design fields
@@ -371,7 +375,7 @@ Before writing:
 - Confirm the final plan still feels right-sized for its depth
 - If artifact-backed mode was used, confirm the scratch artifacts did not become a second hidden plan format
 
-Update the plan file in place by default.
+Update the plan file in place by default. With that write, stamp `main` and each agent whose findings were used in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp).
 
 If the user explicitly requests a separate file, append `-deepened` before `.md`, for example:
 - `docs/plans/2026-03-15-001-feat-example-plan-deepened.md`

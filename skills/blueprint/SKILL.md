@@ -136,6 +136,8 @@ If depth is unclear, ask one targeted question and then continue.
 
 ### Phase 1: Gather Context
 
+Give every agent dispatched in this phase the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line), and [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each return for the stamp in 5.2.
+
 #### 1.1 Local Research (Always Runs)
 
 Prepare a concise planning context summary (a paragraph or two) to pass as input to the research agents:
@@ -366,6 +368,8 @@ status: active
 date: YYYY-MM-DD
 origin: docs/brainstorms/YYYY-MM-DD-<topic>-requirements.md  # include when planning from a requirements doc
 deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is substantively strengthened
+models:
+  - {skill: blueprint, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # [Plan Title]
@@ -547,6 +551,8 @@ Use the Write tool to save the complete plan to:
 ```text
 docs/plans/YYYY-MM-DD-NNN-<type>-<descriptive-name>-plan.md
 ```
+
+Whether writing a new plan or updating an existing one, stamp `main` and each Phase 1 agent in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp).
 
 #### 5.2b Stamp the Origin Issue
 
