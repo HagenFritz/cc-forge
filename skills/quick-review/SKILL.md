@@ -11,7 +11,7 @@ description: >
   or /quick-review.
 user-invocable: true
 argument-hint: "[PR number, GitHub URL, branch name, or latest]"
-allowed-tools: Bash, Read, Write, Grep, Glob, Task
+allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Task
 ---
 
 # Quick Review — Lite Multi-Agent Code Review
@@ -85,7 +85,7 @@ Worked examples:
 
 **Never substitute a mismatched reviewer to keep the count at three.** A missing language match means two agents ran, and the report says so.
 
-Before dispatching, read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. Dispatch the selected agents in parallel. Hand each [the spec's reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers), verbatim, including its `review policy` value. There is no serial mode.
+Before dispatching, read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. Dispatch the selected agents in parallel. Hand each [the spec's reviewer brief](../review-protocol/SKILL.md#briefing-the-reviewers), verbatim, including its `review policy` value and its model-stamp brief line. There is no serial mode.
 
 ### 4. Findings Synthesis and Review Document
 
@@ -102,7 +102,7 @@ This review's inputs to that dispatch:
 
 #### Step 2: Verify the Review Document
 
-Follow [the review-protocol spec](../review-protocol/SKILL.md#verifying-the-review-document) — it owns the clean-review case, what counts as a failed dispatch, the model-rejection-versus-retry split, every structural and freshness check on the written doc, and the scratch deletion gated on those checks passing. When it falls through, follow [its inline fallback](../review-protocol/SKILL.md#inline-fallback).
+Follow [the review-protocol spec](../review-protocol/SKILL.md#verifying-the-review-document) — it owns the clean-review case, what counts as a failed dispatch, the model-rejection-versus-retry split, every structural and freshness check on the written doc, and the `models:` stamp and scratch deletion gated on those checks passing. When it falls through, follow [its inline fallback](../review-protocol/SKILL.md#inline-fallback).
 
 **Stamp the linked issue:** follow [the review-protocol spec](../review-protocol/SKILL.md#the-review-written-stamp) — it owns when the `review-written` stamp fires (and the clean-review and fallback cases that post none), the shared body below the marker heading, and the posting command. This review's filled template:
 

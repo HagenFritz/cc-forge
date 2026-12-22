@@ -169,10 +169,14 @@ the sentence above, and never passed as local review context. The same who-recei
 applies: a research agent and the synthesizer do not receive it here (the synthesizer gets
 it in its own dispatch).
 
+Every review agent, a research agent included, also receives the model-stamp
+[brief line](../model-stamp/SKILL.md#the-brief-line). It is neither part of the reviewer
+sentence or the policy value nor local review context.
+
 ## The raw-findings scratch contract
 
-Before dispatching the synthesizer, persist each review agent's raw returned findings to
-one deterministic path:
+Before dispatching the synthesizer, persist each review agent's return, its model line
+included, to one deterministic path, even when it reports no findings:
 
 ```
 docs/reviews/.raw/<sanitized-slug>/<agent>.md
@@ -199,11 +203,17 @@ Task forge:review:review-synthesizer(
   - review policy: the combined policy
   - absolute path of this repo's docs/reviews/ directory
   - today's date
+  - the model-stamp brief line
 )
 ```
 
+The last value is [the model-stamp spec's](../model-stamp/SKILL.md#the-brief-line).
+[Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) the
+synthesizer's return and keep it for the stamp in
+[Verifying the review document](#verifying-the-review-document).
+
 The synthesizer's Inputs section (`agents/review/review-synthesizer.md`) is the
-authoritative description of each value — pass the values, not restatements of what they
+authoritative description of the other values — pass the values, not restatements of what they
 mean. The synthesizer owns the synthesis rules, the review-doc template, and the
 filename convention (`docs/reviews/YYYY-MM-DD-NNN-<slug>-review.md`); it sanitizes the
 slug (lowercase, non-`[a-z0-9-]` → `-`, collapse repeats), so a branch like `feat/foo`
@@ -221,7 +231,8 @@ agent roster.
 
 After synthesis, check the returned counts: kept + protected-discarded + policy-dropped +
 preference-dropped + merged-duplicates should roughly equal the raw findings dispatched.
-A large shortfall signals the payload overflowed the synthesizer's context and findings were silently dropped — on a very
+A report's model line is not a raw finding. A large shortfall signals the payload
+overflowed the synthesizer's context and findings were silently dropped — on a very
 large review, split the dispatch into severity-ordered batches rather than one oversized
 call — where the invoking skill has a mechanism for it; a review with a small fixed roster
 is unlikely to reach that size.
@@ -255,7 +266,13 @@ On success, verify the doc rather than trusting the return message:
   today — this guards against a stale same-path doc from an earlier run.
 - Re-read the verified file's `## Summary` section as the source of truth for the
   terminal summary.
-- Once the doc passes every check above, delete this run's scratch:
+- Once the doc passes every check above, stamp `main`, `review-synthesizer`, and each
+  review agent that returned in this run in `models:` per
+  [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), taking the review agents'
+  model lines from the scratch files, not from memory. The invoking skill is the entries'
+  `skill`. When the doc already has the field, an interrupted pass of this step wrote it:
+  do not stamp again.
+- Then delete this run's scratch:
   `rm -rf docs/reviews/.raw/<sanitized-slug>/`. Only after a verified write — never on
   the fallback path, which reads from it. The clean-review case keeps its scratch (there
   is no verified doc to gate on).
@@ -272,7 +289,10 @@ memory. Then locate the synthesizer's rules and template by trying, in order:
    rather than exiting with no output.
 
 Follow whichever resolved, and state in the terminal summary that the doc was produced by
-fallback, not the synthesizer.
+fallback, not the synthesizer. As you write the doc, stamp `main` and each review agent
+that returned in this run in `models:` per
+[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), taking their model lines
+from the scratch files; add no `review-synthesizer` entry.
 
 ## The review-written stamp
 
@@ -391,9 +411,10 @@ prominently and ensure they're resolved before accepting the PR.
   roster, and never count it as one of the agents whose findings it synthesizes.
 - **Persist raw findings to scratch before dispatching.** The fallback reads from disk,
   not from context — a compaction between dispatch and synthesis must not lose them.
-- **Delete scratch only after the document verifies.** Never on the fallback path,
-  which reads from it, and never on a clean review, which writes no document.
-- **A clean review and a fallback-produced document post no stamp.** The stamp attests
+- **Delete scratch only after the document verifies and carries its model stamps.** Never
+  on the fallback path, which reads from it, and never on a clean review, which writes no
+  document.
+- **A clean review and a fallback-produced document post no issue stamp.** The stamp attests
   to a verified document; neither case has one.
 - **Never claim a document was written until it verifies.** Confirm it exists, carries
   the structural anchors the walk skills anchor on, and is this run's rather than an

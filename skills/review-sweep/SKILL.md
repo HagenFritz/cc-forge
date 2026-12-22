@@ -114,6 +114,8 @@ a skill that edits code unattended has no safe way to proceed on a broken premis
 4. **Interrupted run.** Any finding at `Status: in-progress` is the residue of a killed run. Flip
    it to `open` and add `**Sweep:** interrupted`. Never auto-resume it and never auto-revert its
    edits — a half-applied fix in the working tree is indistinguishable from the user's own work.
+   The first such flip is the run's first write to the doc, so it takes
+   [the `models:` stamp](#the-models-stamp).
    Report these at the top of the run, and count them as **surfaced this run** — the `Sweep:` line
    is this run's, so the already-swept skip passes over them without counting them already swept.
 
@@ -491,12 +493,14 @@ Agent forge:review:second-opinion(
   - this batch's finding IDs
   - the combined review policy read at preflight step 7
   - the repo root
+  - the model-stamp brief line
 )
 ```
 
-Resolve both skill paths to absolute paths first; the sweep runs in other repos. The agent's
-`## Inputs` section (`agents/review/second-opinion.md`) describes each value — pass the values,
-not restatements of what they mean. It reads the code as it is on disk, this run's fixes included.
+The last value is [the model-stamp spec's](../model-stamp/SKILL.md#the-brief-line). Resolve both
+skill paths to absolute paths first; the sweep runs in other repos. The agent's `## Inputs` section
+(`agents/review/second-opinion.md`) describes the other values — pass the values, not restatements
+of what they mean. It reads the code as it is on disk, this run's fixes included.
 
 #### The second opinion's return
 
@@ -516,10 +520,12 @@ the verdict (`implement`, `wont-fix`, or `needs you`) | the code (empty unless t
 its [evidence standards](../review-walk/SKILL.md#evidence-standards)) | the why. The why is one line
 citing a `file:line` or a finding ID; for `duplicate` it begins with the duplicated finding's ID.
 The closing line is `Second opinion: <m> findings, <i> implement, <w> wont-fix, <n> needs you`.
+Only the model line the dispatch asks for may follow it.
 
 #### Checking the return
 
-Check each line on its own before writing anything. A line is invalid when it breaks the grammar
+First [take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) the return.
+Then check each line on its own before writing anything. A line is invalid when it breaks the grammar
 above, names an ID outside the batch or one an earlier line already named, or is a `duplicate`
 whose why does not begin with another finding's ID in the doc. Every valid line is written; an
 invalid or missing ID gets no `Fable:` line, stays eligible for the next run, and is named in the
@@ -559,6 +565,9 @@ neutralizes field values (heading-shaped fragments, code-fence markers, bold-fie
 with any em dash inside it turned into a comma. `Status:` is not touched. A write that stops
 partway reports `Fable: <k> of <m> written`; the findings left without a line are eligible on the
 next run.
+
+Straight after a batch's first `Fable:` line is written, stamp `second-opinion` in `models:` per
+[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), one run per batch.
 
 **No skill rewrites or removes a `Fable:` line.** A finding re-opened by hand keeps its old one;
 deleting a stale line is the user's job. Any line `/review-walk` later writes goes below it.
@@ -611,6 +620,14 @@ assume the comment is present and do not assume it is absent; match the prefix, 
 
 Re-read the doc before each edit — it is the source of truth, and the user may have edited it
 between turns.
+
+### The `models:` stamp
+
+Straight after the run's first write to the doc, whether a preflight `interrupted` flip, a
+finding's status or `Sweep:` line, or a `Fable:` line, stamp `main` in `models:` per
+[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). It is its own `Edit`, outside the
+anchoring rule above, which covers findings only. A run that writes nothing to the doc stamps
+nothing.
 
 ### The `Sweep:` line
 
