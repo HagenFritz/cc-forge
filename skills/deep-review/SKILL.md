@@ -44,7 +44,7 @@ Read `cc-forge.local.md` in the project root. If found, use `review_agents` from
 
 If no settings file exists, use the default agent set (correctness, reliability, learnings-researcher) plus conditional agents (adversarial on large/sensitive diffs).
 
-Every review agent this skill dispatches, in any mode or section below, is briefed per [the review-protocol spec](../review-protocol/SKILL.md#briefing-the-reviewers), which says what a code reviewer gets and what learnings-researcher gets.
+Every review agent this skill dispatches, in any mode or section below, is briefed per [the review-protocol spec](../review-protocol/SKILL.md#briefing-the-reviewers).
 
 Then read the review policy per [the review-protocol spec](../review-protocol/SKILL.md#review-policy), which stops the run on a missing global file or a broken one. The combined policy is the brief's `review policy` value for correctness-auditor, reliability-engineer, adversarial-reviewer, code-simplicity-reviewer, and every code reviewer in `review_agents`; learnings-researcher does not get it.
 

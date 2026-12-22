@@ -176,7 +176,7 @@ Based on problem type, optionally invoke specialized agents to review the docume
 - **database_issue** → `data-integrity-guardian`
 - Any code-heavy issue → `python-reviewer` or `typescript-reviewer` + `code-simplicity-reviewer`
 
-Brief these agents and take off their model lines as in Phases 1 and 2. When a review changes the documentation, stamp that agent with the edit.
+Brief these agents and take off their model lines as in Phases 1 and 2.
 
 </parallel_tasks>
 

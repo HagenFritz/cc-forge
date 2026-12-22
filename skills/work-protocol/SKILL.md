@@ -397,7 +397,7 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
   current `/work` unit; instruction-only for earlier `Reason:` lines, the digest, and earlier units' commit
   messages — and the spec says so rather than pretending otherwise.
 - **Write after every unit's commit, never only at the end.** Changes, Decisions, cards,
-  and the marker, in one update, then [the model stamp](#the-model-stamp).
+  and the marker, in one update.
 - **Numbers come from git.** Changes is recomputed from `base:`, never carried in context.
 - **Cards are never renumbered, re-graded, or deleted.** `n` is per severity, discovery
   order, and resumes at highest + 1.

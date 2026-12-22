@@ -35,16 +35,14 @@ const FOLDERS = {
 const DOC_SKILLS = new Set(Object.values(FOLDERS).flatMap((f) => f.skills))
 // The agents each skill dispatches; a skill not listed dispatches none. Any other agent in a window
 // was asked for in chat and is not the skill's work.
-const RESEARCH_AGENTS = /^(?!forge:(?:test-plan:|workflow:scope-observer$|review:(?:review-synthesizer|second-opinion)$))/
 const REVIEW_AGENTS = /^forge:(?:review:(?!second-opinion$)|research:learnings-researcher$)/
 const PAIR_AGENTS = /^forge:research:(?:repo-research-analyst|git-history-analyzer)$/
 const SKILL_AGENTS = {
-  brainstorm: RESEARCH_AGENTS,
-  blueprint: RESEARCH_AGENTS,
-  'blueprint-deepen': RESEARCH_AGENTS,
-  ideate: RESEARCH_AGENTS,
-  compound: RESEARCH_AGENTS,
-  work: /^(?:general-purpose$|forge:workflow:(?:scope-observer|lint)$|forge:review:(?!review-synthesizer$|second-opinion$))/,
+  blueprint: /^forge:(?:research:(?:repo-research-analyst|learnings-researcher|best-practices-researcher|framework-docs-researcher)|workflow:spec-flow-analyzer)$/,
+  'blueprint-deepen': /^forge:(?:research:(?:repo-research-analyst|learnings-researcher|best-practices-researcher|framework-docs-researcher|git-history-analyzer)|workflow:spec-flow-analyzer|review:(?:architecture-strategist|pattern-recognition-specialist|data-integrity-guardian|(?:performance-oracle|security-sentinel)-(?:python|typescript)))$/,
+  ideate: /^(?:general-purpose|forge:research:(?:learnings-researcher|issue-intelligence-analyst))$/,
+  compound: /^(?:general-purpose|forge:review:(?:data-integrity-guardian|code-simplicity-reviewer|(?:python|typescript)-reviewer|(?:performance-oracle|security-sentinel)-(?:python|typescript)))$/,
+  work: /^(?:general-purpose|forge:workflow:scope-observer)$/,
   'deep-review': REVIEW_AGENTS,
   'quick-review': REVIEW_AGENTS,
   'review-sweep': /^forge:review:second-opinion$/,
@@ -66,8 +64,10 @@ const BASH_WRITE = /\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i|\b(?:python3?|node|tee
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n(?=---[ \t]*(?:\r?\n|$))/
 const MODELS_BLOCK = /^models:.*\r?\n(?:[ \t]+.*\r?\n|- .*\r?\n)*/m
 const TRAILER = /^co-authored-by:\s*claude (opus|sonnet|haiku|fable) (\d+(?:\.\d+)?)(?:\s*\([^)]*\))?\s*</gim
+// Between these dates /ship told every session to sign as Opus 4.6, whichever model was running.
+const TEMPLATE_CREDIT = { model: 'claude-opus-4-6', from: '2026-04-02', to: '2026-11-25' }
 
-const CHILD_ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', GH_PROMPT_DISABLED: '1' }
+const CHILD_ENV ={ ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', GH_PROMPT_DISABLED: '1' }
 
 function fail(msg) {
   process.stderr.write(`backfill-models: ${msg}\n`)
@@ -264,7 +264,12 @@ function readSession(file, subagentDir, repos) {
   for (const f of files) {
     const metaPath = path.join(subagentDir, f.replace(/\.jsonl$/, '.meta.json'))
     if (!fs.existsSync(metaPath)) fail(`subagent run ${path.join(subagentDir, f)} has no ${path.basename(metaPath)}`)
-    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'))
+    let meta
+    try {
+      meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'))
+    } catch (err) {
+      fail(`${metaPath}: ${errText(err)}`)
+    }
     const events = readRun(path.join(subagentDir, f), repos)
     const call = calls.get(meta.toolUseId)
     const first = events.find((e) => e.model)
@@ -328,7 +333,7 @@ function transcriptEntries(doc, touches, dropped) {
   const sorted = [...touches].sort((a, b) => a.first - b.first)
   const creator = sorted.find((t) => {
     const kinds = t.writes.map((w) => w.kind)
-    return nearFileDate(doc.rel, t.first) && (kinds.includes('Write') || kinds.includes('Bash') || (known(t) && kinds.includes('Copy')))
+    return nearFileDate(doc.rel, t.first) && (kinds.includes('Write') || (known(t) && (kinds.includes('Bash') || kinds.includes('Copy'))))
   })
   const merged = new Map()
   const add = (skill, role, { model, effort }) => {
@@ -355,7 +360,8 @@ function transcriptEntries(doc, touches, dropped) {
       }
     }
   }
-  return [...merged.values()]
+  // A skill named <artifact>-<action> only edits a doc that already exists.
+  return { found: [...merged.values()], hasCreator: Boolean(creator) && !/-(?:walk|deepen|sweep|run)$/.test(creator.window.skill) }
 }
 
 function modelsBlock(list) {
@@ -392,21 +398,21 @@ function docBranch(repo, doc) {
   return null
 }
 
-function creditedModels(messages) {
+function creditedModels(commits) {
   const counts = new Map()
-  for (const message of messages) {
+  for (const { message, date } of commits) {
     const models = new Set([...message.matchAll(TRAILER)].map((m) => `claude-${m[1].toLowerCase()}-${m[2].replace('.', '-')}`))
+    if (date >= TEMPLATE_CREDIT.from && date <= TEMPLATE_CREDIT.to) models.delete(TEMPLATE_CREDIT.model)
     for (const model of models) counts.set(model, (counts.get(model) || 0) + 1)
   }
   return [...counts].sort((a, b) => b[1] - a[1])
 }
 
 function localCommits(repo, branch) {
-  try {
-    return run('git', ['log', '--format=%B%x00', `refs/remotes/origin/main..refs/heads/${branch}`], repo.main).split('\0').filter((m) => m.trim())
-  } catch {
-    return []
-  }
+  const head = `refs/heads/${branch}`
+  if (!run('git', ['for-each-ref', '--format=%(refname)', head], repo.main).split('\n').includes(head)) return []
+  return run('git', ['log', '--format=%cs%n%B%x00', `refs/remotes/origin/main..${head}`], repo.main).split('\0')
+    .map((c) => c.trim()).filter(Boolean).map((c) => ({ date: c.slice(0, 10), message: c.slice(11) }))
 }
 
 // gh exits non-zero when one alias names no PR; the rest of the data is still on stdout.
@@ -419,32 +425,34 @@ function graphql(repo, fields) {
     out = err.stdout
   }
   const parsed = JSON.parse(out)
-  if (!parsed.data?.repository) throw new Error(parsed.errors?.[0]?.message || 'no data')
+  const failure = parsed.errors?.find((e) => e.type !== 'NOT_FOUND')
+  if (failure || !parsed.data?.repository) throw new Error((failure || parsed.errors?.[0])?.message || 'no data')
   return parsed.data.repository
 }
 
 function readBranches(repo, refs) {
   const branches = new Map()
-  const commits = `commits(first:${COMMITS_PER_PR}){totalCount nodes{commit{message}}}`
+  const commitFields = `commits(first:${COMMITS_PER_PR}){totalCount nodes{commit{message committedDate}}}`
   for (let i = 0; i < refs.length; i += GRAPHQL_BATCH) {
     const batch = refs.slice(i, i + GRAPHQL_BATCH)
     let data = {}
     let error = null
     try {
       data = graphql(repo, batch.map((ref, n) => (ref.startsWith('#')
-        ? `r${n}:pullRequest(number:${ref.slice(1)}){${commits}}`
-        : `r${n}:pullRequests(headRefName:${JSON.stringify(ref)},first:5){nodes{${commits}}}`)).join(' '))
+        ? `r${n}:pullRequest(number:${ref.slice(1)}){${commitFields}}`
+        : `r${n}:pullRequests(headRefName:${JSON.stringify(ref)},first:5){nodes{${commitFields}}}`)).join(' '))
     } catch (err) {
       error = errText(err)
     }
     batch.forEach((ref, n) => {
       const prs = (data[`r${n}`]?.nodes ?? [data[`r${n}`]]).filter(Boolean)
-      let messages = prs.flatMap((pr) => pr.commits.nodes.map((c) => c.commit.message))
-      if (!messages.length && !ref.startsWith('#')) messages = localCommits(repo, ref)
+      let commits = prs.flatMap((pr) => pr.commits.nodes.map(({ commit }) => ({ date: commit.committedDate.slice(0, 10), message: commit.message })))
+      if (!error && !commits.length && !ref.startsWith('#')) commits = localCommits(repo, ref)
       branches.set(ref, {
-        credits: creditedModels(messages),
+        failed: error,
+        credits: creditedModels(commits),
         truncated: prs.some((pr) => pr.commits.totalCount > COMMITS_PER_PR),
-        unread: messages.length ? null : error || 'no PR and no local commits',
+        unread: commits.length ? null : error || 'no PR and no local commits',
       })
     })
   }
@@ -463,9 +471,10 @@ function planRepo(repo) {
       doc.block = stamped.block.replace(/\r\n/g, '\n')
       continue
     }
-    const found = transcriptEntries(doc, repo.touches.get(doc.rel) || [], repo.dropped)
+    const { found, hasCreator } = transcriptEntries(doc, repo.touches.get(doc.rel) || [], repo.dropped)
     if (found.length) {
       doc.source = 'transcripts'
+      doc.hasCreator = hasCreator
       doc.block = modelsBlock(found)
     } else pending.push(doc)
   }
@@ -476,6 +485,7 @@ function planRepo(repo) {
     if (!branch) doc.skip = 'no evidence: names no branch'
     else if (branch.unread) doc.skip = 'no evidence: branch not read'
     else if (!branch.credits.length) doc.skip = 'no evidence: commits credit no model version'
+    else if (branch.credits[1]?.[1] === branch.credits[0][1]) doc.skip = 'no evidence: commit credits tie'
     else {
       doc.source = 'commits'
       doc.credits = branch.credits
@@ -505,6 +515,7 @@ function report(repo) {
   section('From transcripts', from('transcripts'), proposed)
   section('From commits', from('commits'), (d) => `${proposed(d)}  via ${d.branch}\n`)
   section('Copies an interrupted run left without the field', from('unfinished'), proposed)
+  section('Flag: creator not found in transcripts', from('transcripts').filter((d) => !d.hasCreator), (d) => d.rel)
   section('Flag: branch credits more than one model', mixed, (d) => `${d.rel}: ${d.credits.map(([m, n]) => `${m} x${n}`).join(', ')}`)
   section('Flag: doc holds paths under another home directory', docs.filter((d) => otherHomes(d).length), (d) => `${d.rel} (${otherHomes(d).join(', ')}) [${d.skip ? `skipped: ${d.skip}` : d.source}]`)
   section('Agents left out because the skill does not dispatch them', [...repo.dropped].sort(), ([key, agents]) => `${key}: ${agents.size}`)
@@ -526,14 +537,21 @@ function writeCopy(copy, block) {
   const text = copy.head + block.replace(/\n/g, newline) + copy.text.slice(copy.head.length)
   const { atimeMs, mtimeMs, mode } = fs.statSync(copy.file)
   const tmp = `${copy.file}.models-tmp`
-  fs.writeFileSync(tmp, text, { mode })
-  fs.utimesSync(tmp, atimeMs / 1000, mtimeMs / 1000)
-  fs.renameSync(tmp, copy.file)
+  try {
+    fs.writeFileSync(tmp, text, { mode })
+    fs.utimesSync(tmp, atimeMs / 1000, mtimeMs / 1000)
+    fs.renameSync(tmp, copy.file)
+  } catch (err) {
+    fs.rmSync(tmp, { force: true })
+    throw err
+  }
 }
 
-// All copies are checked before the first is written: /land replaces a main copy that differs from a newer worktree copy.
+// All copies are checked before the first is written, and the main copy goes last: /land replaces a main
+// copy that differs from a newer worktree copy, so an interruption must never leave only main stamped.
 function writeRepo(repo) {
   let written = 0
+  const failures = []
   for (const doc of repo.docs.values()) {
     if (doc.skip) continue
     const changed = doc.copies.find((c) => !fs.existsSync(c.file) || fs.statSync(c.file).mtimeMs !== c.mtimeMs)
@@ -541,12 +559,20 @@ function writeRepo(repo) {
       process.stdout.write(`not written, changed during the run: ${changed.file}\n`)
       continue
     }
-    for (const copy of doc.copies.filter((c) => !c.block)) {
-      writeCopy(copy, doc.block)
+    for (const copy of doc.copies.filter((c) => !c.block).reverse()) {
+      try {
+        writeCopy(copy, doc.block)
+      } catch (err) {
+        failures.push(`${copy.file}: ${errText(err)}`)
+        break
+      }
+      process.stdout.write(`wrote ${copy.file}\n`)
       written++
     }
   }
-  process.stdout.write(`${repo.main}: wrote ${written} files\n`)
+  process.stdout.write(`${repo.main}: wrote ${written} files, ${failures.length} failed\n`)
+  for (const failure of failures) process.stdout.write(`failed: ${failure}\n`)
+  if (failures.length) process.exitCode = 1
 }
 
 function main() {
@@ -562,6 +588,9 @@ function main() {
     planRepo(repo)
     report(repo)
   }
+  // The docs have no history and a stamped doc is never revisited, so a write needs complete GitHub data.
+  const failed = repos.flatMap((r) => [...r.branches].filter(([, b]) => b.failed).map(([ref, b]) => `${r.main} ${ref}: ${b.failed}`))
+  if (write && failed.length) fail(`nothing written, GitHub reads failed:\n${failed.join('\n')}`)
   if (write) for (const repo of repos) writeRepo(repo)
   process.stdout.write(`${write ? 'write run' : 'dry run, nothing written'}, ${Math.round((Date.now() - started) / 1000)}s\n`)
 }

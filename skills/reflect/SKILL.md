@@ -71,7 +71,7 @@ An error, a missing block or a failed check stops the run with no doc and no sta
 
 ## 6. Write the doc
 
-**Path.** `<existing>` when there is one, rewritten whole in place with its `models:` entries carried over. Otherwise `<repo>/docs/reflections/<date>-<NNN>-<topic>-reflection.md`, `<NNN>` one past the highest sequence among `<date>-*-reflection.md` there, from `001`. `Write` creates the directory.
+**Path.** `<existing>` when there is one, rewritten whole in place. Otherwise `<repo>/docs/reflections/<date>-<NNN>-<topic>-reflection.md`, `<NNN>` one past the highest sequence among `<date>-*-reflection.md` there, from `001`. `Write` creates the directory.
 
 **Issue.** Resolve it per [the issue-log spec](../issue-log/SKILL.md)'s issue-number resolution, verified with `gh issue view`. `issue:` holds the number, or `none`.
 

@@ -114,8 +114,6 @@ a skill that edits code unattended has no safe way to proceed on a broken premis
 4. **Interrupted run.** Any finding at `Status: in-progress` is the residue of a killed run. Flip
    it to `open` and add `**Sweep:** interrupted`. Never auto-resume it and never auto-revert its
    edits — a half-applied fix in the working tree is indistinguishable from the user's own work.
-   The first such flip is the run's first write to the doc, so it takes
-   [the `models:` stamp](#the-models-stamp).
    Report these at the top of the run, and count them as **surfaced this run** — the `Sweep:` line
    is this run's, so the already-swept skip passes over them without counting them already swept.
 
@@ -626,8 +624,7 @@ between turns.
 Straight after the run's first write to the doc, whether a preflight `interrupted` flip, a
 finding's status or `Sweep:` line, or a `Fable:` line, stamp `main` in `models:` per
 [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). It is its own `Edit`, outside the
-anchoring rule above, which covers findings only. A run that writes nothing to the doc stamps
-nothing.
+anchoring rule above, which covers findings only.
 
 ### The `Sweep:` line
 

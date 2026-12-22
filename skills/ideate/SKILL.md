@@ -313,7 +313,7 @@ models:
 If resuming:
 - update the existing file in place
 - append to the session log
-- preserve explored markers and earlier `models:` entries
+- preserve explored markers
 
 ### Phase 6: Refine or Hand Off
 

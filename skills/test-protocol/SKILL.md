@@ -114,8 +114,7 @@ the spec before anything else and stops with `spec not readable: <path>` when it
 the caller handles that stop by its existing failure posture for that agent.
 
 **Every roster agent gets the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line)**
-as the last value of every dispatch, retries, fix rounds, and restore requests included. The
-spec lens gets it too, since it is text and names no file to open.
+as the last value of every dispatch, retries, fix rounds, and restore requests included.
 [Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) each return
 and keep it for the stamp; a lens's stays in its [scratch file](#the-raw-scratch-contract).
 
@@ -810,8 +809,7 @@ document's earlier lines are never changed, the
    return that was used (`cut` or `incomplete`), then stamp `test-judge` in `models:` per
    [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). When a line naming this
    batch's cases is already there, an interrupted pass of this step wrote it: write neither
-   again. Nothing on disk says whether its stamp followed, and a missing entry is better
-   than a double count.
+   again.
 
 Cases are appended to the document before any entry moves, per
 [the write order](#invariants).
@@ -827,7 +825,7 @@ kept + dropped + merged  ≈  raw proposed
 
 Revise proposals count as proposed cases: a `V-NNN` block is kept, a `still valid` or
 `invalid target` row is dropped. A case [folded](#folding) into another, or merged into a flow's
-[sweep](#browser-sweeps), counts as merged. A lens's model line is not a proposed case.
+[sweep](#browser-sweeps), counts as merged.
 
 In inbox mode the raw proposed cases are the lens's proposals, one per entry. In both modes
 the mapping must name each entry the lens made a proposal from exactly once: an entry it
@@ -1129,14 +1127,7 @@ no inbox-mode run rewrites it — each batch's outcome goes in
 A document with no `judged:` key predates the judge, or its run ended before the key was
 written. Either way each case's own `**Judge:**` line governs.
 
-`models:` is the model stamp, in [the model-stamp spec's format](../model-stamp/SKILL.md#the-field).
-The orchestrator writes it; the synthesizer never does. The stamp points:
-
-- **Full mode** — once [the document verifies](#verifying-the-document), then with
-  [`judged:`](#writing-the-verdicts).
-- **Fallback document** — as [the inline fallback](#inline-fallback) writes it.
-- **Inbox mode** — [steps 6 and 9](#inbox-mode).
-- **`/test-plan-run`** — with each block of [receipts](#the-receipts).
+`models:` is the model stamp, in [the spec's format](../model-stamp/SKILL.md#the-field).
 
 ### Case blocks
 
@@ -2014,8 +2005,7 @@ The block is appended, never rewritten. An earlier run's receipts stay exactly a
 included: one `test-writer` run for each writer return that mode run or pass acted on,
 whatever verdict it led to. With none, as in every `browser` run, stamp `main` only. When
 this run's block is already there, an interrupted pass of this step wrote it: do not append
-or count the writer again. Nothing on disk says whether its stamp followed, and a missing
-entry is better than a double count.
+or count the writer again.
 
 ## Evidence
 

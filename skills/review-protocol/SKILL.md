@@ -231,8 +231,7 @@ agent roster.
 
 After synthesis, check the returned counts: kept + protected-discarded + policy-dropped +
 preference-dropped + merged-duplicates should roughly equal the raw findings dispatched.
-A report's model line is not a raw finding. A large shortfall signals the payload
-overflowed the synthesizer's context and findings were silently dropped — on a very
+A large shortfall signals the payload overflowed the synthesizer's context and findings were silently dropped — on a very
 large review, split the dispatch into severity-ordered batches rather than one oversized
 call — where the invoking skill has a mechanism for it; a review with a small fixed roster
 is unlikely to reach that size.

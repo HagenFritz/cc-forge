@@ -61,7 +61,7 @@ Do this before any other check on the return, so a bad or missing model line nev
 2. **Check its shape** before any of it goes into YAML. Ignore backticks or bold around the line and a bracketed suffix on the ID; the rest must match:
 
    ```
-   ^Model: (unknown|claude-[a-z0-9.-]+( \| effort [0-9]+(\.[0-9]+)?)?)$
+   ^Model: (unknown|claude-[a-z]+(-[0-9]+)+( \| effort [0-9]+(\.[0-9]+)?)?)$
    ```
 
 3. **Missing or malformed:** the entry reads `model: unknown` with no `effort`.

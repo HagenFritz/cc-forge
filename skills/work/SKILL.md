@@ -123,7 +123,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - Rewrite `## Decisions` from the digest.
    - Turn the observer's return into cards: assign each its number and fill its `Reason:` per [the spec's `Reason:` rule](../work-protocol/SKILL.md#reason), and card every deviation the worker reported that the observer missed and that is still in the committed diff.
    - Write the unit's [observed marker](../work-protocol/SKILL.md#the-observed-marker).
-   - Then stamp `main`, `worker`, and `scope-observer` in `models:` per [the spec's stamp points](../work-protocol/SKILL.md#the-model-stamp).
+   - Then write the unit's [`models:` stamp](../work-protocol/SKILL.md#the-model-stamp).
 
    **The digest** — after each review, record 1–3 bullets: decisions made, patterns established, gotchas hit. Cap ~4 lines per unit; when the run grows long, consolidate rather than append. The digest states *constraints on future work* ("auth helpers live in lib/auth, not per-route", "the fixtures assume UTC"), not a change log.
 
