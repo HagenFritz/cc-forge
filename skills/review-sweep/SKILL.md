@@ -576,7 +576,7 @@ patch-based revert above still works on uncommitted edits. An empty touched set 
    `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash
    call, never a heredoc, never `--no-verify`. The touched set never holds a baseline-dirty path,
    so the commit carries the sweep's edits and nothing of the user's.
-4. **When the commit fails**, report the error; the edits stay uncommitted.
+4. **When the commit fails**, report the error.
 
 A guard hit or a failed commit leaves the fixes in the working tree, where `/test-plan` will not
 see them — the report says so plainly.

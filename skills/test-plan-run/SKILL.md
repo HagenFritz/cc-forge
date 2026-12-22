@@ -146,7 +146,7 @@ Everything here runs **before any agent is dispatched, any test file is written,
    1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the set. On any hit, commit nothing and name each file in the report.
    2. Write the message to a temp file outside the repository with the Write tool: the subject `test: add tests from the test plan (test-plan-run)`, a blank line, then the session's attribution lines.
    3. Run `git add <file1> <file2> ...` with every path in the set by name, deletions included, then `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash call, never a heredoc, never `--no-verify`.
-   4. **When the commit fails**, report the error; the tests stay uncommitted.
+   4. **When the commit fails**, report the error.
 
    A baseline-dirty test file this run changed stays uncommitted and is named in the report. The outcome goes in the receipts block's `Commit` field. A guard hit or a failed commit leaves the tests in the working tree, where the next `/push` would commit them — the report says so plainly.
 

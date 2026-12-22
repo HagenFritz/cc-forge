@@ -226,7 +226,7 @@ Every batch ends with one commit of its own edits, so nothing a reply applied wa
 1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the set. On any hit, commit nothing and name each file.
 2. Write the message to `<work>/commit-msg.txt` (`<work>` per §1, outside the repo) with the Write tool: the subject `docs: apply reflection edits (reflect)`, a blank line, then the session's attribution lines.
 3. Run `git add <file1> <file2> ...` with every path in the set by name, then `git commit -F <work>/commit-msg.txt`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash call, never a heredoc, never `--no-verify`, never a push or a stash.
-4. **When the commit fails**, print the error; the edits stay uncommitted.
+4. **When the commit fails**, print the error.
 
 Print `Committed <sha>: <paths>`. A baseline-dirty path the batch changed, a guard hit or a failed commit leaves those edits in the working tree, named in one line, where the next `/push` commits them. The next step is `/push`.
 
