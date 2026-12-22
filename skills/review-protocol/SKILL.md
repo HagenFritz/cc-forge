@@ -4,7 +4,8 @@ description: >
   Shared specification for the review skills — deep-review and quick-review. Owns the
   rules both reviews obey identically: review-target resolution, the protected-artifacts
   rule, the review policy (its two files, parsing, failures, precedence, and who applies each list), the
-  reviewer brief rule, the synthesizer dispatch, the raw-findings scratch contract,
+  reviewer brief rule, the rule for findings that call for test code, the synthesizer
+  dispatch, the raw-findings scratch contract,
   review-document verification, the completion report, and the review-written stamp's
   shared rules. Not user-invocable; the reviews, the sweep, second-opinion, and the walk
   cite it and restate none of it.
@@ -172,6 +173,16 @@ it in its own dispatch).
 Every review agent, a research agent included, also receives the model-stamp
 [brief line](../model-stamp/SKILL.md#the-brief-line). It is neither part of the reviewer
 sentence or the policy value nor local review context.
+
+## Findings that call for test code
+
+Reviews create no test work. Test code is what [the reviewer brief](#briefing-the-reviewers)
+says it is. `/review-sweep` and `/review-walk` apply this rule:
+
+- **The only fix is test code** — the finding closes `wont-fix` as `by-design`, with the reason
+  `test code only, reviews create no test work`. This rule is the evidence for that close.
+- **The fix mixes product code and test code** — the finding is judged and fixed on its code part
+  alone.
 
 ## The raw-findings scratch contract
 
@@ -394,7 +405,7 @@ On a clean review there is no document to sweep or walk, so the block is one lin
 ````markdown
 ### Next Steps
 
-Run `/test-plan`.
+Run `/check`.
 ````
 
 ## Important: P1 Findings Block Merge

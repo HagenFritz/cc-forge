@@ -4,9 +4,9 @@ How `/review-walk` turns a review doc's `Status:` lines into the body of its `re
 
 ## Outcome buckets
 
-For every finding heading (`### P<X>-<N>: <title>`), read `Status:` and, when present, `File(s):`, `Tracking:`, `Skip reason:`, `Applied:`, and `**Sent to tests:**`. A `**Sweep:**` line beginning `implemented` counts as `Applied:`.
+For every finding heading (`### P<X>-<N>: <title>`), read `Status:` and, when present, `File(s):`, `Tracking:`, `Skip reason:`, and `Applied:`. A `**Sweep:**` line beginning `implemented` counts as `Applied:`.
 
-- `done` with `Applied:` is **Fixed**. A `done` finding with a `**Sent to tests:**` value also goes in **Sent to tests**; one with no `Applied:` is **sent to tests only**, never listed under Fixed or counted as fixed. A `done` finding with neither `Applied:` nor `**Sent to tests:**` is **Fixed**, described from its `Fix:` line.
+- `done` is **Fixed**, described from its `Fix:` line when it has no `Applied:`. One exception, in older docs: a `done` finding with a `**Sent to tests:**` line and no `Applied:` is listed under **Skipped (won't fix)** and counted there, with the fixed text "test only, sent to the retired test inbox".
 - `deferred` is **Deferred**, with its `Tracking:` ref.
 - `wont-fix` is **Skipped (won't fix)**, with its skip reason (`<code> — <free text>`; older docs may carry free text only or none).
 - `open` and `in-progress` are not listed; they are counted for the still-open line.
@@ -20,7 +20,7 @@ Every finding in the doc goes in the buckets and the counts, whether the sweep o
 
 ### 🚶 /review-walk — walk complete
 
-**Summary:** <n> findings — <N> fixed, <M> deferred, <K> won't fix, <T> sent to tests (of which <n> also fixed)
+**Summary:** <n> findings — <N> fixed, <M> deferred, <K> won't fix
 **Tracking:** <owner>/<repo>#<n>, one ref per `Tracking:` line in the doc
 **Terms added:** <n> — <term, term, term>
 
@@ -36,10 +36,6 @@ Every finding in the doc goes in the buckets and the counts, whether the sweep o
 
 </details>
 
-#### Sent to tests
-- **P2-4 <title>** — sent to tests only, as I-<NNN> (`<file>`)
-- **P3-1 <title>** — fixed above; its test is queued as I-<NNN> (`<file>`)
-
 #### Deferred
 - **P2-1 <title>** — <the `Tracking:` ref as a link, e.g. #42> (`<file>`)
 
@@ -54,7 +50,7 @@ Every finding in the doc goes in the buckets and the counts, whether the sweep o
 </details>
 ```
 
-- Include `"followup":true` and the `**Tracking:**` line only when at least one finding is `deferred`; omit both otherwise. Omit `**Terms added:**` when no term was captured, `, <T> sent to tests` on the Summary line when no finding was sent, and its `(of which …)` clause when none was also fixed.
+- Include `"followup":true` and the `**Tracking:**` line only when at least one finding is `deferred`; omit both otherwise. Omit `**Terms added:**` when no term was captured.
 - Omit any section with no members, and the still-open line when nothing is `open` or `in-progress`.
 - P4 `done` and P4 `wont-fix` findings never render as top-level bullets: each bucket's P4s go in its one `<details>` block, after its P1–P3 bullets, so a pile of nits stays one collapsed line. A section whose only members are P4s keeps its heading and holds just the block; a deferred P4 renders as a normal bullet. The Summary counts include P4s.
 - Local review-policy rule text never reaches the issue: a skip reason that quotes it (`by-design — review policy: …`) renders as `by-design — per local review policy`, and a `Sweep: implemented — …` line's trailing `, per always-fix rule: <…>` renders as `, per local review policy`.
