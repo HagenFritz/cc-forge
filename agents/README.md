@@ -44,12 +44,12 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 
 | Agent | Does | Used by |
 |-------|------|---------|
-| `best-practices-researcher` | External best practices, conventions, implementation guidance for a tech/framework | blueprint, compound, blueprint-deepen |
-| `framework-docs-researcher` | Official docs, version constraints, patterns for a framework/library/dependency | blueprint, compound, blueprint-deepen |
-| `git-history-analyzer` | Archaeology of git history — why code evolved, who, when | triage-issue, deprecate, blueprint-deepen |
+| `best-practices-researcher` | External best practices, conventions, implementation guidance for a tech/framework | blueprint, compound |
+| `framework-docs-researcher` | Official docs, version constraints, patterns for a framework/library/dependency | blueprint, compound |
+| `git-history-analyzer` | Archaeology of git history — why code evolved, who, when | triage-issue, deprecate |
 | `issue-intelligence-analyst` | Fetches/analyzes GitHub issues for recurring themes and pain patterns | ideate |
-| `learnings-researcher` | Searches `docs/solutions/` for relevant past solutions | blueprint, deep-review, ideate, blueprint-deepen |
-| `repo-research-analyst` | Repo structure, conventions, implementation patterns | triage-issue, blueprint, deprecate, blueprint-deepen |
+| `learnings-researcher` | Searches `docs/solutions/` for relevant past solutions | blueprint, deep-review, ideate |
+| `repo-research-analyst` | Repo structure, conventions, implementation patterns | triage-issue, blueprint, deprecate |
 | `stand-up-doc-reader` | Reads one issue's linked docs and PR bodies into at most 10 cited facts; a blockers-only mode batches idle issues | stand-up |
 | `stand-up-email-reader` | Reads the mail sent in the stand-up window into at most 10 cited facts | stand-up |
 
@@ -57,28 +57,28 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 
 | Agent | Does | Used by |
 |-------|------|---------|
-| `security-sentinel-python` | Python security: injection, validation, auth/authz, secrets, OWASP | deep-review, compound, blueprint-deepen |
-| `security-sentinel-typescript` | TS/JS security: injection, XSS, validation, auth/authz, secrets, OWASP | deep-review, compound, blueprint-deepen |
-| `performance-oracle-python` | Python perf: complexity, ORM/N+1, memory, async, scalability | deep-review, compound, blueprint-deepen |
-| `performance-oracle-typescript` | TS/JS perf: complexity, queries, memory, async, bundle/render | deep-review, compound, blueprint-deepen |
-| `architecture-strategist` | Pattern compliance, design integrity, cross-boundary effects | deep-review, blueprint-deepen |
-| `data-integrity-guardian` | Schema constraints, transaction boundaries, consistency invariants, data lifecycle | compound, blueprint-deepen |
-| `correctness-auditor` | Logic bugs, broken contracts, off-by-one, branching, return values | deep-review |
+| `security-sentinel-python` | Python security: injection, validation, auth/authz, secrets, OWASP | deep-review, compound |
+| `security-sentinel-typescript` | TS/JS security: injection, XSS, validation, auth/authz, secrets, OWASP | deep-review, compound |
+| `performance-oracle-python` | Python perf: complexity, ORM/N+1, memory, async, scalability | deep-review, compound |
+| `performance-oracle-typescript` | TS/JS perf: complexity, queries, memory, async, bundle/render | deep-review, compound |
+| `architecture-strategist` | Pattern compliance, design integrity, cross-boundary effects | deep-review |
+| `data-integrity-guardian` | Schema constraints, transaction boundaries, consistency invariants, data lifecycle | compound |
+| `correctness-auditor` | Logic bugs, broken contracts, off-by-one, branching, return values | deep-review, quick-review, systems-check, preflight |
 | `reliability-engineer` | Error handling, retries, timeouts, partial failure, background-job robustness | deep-review |
 | `adversarial-reviewer` | Abuse cases, race conditions, cascade failures (≥50 lines or sensitive ops) | deep-review |
-| `pattern-recognition-specialist` | Design patterns, anti-patterns, naming, duplication | compound, blueprint-deepen |
-| `code-simplicity-reviewer` | Final pass — YAGNI violations, simplification opportunities | deep-review, compound |
-| `review-synthesizer` | Consolidates all reviewer findings into the `docs/reviews/` document (dedupe, severity, fix dependencies) | deep-review |
+| `pattern-recognition-specialist` | Design patterns, anti-patterns, naming, duplication | compound |
+| `code-simplicity-reviewer` | Final pass — YAGNI violations, simplification opportunities | deep-review, quick-review, compound |
+| `review-synthesizer` | Consolidates all reviewer findings into the `docs/reviews/` document (dedupe, severity, fix dependencies) | deep-review, quick-review |
 | `second-opinion` | Returns one verdict (implement, wont-fix with a code, needs you) per finding the sweep left open; writes nothing | review-sweep |
-| `python-reviewer` | High-bar Python: Pythonic patterns, type safety, maintainability | _opt-in via `cc-forge.local.md`_ |
-| `typescript-reviewer` | High-bar TypeScript: type safety, modern patterns, maintainability | _opt-in via `cc-forge.local.md`_ |
+| `python-reviewer` | High-bar Python: Pythonic patterns, type safety, maintainability | quick-review, compound; deep-review _opt-in via `cc-forge.local.md`_ |
+| `typescript-reviewer` | High-bar TypeScript: type safety, modern patterns, maintainability | quick-review, compound; deep-review _opt-in via `cc-forge.local.md`_ |
 
 ## workflow/
 
 | Agent | Does | Used by |
 |-------|------|---------|
-| `spec-flow-analyzer` | User-flow completeness, edge-case/gap discovery in a spec or plan | blueprint, blueprint-deepen |
-| `lint` | Detects and runs the project's linter/formatter/type-checker on changed files | work |
+| `spec-flow-analyzer` | User-flow completeness, edge-case/gap discovery in a spec or plan | blueprint |
+| `lint` | Detects and runs the project's linter/formatter/type-checker on changed files | work, preflight |
 | `scope-observer` | Audits each unit's diff against its plan unit, blind to the worker's account; returns `D1`/`D2`/`D3` deviation cards and checks `Verification` lines at wrap-up | work |
 | `session-event-reader` | Lists every cited friction event in one file of a session transcript digest | reflect |
 | `session-doc-reader` | Lists the friction a branch's workflow docs record, cited to path and line | reflect |
