@@ -13,8 +13,8 @@ disable-model-invocation: true
 
 # Work Protocol Specification (v1)
 
-`/work` writes one work document while it builds. Only `/preflight` also reads it, to
-see which uncommitted files the run accounts for.
+`/work` writes one work document while it builds. `/preflight` reads it to see which
+uncommitted files the run accounts for, and `/reflect` reads it for friction.
 
 | Caller | Does | With the doc |
 |---|---|---|
@@ -403,4 +403,4 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **Deviations stay in the doc.** Never a PR body, never a stamp, never a new issue-log
   event.
 - **Only a user reply moves a card off `open`.**
-- **No other skill reads the doc.**
+- **Other skills only read the doc.**

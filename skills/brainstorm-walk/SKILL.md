@@ -362,9 +362,9 @@ not treat it as the lighter action.
 1. Ask the user why the requirement should not be built.
 2. Claim the requirement `pending` (6c).
 3. **Tombstone in place — never delete the bullet, never renumber.** Requirements
-   cross-reference each other by ID, plans cite them in `**Requirements:**` fields, and
-   issue stamps carry those citations. Deleting the bullet or shifting IDs invalidates
-   all three. The requirement keeps its position, its `R`-ID, and its full text.
+   cross-reference each other by ID, and plans cite them in `**Requirements:**` fields.
+   Deleting the bullet or shifting IDs invalidates both. The requirement keeps
+   its position, its `R`-ID, and its full text.
 
    The tombstone is a strikethrough of the requirement's **descriptive text only**, plus
    the state block:
@@ -525,8 +525,8 @@ was read when some are not reviewed yet.
   faster. The walk exists so each requirement is actually looked at; a shortcut that skips
   presentation defeats the point of running it.
 - **Never renumber, reorder, or delete a requirement**, and never add one. `R`-IDs are
-  load-bearing: other requirements cite them, plans cite them in `**Requirements:**`
-  fields, and issue stamps carry those citations forward.
+  load-bearing: other requirements cite them, and plans cite them in `**Requirements:**`
+  fields.
 - **Never normalize an `R`-ID prefix.** Both `- R7.` and `- **R7.**` are legal; a doc
   keeps whichever it uses, and anchors are built from the doc's own text (6a).
 - **Never edit a non-`R` section**, even when a verdict makes one stale. Retiring a

@@ -78,7 +78,7 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | Agent | Does | Used by |
 |-------|------|---------|
 | `spec-flow-analyzer` | User-flow completeness, edge-case/gap discovery in a spec or plan | blueprint |
-| `lint` | Detects and runs the project's linter/formatter/type-checker on changed files | work, preflight |
+| `lint` | Detects and runs the project's linter/formatter/type-checker on changed files | preflight |
 | `scope-observer` | Audits each unit's diff against its plan unit, blind to the worker's account; returns `D1`/`D2`/`D3` deviation cards and checks `Verification` lines at wrap-up | work |
 | `session-event-reader` | Lists every cited friction event in one file of a session transcript digest | reflect |
 | `session-doc-reader` | Lists the friction a branch's workflow docs record, cited to path and line | reflect |

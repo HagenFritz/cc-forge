@@ -184,8 +184,8 @@ gated the same way in every walk.
 
 **Withdrawal tombstones in place.** An item that should not be built keeps its
 identifier, its position, and its body; only its state line and a strikethrough mark it
-retired. Never delete the block and never renumber — other items, other docs, and issue
-comments cite identifiers. **The strikethrough must not touch the identifier
+retired. Never delete the block and never renumber — other items and other docs cite
+identifiers. **The strikethrough must not touch the identifier
 the anchor depends on**: open it after the ID, never around the whole line, or the walk
 can no longer find its own tombstone.
 

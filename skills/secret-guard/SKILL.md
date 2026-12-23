@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Secret Guard Specification
 
-Every skill that commits or pushes runs this guard first. Often nobody is watching, and on a public repo a pushed secret is permanent.
+Every skill that cites this guard runs it before it commits or pushes. Not every skill that commits does, so `/preflight` scans every unpushed commit before a push, whoever made it. Often nobody is watching, and on a public repo a pushed secret is permanent.
 
 This file is the single source of truth for the guard. A skill states only what it scans, when, and what it does after a hit, and links here for the rest. Never restate a rule from this file.
 
