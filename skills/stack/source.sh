@@ -326,7 +326,10 @@ pick_version() {
   fi
   version="$(cd "$wt/backend" && uv run --frozen --env-file "$env_file" python "$SCRIPT_DIR/source_revisions.py" pick "$(source_versions)")" ||
     die "could not compare the seeded versions with this branch's migrations (see above)"
-  [ -n "$version" ] || die "every seeded version has a migration this branch lacks; rebase, then /stack up"
+  if [ -z "$version" ]; then
+    refresh_health
+    die "every seeded version has a migration this branch lacks; rebase, then /stack up"
+  fi
 }
 
 restore_from_version() {
