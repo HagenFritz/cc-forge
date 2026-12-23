@@ -261,7 +261,7 @@ treat it as the lighter action.
 2. Claim the unit `pending` (5c).
 3. **Tombstone in place — never delete the block, never renumber.** Units
    cross-reference each other by ordinal, including ranges (`Dependencies: Units 3–6`),
-   and `/work` composes issue-stamp keys from the unit's heading text. Removing the
+   and `/work` records each unit by ordinal in its work doc. Removing the
    block or shifting ordinals invalidates both. The unit keeps its position, its
    ordinal, its heading, and **its entire body verbatim** — every field stays exactly
    as written.
@@ -378,23 +378,25 @@ failure handling are defined in [the issue-log spec](../issue-log/SKILL.md).
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"blueprint-walk","event":"blueprint-walk-complete","paths":["docs/plans/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"blueprint-walk","event":"blueprint-walk-complete","docs":["<file>.md"]} -->
 
-### 🚶 /blueprint-walk — walk complete
+### 🚶 Blueprint walk
 
-**Summary:** <n> units walked — <n> accepted, <n> modified, <n> retired, <n> skipped
-**Unreviewed:** <n> skipped, <n> never reached, <n> left pending
-**Retired still cited:** <n> — <Unit N, Unit N> named in other units' Dependencies
-**Terms added:** <n> — <term, term, term>
+The plan for <what is being built> has been read through, and <n> of its <n> parts changed. <The change that matters most, in one sentence.>
+
+<n> accepted as written, <n> modified, <n> retired, <n> not reviewed yet.
+
+Glossary terms added: <term, term, term>
 ```
 
 ```bash
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-Omit `**Retired still cited:**` when nothing was retired or nothing cites what was, and
-omit `**Terms added:**` when no term was captured. There is no `**Doc:**` field — the
-walk produces no document of its own, and the walked plan's path rides in `paths`.
+Changed means modified or retired; not reviewed means skipped, never reached, or left
+pending. When nothing changed, say so and drop the sentence about the change. Leave out a
+zero count, and the glossary line when no term was captured. Never say the whole plan was
+read when some parts are not reviewed yet.
 
 ## Fallback Mode Details
 
@@ -437,8 +439,8 @@ through `/blueprint`.
   faster. The walk exists so each unit is actually looked at; a shortcut that skips
   presentation defeats the point of running it.
 - **Never renumber, reorder, or delete units**, and never add one. Ordinals are
-  load-bearing: other units cite them, and `/work` composes issue-stamp keys from unit
-  headings.
+  load-bearing: other units cite them, and `/work` records each unit by ordinal in its
+  work doc.
 - **Never fabricate a missing field.** An absent `**Technical design:**` is normal. Render what exists; never infer the rest.
 - **Never modify or retire without the before/after confirm.** Both actions destroy plan
   text that is not in git. The user sees old and new, labeled, and says apply.

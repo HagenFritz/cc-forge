@@ -137,19 +137,17 @@ What this phase does depends on the two conditions established earlier:
 | Originating issue | Tracking issue | Phase 4 behavior |
 |---|---|---|
 | resolved | created | full stamp below: `followup:true`, `tracking`, `blocked_by` (the latter only when the tracking issue carries the `Blocked by` line) |
-| resolved | skipped | stamp with only `paths` in the marker; drop the `**Tracking:**` line — record what exists |
+| resolved | skipped | stamp with only `docs` besides `skill` and `event` in the marker; replace the tracking sentence with "It has no tracking issue yet." |
 | not resolved | either | skip this phase entirely (the tracking issue still stands — there is just nowhere to stamp) |
 
 Posting mechanics, marker encoding, confirmation posture, and failure handling are defined in [the issue-log spec](../issue-log/SKILL.md). Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"side-quest","event":"side-quest-filed","followup":true,"tracking":"<owner>/<repo>#<tracking-issue>","blocked_by":["<owner>/<repo>#<originating-issue>"],"paths":["docs/side-quests/<filename>"]} -->
+<!-- cc-forge-log v1: {"skill":"side-quest","event":"side-quest-filed","followup":true,"tracking":"<owner>/<repo>#<tracking-issue>","blocked_by":["<owner>/<repo>#<originating-issue>"],"docs":["<filename>"]} -->
 
-### 🧭 /side-quest — <short side-quest title>
+### 🧭 Side quest
 
-**Doc:** `docs/side-quests/<filename>`
-**Found:** <one line: what was discovered and why it's out of scope for the current work>
-**Tracking:** <owner>/<repo>#<tracking-issue>
+<One plain sentence: what was found, and why it is not part of this work.> It is tracked in <owner>/<repo>#<tracking-issue>.
 ```
 ```bash
 gh issue comment <originating-issue> --repo <owner>/<repo> --body-file <temp-file>

@@ -155,16 +155,14 @@ The sibling path, the doc's with `.html` for `.md`.
 Post once per doc, after it is written. Compose, write to `<work>/stamp.md`, and post per [the issue-log spec](../issue-log/SKILL.md); skipped when `issue:` is `none`, and on a re-run that rewrote `<existing>` with its `issue:` unchanged.
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"reflect","event":"reflection-written","paths":["docs/reflections/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"reflect","event":"reflection-written","docs":["<file>.md"]} -->
 
-### 🪞 /reflect — reflection written
+### 🪞 Reflect
 
-**Doc:** `docs/reflections/<file>.md`
-**Friction:** <n> items
-**Proposed edits:** <the C items' files, repo-relative or `~/.claude/CLAUDE.md (global)`, comma-separated, de-duped | none>
+<n> things got in the way while working on this. Changes are proposed to <the C items' files, repo-relative, de-duped>.
 ```
 
-Never the friction text, a headline or a cause.
+A global C item's file is named only as "a personal instructions file". With no C items, the second sentence is "No instruction changes are proposed." Never the friction text, a headline or a cause.
 
 ## 9. Print
 

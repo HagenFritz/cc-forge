@@ -559,20 +559,24 @@ Whether writing a new plan or updating an existing one, stamp `main` and each Ph
 Post the plan-written stamp once, immediately after writing the plan file, when an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md); skip it when none resolves. Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"blueprint","event":"plan-written","paths":["docs/plans/<plan-filename>"]} -->
+<!-- cc-forge-log v1: {"skill":"blueprint","event":"plan-written","docs":["<plan-filename>"]} -->
 
-### 📋 /blueprint — <plan title>
+### 📋 Blueprint
 
-**Doc:** `docs/plans/<plan-filename>` — <N> implementation units
-**Units:**
-1. <Unit name> — <one-sentence summary of what it will do>
-2. <Unit name> — <one-sentence summary of what it will do>
+There is now a plan to <what will be built, in plain words> in <N> parts. No code has been written yet.
+
+<details><summary>The <N> parts</summary>
+
+- **<Unit name, in plain words>:** <one sentence on what it will do>
+- **<Unit name, in plain words>:** <one sentence on what it will do>
+
+</details>
 ```
 ```bash
 gh issue comment <issue-number> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-Enumerate every implementation unit, in plan order.
+List every implementation unit, in plan order. When an updated plan is already partly built, replace the "No code" sentence with what is already built.
 
 #### 5.3 Report and Next Step
 

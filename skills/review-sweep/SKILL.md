@@ -726,22 +726,16 @@ mechanics, marker encoding, and failure handling are defined in
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"review-sweep","event":"sweep-complete","implemented":<n>,"skipped":<n>,"surfaced":<n>,"paths":["docs/reviews/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"review-sweep","event":"sweep-complete","implemented":<n>,"skipped":<n>,"surfaced":<n>,"docs":["<file>.md"]} -->
 
-### 🧹 /review-sweep — <n> implemented, <n> surfaced
+### 🧹 Review sweep
 
-**Doc:** docs/reviews/<file>.md
-**Implemented:** <n> — <P1-2, P3-1>
-**Won't fix:** <n> — <n> misread, <n> already-fixed, <n> tracked-elsewhere, <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
-**Recommended won't-fix:** <n> — <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
-**Surfaced:** <n> — left open for a human
-**P4:** <n> — <n> implemented, <n> won't fix, <n> surfaced
+<n> of the <n> review problems looked at are now fixed, and <n> still need a person to decide. <n> were closed without a change.
 
-<details><summary>Surfaced findings</summary>
+<details><summary>Still open, with reasons (<n>)</summary>
 
-- **P2-1 <title>** — <Sweep: reason>
-- **P2-3 <title>** — recommend wont-fix: not-worth-it — <why>
-- **P3-4 <title>** — <Sweep: reason>
+- **<title>:** <why it was left open, in plain words>
+- **<title>:** suggested to leave as is, because <why>
 
 </details>
 ```
@@ -752,16 +746,16 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 
 - The marker carries **counts only**: `implemented` is the `done` count, `skipped`
   is the `wont-fix` count, `surfaced` is the `open`-plus-`Sweep:` count, recommendations included.
-  Titles and reasons are free text that can carry `--`, so they live in the body. Prior-decision and
-  already-swept counts are body-only too — they are not this run's outcomes.
-- `**Won't fix:**` counts its codes from each close's `Skip reason:` line. It and
-  `**Recommended won't-fix:**` list only the codes with a non-zero count, and each line is omitted
-  when its count is zero. `**P4:**` is a tally of P4s already counted in the lines above, and is
-  omitted when this run decided none. The `<details>` list holds every finding left `open`, recommendations
-  included; drop the block when there are none.
-- A reason that quotes the local review policy (`by-design — review policy: …`) renders as
-  `by-design — per local review policy`, so the private rule text never reaches the issue.
-- With zero implemented the stamp still posts, reading `0 implemented, <n> surfaced`.
+  Titles and reasons are free text that can carry `--`, so they live in the body.
+- The opening sentence uses the same three counts, and "looked at" is their sum. Drop the
+  closed-without-a-change sentence when it is zero. With zero implemented the stamp still posts,
+  opening "None of the <n> review problems looked at were fixed".
+- The `<details>` list holds every finding this run left `open`, recommendations included; drop the
+  block when there are none. Turn each `Sweep:` token and code into plain words, and name another
+  finding by its title, not its ID.
+- Private rule text never reaches the issue, whether it comes from a `Sweep:` or a `Skip reason:`
+  line: anything drawn from the review policy (`review policy: …`, `policy — …`,
+  `per always-fix rule: …`) renders only as `per local review policy`.
 
 ## Rules
 

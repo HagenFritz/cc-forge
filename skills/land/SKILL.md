@@ -74,16 +74,13 @@ Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review
 
 ### Phase 5: Stamp the issue
 
-12. **Skip silently** when `<issue>` is empty; never stamp when the merge didn't succeed. Compose the body — 2-3 plain-language sentences on what shipped, drawn from the PR title and diff — write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
+12. **Skip silently** when `<issue>` is empty; never stamp when the merge didn't succeed. Compose the body, drawn from the PR title and diff, write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
     ```markdown
     <!-- cc-forge-log v1: {"skill":"land","event":"pr-merged","pr":<N>} -->
 
-    ### ✅ /land — PR #<N> merged
+    ### ✅ Land
 
-    <2-3 sentence summary of what landed>
-
-    **Follow-ups:**
-    - <known follow-up from this branch — omit the section when none>
+    <What shipped, by what it does> is merged into `<base>`. <One or two more sentences on what shipped, when needed.> <What was left for later — omit when nothing was.>
     ```
 13. **Report the final state:** what gated the merge (pre-merge checks run/passed, CI, local suite, or ungated), merged, remote branch deleted, worktree removed or intentionally left (say which and why), one line per preserved file ("Preserved docs/<path> to the main checkout."), the stack torn down, none, or left running (and why — dirty worktree or a failed teardown), `main` pulled or not, stamp posted or skipped. A failed stamp is one report line plus the manual command — the merge already succeeded; roll nothing back. On a successful merge, end the report with the linked issue's URL (`gh issue view <issue> --json url -q .url`) on its own line.
 

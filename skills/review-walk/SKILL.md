@@ -570,15 +570,12 @@ Issue-number resolution (including the skip when none resolves), posting mechani
 encoding, and failure handling are defined in [the issue-log spec](../issue-log/SKILL.md).
 
 Read [review-comment.md](review-comment.md) and compose the body from it — its buckets,
-layout, omissions, and the `by-design — per local review policy` redaction — then write it to
-a temp file with the Write tool and post:
+layout, omissions, and redaction of review-policy text — then write it to a temp file with
+the Write tool and post:
 
 ```bash
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
-
-There is no `**Doc:**` field — the walk produces no document of its own, and the walked
-review doc's path rides in `paths`.
 
 ## Rules
 

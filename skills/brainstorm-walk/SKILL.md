@@ -491,23 +491,25 @@ failure handling are defined in [the issue-log spec](../issue-log/SKILL.md).
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"brainstorm-walk","event":"brainstorm-walk-complete","paths":["docs/brainstorms/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"brainstorm-walk","event":"brainstorm-walk-complete","docs":["<file>.md"]} -->
 
-### 🚶 /brainstorm-walk — walk complete
+### 🚶 Brainstorm walk
 
-**Summary:** <n> requirements walked — <n> accepted, <n> modified, <n> retired, <n> skipped
-**Unreviewed:** <n> skipped, <n> never reached, <n> left pending
-**Retired still cited:** <n> — <R4, R7> named elsewhere in the doc
-**Terms added:** <n> — <term, term, term>
+The requirements for <what is being built> have been read through, and <n> of the <n> changed. <The change that matters most, in one sentence.>
+
+<n> accepted as written, <n> modified, <n> retired, <n> not reviewed yet.
+
+Glossary terms added: <term, term, term>
 ```
 
 ```bash
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-Omit `**Retired still cited:**` when nothing was retired or nothing cites what was, and
-omit `**Terms added:**` when no term was captured. There is no `**Doc:**` field — the
-walk produces no document of its own, and the walked doc's path rides in `paths`.
+Changed means modified or retired; not reviewed means skipped, never reached, or left
+pending. When nothing changed, say so and drop the sentence about the change. Leave out a
+zero count, and the glossary line when no term was captured. Never say every requirement
+was read when some are not reviewed yet.
 
 ## Rules
 
