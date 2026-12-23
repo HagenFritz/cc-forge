@@ -213,12 +213,9 @@ install_job() {
     echo "stack: warning: the nightly refresh job did not load (see $(log_file source nightly)); the next /stack up or /stack refresh tries again" >&2
 }
 
-# Set when up's first build has already run install_job.
-job_checked=""
-
 # For up: skips when a refresh holds the source lock, rather than wait for it or kill it.
 ensure_job() {
-  if [ -z "$SEED_DIR" ] || [ -n "$job_checked" ] || job_current; then return 0; fi
+  if [ -z "$SEED_DIR" ] || job_current; then return 0; fi
   lock_acquire "$(slot_lock source)" 0 2>/dev/null || return 0
   install_job
   lock_release "$(slot_lock source)"
@@ -322,7 +319,6 @@ pick_version() {
     # Bash ignores set -e under ||, so only a separate process keeps the build strict.
     (cd "$wt" && /bin/bash "$SCRIPT_DIR/stack.sh" refresh) ||
       die "the first seeded version could not be built (see above); fix the cause and retry /stack up, or unset SEED_DIR in $CONFIG to copy main's database instead"
-    job_checked=1
   fi
   version="$(cd "$wt/backend" && uv run --frozen --env-file "$env_file" python "$SCRIPT_DIR/source_revisions.py" pick "$(source_versions)")" ||
     die "could not compare the seeded versions with this branch's migrations (see above)"
