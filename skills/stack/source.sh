@@ -4,6 +4,7 @@
 SOURCE_LOCK_WAIT=900
 FETCH_RETRY=120
 VERSION_DAYS=30
+STALE_AFTER=129600
 
 # Set only while this process holds the source lock and is building. The EXIT trap removes the
 # container and writes the failed record on its strength, so a waiting caller must leave it empty.
@@ -170,22 +171,91 @@ source_prune() {
   done
 }
 
+job_file() { echo "$HOME/Library/LaunchAgents/$(job_label source nightly).plist"; }
+
+# Resolved and sorted, so the job file does not change with the PATH order of the session that writes it.
+job_path() {
+  local tool
+  {
+    printf '%s\n' /usr/bin /bin /usr/sbin /sbin
+    for tool in docker git uv jq gh; do
+      tool="$(command -v "$tool")" || continue
+      real_dir "$(dirname "$tool")"
+    done
+  } | LC_ALL=C sort -u | paste -sd : -
+}
+
+job_plist() {
+  print_plist source nightly "$REGISTRY" "PATH=$(job_path)" "HOME=$HOME" -- \
+    /bin/bash "$SCRIPT_DIR/stack.sh" refresh --scheduled
+}
+
+# Also checks that the job is loaded, which repairs an install killed before its bootstrap.
+job_current() {
+  cmp -s <(job_plist) "$(job_file)" &&
+    launchctl print "$GUI_DOMAIN/$(job_label source nightly)" >/dev/null 2>&1
+}
+
+# Caller holds the source lock, since replacing the job kills a scheduled refresh.
+install_job() {
+  if job_current; then return 0; fi
+  # /land deletes a linked worktree, and the script the job points to with it.
+  if [ "$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-dir 2>/dev/null)" != \
+    "$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ]; then
+    echo "stack: warning: the nightly refresh job was not installed or updated, because $SCRIPT_DIR is in a linked git worktree" >&2
+    return 0
+  fi
+  mkdir -p "$(slot_dir source)/logs" "$(dirname "$(job_file)")"
+  job_plist >"$(plist_file source nightly)"
+  bootout_job source nightly
+  mv "$(plist_file source nightly)" "$(job_file)"
+  launchctl bootstrap "$GUI_DOMAIN" "$(job_file)" >>"$(log_file source nightly)" 2>&1 ||
+    echo "stack: warning: the nightly refresh job did not load (see $(log_file source nightly)); the next /stack up or /stack refresh tries again" >&2
+}
+
+# Set when up's first build has already run install_job.
+job_checked=""
+
+# For up: skips when a refresh holds the source lock, rather than wait for it or kill it.
+ensure_job() {
+  if [ -z "$SEED_DIR" ] || [ -n "$job_checked" ] || job_current; then return 0; fi
+  lock_acquire "$(slot_lock source)" 0 2>/dev/null || return 0
+  install_job
+  lock_release "$(slot_lock source)"
+}
+
+# Booting out our own job signals this process, so its file goes first.
+remove_job() {
+  rm -f "$(job_file)"
+  exec launchctl bootout "$GUI_DOMAIN/$(job_label source nightly)"
+}
+
 # The source_* steps rely on set -e, so neither they nor cmd_refresh may be called from an if, || or &&.
+# --scheduled is the nightly job's run, with no worktree as cwd.
 cmd_refresh() {
-  local version lock
-  require_worktree_or_main
-  [ -n "$SEED_DIR" ] || die "no seeded database configured (set SEED_DIR in $CONFIG)"
+  local version lock scheduled=""
   lock="$(slot_lock source)"
-  if ! lock_acquire "$lock" 0; then
-    echo "stack: another refresh is running; waiting up to $((SOURCE_LOCK_WAIT / 60)) minutes for it..."
-    lock_acquire "$lock" "$SOURCE_LOCK_WAIT" || die "the other refresh is still running; nothing was changed"
+  if [ "${1:-}" = --scheduled ]; then
+    scheduled=1
+    [ -n "$SEED_DIR" ] || remove_job
+    lock_acquire "$lock" 0 2>/dev/null || return 0
+    version="$(newest_version)"
+    if [ -n "$version" ] && [ "$(date -r "$(version_time "$version")" +%F)" = "$(date +%F)" ]; then return 0; fi
+  else
+    require_worktree_or_main
+    [ -n "$SEED_DIR" ] || die "no seeded database configured (set SEED_DIR in $CONFIG)"
+    if ! lock_acquire "$lock" 0; then
+      echo "stack: another refresh is running; waiting up to $((SOURCE_LOCK_WAIT / 60)) minutes for it..."
+      lock_acquire "$lock" "$SOURCE_LOCK_WAIT" || die "the other refresh is still running; nothing was changed"
+    fi
+    install_job
   fi
   mkdir -p "$(slot_dir source)/logs"
   : >"$(source_log)"
   # Every error goes to the log, where source_abort finds the line to record and print.
   exec 3>&2 2>>"$(source_log)"
   source_begin Docker "checking Docker"
-  start_docker
+  if [ -n "$scheduled" ]; then await_docker; else start_docker; fi
   source_clean
   mkdir -p "$(source_tmp)"
   source_begin fetch "fetching the app's main"
@@ -215,14 +285,32 @@ cmd_refresh() {
 
 newest_version() { ls "$(source_versions)" 2>/dev/null | tail -n 1 || true; }
 
+version_time() { date -j -u -f %Y%m%dT%H%M%SZ "$1" +%s; }
+
 # Version $1's local date and age.
 version_label() {
   local at hours age
-  at="$(date -j -u -f %Y%m%dT%H%M%SZ "$1" +%s)"
+  at="$(version_time "$1")"
   hours=$((($(date +%s) - at) / 3600))
   age="$hours hours"
   if [ "$hours" -ge 48 ]; then age="$((hours / 24)) days"; fi
   echo "$(date -r "$at" '+%Y-%m-%d %H:%M'), $age old"
+}
+
+# Prints the last failed refresh, or a newest version too old for a job that still runs. Silent when all is well.
+refresh_health() {
+  local newest label=none failed step error at
+  [ -n "$SEED_DIR" ] || return 0
+  newest="$(newest_version)"
+  if [ -n "$newest" ]; then label="$(version_label "$newest")"; fi
+  failed="$(registry_get source failed)"
+  if [ -n "$failed" ]; then
+    { read -r step && read -r error && read -r at; } <<<"$failed"
+    echo "stack: warning: the last database refresh failed at $step on $(date -r "$at" '+%Y-%m-%d %H:%M'): $error" >&2
+    echo "  newest seeded version: $label; run /stack refresh once the cause is fixed" >&2
+  elif [ -n "$newest" ] && [ $(($(date +%s) - $(version_time "$newest"))) -gt "$STALE_AFTER" ]; then
+    echo "stack: warning: the nightly database refresh has not run lately; newest seeded version: $label; run /stack refresh" >&2
+  fi
 }
 
 # Sets $version to the newest version whose migrations worktree $1 has, building one when none is
@@ -234,6 +322,7 @@ pick_version() {
     # Bash ignores set -e under ||, so only a separate process keeps the build strict.
     (cd "$wt" && /bin/bash "$SCRIPT_DIR/stack.sh" refresh) ||
       die "the first seeded version could not be built (see above); fix the cause and retry /stack up, or unset SEED_DIR in $CONFIG to copy main's database instead"
+    job_checked=1
   fi
   version="$(cd "$wt/backend" && uv run --frozen --env-file "$env_file" python "$SCRIPT_DIR/source_revisions.py" pick "$(source_versions)")" ||
     die "could not compare the seeded versions with this branch's migrations (see above)"

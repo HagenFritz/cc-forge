@@ -51,6 +51,7 @@ if [ ! -f "$CONFIG" ]; then
   case "${1:-}" in
     check) exit 1 ;;
     down) if [ "${2:-}" = --worktree ]; then exit 0; fi ;;
+    refresh) if [ "${2:-}" = --scheduled ]; then exit 0; fi ;;
   esac
   case "${1:-}" in
     "" | up | restart | down | status | logs | refresh | url) die "no stack configured (copy $SCRIPT_DIR/stack.example.conf to $CONFIG)" ;;
@@ -582,7 +583,8 @@ stop_expired() {
 start_timer() {
   local n="$1"
   bootout_job "$n" timer
-  write_plist "$n" timer "$REGISTRY" "PATH=$PATH" "HOME=$HOME" -- /bin/bash "$SCRIPT_DIR/stack.sh" expire "$n"
+  print_plist "$n" timer "$REGISTRY" "PATH=$PATH" "HOME=$HOME" -- /bin/bash "$SCRIPT_DIR/stack.sh" expire "$n" \
+    >"$(plist_file "$n" timer)"
   launchctl bootstrap "$GUI_DOMAIN" "$(plist_file "$n" timer)" >>"$(log_file "$n" timer)" 2>&1 ||
     echo "stack: warning: slot $n's timer job did not load (see $(log_file "$n" timer)); any /stack command still stops it once expired" >&2
 }
@@ -623,10 +625,14 @@ cmd_expire() {
 }
 
 start_docker() {
-  local waited=0
   docker info >/dev/null 2>&1 && return 0
   echo "stack: starting Docker Desktop..."
   open -a Docker || die "Docker is not running and Docker Desktop would not open"
+  await_docker
+}
+
+await_docker() {
+  local waited=0
   until docker info >/dev/null 2>&1; do
     [ "$waited" -lt "$DOCKER_WAIT" ] || die "Docker did not start within ${DOCKER_WAIT}s; start Docker Desktop, then retry"
     sleep 2
@@ -734,16 +740,18 @@ write_env_files() {
 
 xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
-# write_plist <slot> <svc> <workdir> [NAME=value ...] -- <program> [arg ...]
-write_plist() {
+# print_plist <slot> <svc> <workdir> [NAME=value ...] -- <program> [arg ...]
+print_plist() {
   local n="$1" svc="$2" dir="$3" log arg run='  <key>RunAtLoad</key><true/>'
   shift 3
   log="$(xml_escape "$(log_file "$n" "$svc")")"
   # The timer's first check waits a full interval: at load time its starter still holds the slot lock.
   if [ "$svc" = timer ]; then run='  <key>RunAtLoad</key><false/>
   <key>StartInterval</key><integer>60</integer>'; fi
-  {
-    cat <<EOF
+  if [ "$svc" = nightly ]; then run="$run"'
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>'; fi
+  cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -758,20 +766,19 @@ $run
   <key>EnvironmentVariables</key>
   <dict>
 EOF
-    while [ "$1" != -- ]; do
-      printf '    <key>%s</key><string>%s</string>\n' "${1%%=*}" "$(xml_escape "${1#*=}")"
-      shift
-    done
+  while [ "$1" != -- ]; do
+    printf '    <key>%s</key><string>%s</string>\n' "${1%%=*}" "$(xml_escape "${1#*=}")"
     shift
-    printf '  </dict>\n  <key>ProgramArguments</key>\n  <array>\n'
-    for arg in "$@"; do printf '    <string>%s</string>\n' "$(xml_escape "$arg")"; done
-    printf '  </array>\n</dict>\n</plist>\n'
-  } >"$(plist_file "$n" "$svc")"
+  done
+  shift
+  printf '  </dict>\n  <key>ProgramArguments</key>\n  <array>\n'
+  for arg in "$@"; do printf '    <string>%s</string>\n' "$(xml_escape "$arg")"; done
+  printf '  </array>\n</dict>\n</plist>\n'
 }
 
 start_job() {
   local n="$1" svc="$2"
-  write_plist "$@"
+  print_plist "$@" >"$(plist_file "$n" "$svc")"
   launchctl bootstrap "$GUI_DOMAIN" "$(plist_file "$n" "$svc")" >>"$(log_file "$n" "$svc")" 2>&1 ||
     service_fail "$n" "$svc" "launchctl bootstrap failed"
 }
@@ -862,6 +869,8 @@ start_stack() {
     start_timer "$n"
     echo "stack: slot $n is already running; clock reset"
     report "$n"
+    ensure_job
+    refresh_health
     return 0
   fi
   starting="$n"
@@ -890,6 +899,8 @@ start_stack() {
   starting=""
   echo "stack: slot $n is up"
   report "$n"
+  ensure_job
+  refresh_health
 }
 
 cmd_check() {
@@ -912,6 +923,7 @@ cmd_status() {
       "$(branch_of "$(registry_get "$n" worktree)")" "$(registry_get "$n" worktree)"
   done
   [ -n "$any" ] || echo "no stacks"
+  refresh_health
 }
 
 cmd_logs() {
@@ -1007,7 +1019,7 @@ case "$cmd" in
     cmd_down "$@"
     ;;
   logs) cmd_logs ;;
-  refresh) cmd_refresh ;;
+  refresh) cmd_refresh "${2:-}" ;;
   url) cmd_url ;;
   check) cmd_check ;;
   expire) cmd_expire "${2:-}" ;;
