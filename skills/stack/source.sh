@@ -1,0 +1,214 @@
+# Sourced by stack.sh: builds the seeded database versions new stacks start from. Everything lives
+# under the reserved slot key `source`, which is never in SLOTS.
+
+SOURCE_LOCK_WAIT=900
+FETCH_RETRY=120
+VERSION_DAYS=30
+
+# Set only while this process holds the source lock and is building. The EXIT trap removes the
+# container and writes the failed record on its strength, so a waiting caller must leave it empty.
+source_step=""
+
+source_repo() { echo "$(slot_dir source)/repo"; }
+source_versions() { echo "$(slot_dir source)/versions"; }
+source_tmp() { echo "$(slot_dir source)/tmp"; }
+source_log() { log_file source refresh; }
+
+source_begin() {
+  source_step="$1"
+  echo "== $1 ==" >>"$(source_log)"
+  echo "stack: refresh: $2..."
+}
+
+# The current step's last error line in the log, or its last line when none looks like an error.
+source_error() {
+  awk -v step="== $source_step ==" '
+    $0 == step { err = last = ""; next }
+    tolower($0) ~ /(error|fatal|exception):|^stack:/ { err = $0 }
+    NF { last = $0 }
+    END { print (err != "" ? err : last) }' "$(source_log)" | sed 's/^stack: //'
+}
+
+source_clean() {
+  remove_slot_docker source
+  rm -rf "$(source_tmp)"
+}
+
+# Run by the EXIT trap. The failed record is three lines: step, error, epoch seconds.
+source_abort() {
+  local status="$1" error
+  case "$status" in
+    130 | 143) error=interrupted ;;
+    *) error="$(source_error)" ;;
+  esac
+  [ -n "$error" ] || error="exited with status $status"
+  registry_set source failed "$source_step"$'\n'"$error"$'\n'"$(date +%s)"
+  source_clean
+  echo "stack: refresh failed at $source_step: $error; saved versions are unchanged, see $(source_log)" >&3
+}
+
+# Runs a command in the clone's backend with nothing inherited but PATH and HOME, so the app's
+# code gets no secrets and no address but the source's own Postgres.
+source_run() {
+  local l vars=()
+  while IFS= read -r l; do
+    l="${l#"${l%%[![:space:]]*}"}"
+    if [ -n "$l" ]; then vars+=("$l"); fi
+  done <<<"$SOURCE_ENV"
+  (cd "$(source_repo)/backend" && exec env -i ${vars[@]+"${vars[@]}"} "PATH=$PATH" "HOME=$HOME" \
+    DB_HOST=127.0.0.1 "DB_PORT=$(db_port source)" "$@")
+}
+
+source_fetch() {
+  local repo tmp url deadline
+  repo="$(source_repo)"
+  if [ ! -d "$repo" ]; then
+    tmp="$(source_tmp)/repo"
+    url="$(git -C "$MAIN" remote get-url origin)"
+    git clone --quiet --local --no-checkout "$MAIN" "$tmp"
+    git -C "$tmp" remote set-url origin "$url"
+    # A detached gc would outlive the build and could own a lock file the next build deletes.
+    git -C "$tmp" config gc.autoDetach false
+    mv "$tmp" "$repo"
+  fi
+  # A killed build leaves git's lock files behind, and they would fail every later one.
+  find "$repo/.git" -name '*.lock' -delete
+  deadline=$((SECONDS + FETCH_RETRY))
+  until GIT_TERMINAL_PROMPT=0 git -C "$repo" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 \
+    fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main; do
+    [ "$SECONDS" -lt "$deadline" ] || die "could not fetch the app's main: $(source_error)"
+    sleep 5
+  done
+  git -C "$repo" checkout --quiet --force --detach origin/main
+  git -C "$repo" clean -fdq
+}
+
+source_check_seed() {
+  local f db dbs
+  [ -n "$SEED_OWNER" ] || die "SEED_OWNER is not set in $CONFIG"
+  dbs="$(app_databases "$(source_repo)")"
+  for f in "$SEED_DIR"/*.sql; do
+    [ -f "$f" ] || die "no .sql files in $SEED_DIR"
+    db="$(basename "$f" .sql)"
+    [ "$db" != "$CREDENTIALS_DB" ] || die "$f: the shared $CREDENTIALS_DB database cannot be seeded"
+    grep -qxF -- "$db" <<<"$dbs" || die "$f: the app migrates no database named $db"
+  done
+}
+
+source_postgres() {
+  local port dbs
+  port="$(db_port source)"
+  if port_listening "$port"; then die "port $port is already in use"; fi
+  compose_db source "$(source_repo)" up -d --wait --wait-timeout "$DB_WAIT" >&2
+  dbs="$(slot_psql source postgres "SELECT string_agg(datname, ' ' ORDER BY datname) FROM pg_database")"
+  [ "$dbs" = "postgres template0 template1" ] || die "the source Postgres is not empty (databases: $dbs)"
+}
+
+# CONTAINER only steers local_db.py's docker exec; migrations connect by URL, so every URL is
+# checked before anything is written.
+source_migrate() {
+  source_run uv run --frozen python - "$(container_name source)" "$(db_port source)" "$CREDENTIALS_DB" >&2 <<'PY'
+import importlib.util
+import subprocess
+import sys
+
+from sqlalchemy.engine import make_url
+
+container, port, credentials_db = sys.argv[1:4]
+spec = importlib.util.spec_from_file_location("local_db", "scripts/local_db.py")
+local_db = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(local_db)
+local_db.CONTAINER = container
+
+from src.db.config import ALL_DB_CONFIGS, build_database_url
+
+for config in ALL_DB_CONFIGS:
+    url = make_url(build_database_url(config))
+    if (url.host, url.port) != ("127.0.0.1", int(port)):
+        sys.exit(f"stack: {config.name} would connect to {url.host}:{url.port}, not the source Postgres on 127.0.0.1:{port}")
+
+local_db.wait_for_postgres()
+local_db.provision()
+inis = local_db.discover_alembic_inis()
+try:
+    local_db.migrate([i for i in inis if local_db.ini_database_name(i) != credentials_db])
+except subprocess.CalledProcessError as e:
+    sys.exit(f"command failed: {' '.join(e.cmd)}")
+PY
+}
+
+source_seed() {
+  local f owner
+  owner="$(printf '%s' "$SEED_OWNER" | tr '[:upper:]' '[:lower:]')"
+  for f in "$SEED_DIR"/*.sql; do
+    docker exec -i "$(container_name source)" psql -U postgres -X -q -v ON_ERROR_STOP=1 -v owner="$owner" \
+      --single-transaction -d "$(basename "$f" .sql)" -f - <"$f" >&2 || die "$f: $(source_error)"
+  done
+}
+
+# Sets $version to the saved version's name. A version enters versions/ only by rename, complete.
+source_save() {
+  local dir dbs
+  dir="$(source_tmp)/version"
+  mkdir -p "$dir" "$(source_versions)"
+  dbs="$(slot_psql source postgres "$DATABASE_LIST_SQL")"
+  docker exec "$(container_name source)" pg_dumpall -U postgres |
+    awk -v trailer="$DUMP_TRAILER" 'index($0, trailer) { seen = 1 } { print } END { exit !seen }' |
+    gzip >"$dir/dump.sql.gz" || die "the dump is incomplete: $(source_error)"
+  source_run uv run --frozen python "$SCRIPT_DIR/source_revisions.py" manifest \
+    "$(container_name source)" "$CREDENTIALS_DB" "$dbs" "$dir/manifest.json" >&2
+  version="$(date -u +%Y%m%dT%H%M%SZ)"
+  mv "$dir" "$(source_versions)/$version"
+}
+
+source_prune() {
+  local cutoff v name
+  cutoff="$(date -u -v-"$VERSION_DAYS"d +%Y%m%dT%H%M%SZ)"
+  for v in "$(source_versions)"/*; do
+    name="$(basename "$v")"
+    if [ "$name" != "$version" ] && [[ "$name" < "$cutoff" ]]; then mv "$v" "$(source_tmp)/"; fi
+  done
+}
+
+# The source_* steps rely on set -e, so neither they nor cmd_refresh may be called from an if, || or &&.
+cmd_refresh() {
+  local version lock
+  require_worktree_or_main
+  [ -n "$SEED_DIR" ] || die "no seeded database configured (set SEED_DIR in $CONFIG)"
+  lock="$(slot_lock source)"
+  if ! lock_acquire "$lock" 0; then
+    echo "stack: another refresh is running; waiting up to $((SOURCE_LOCK_WAIT / 60)) minutes for it..."
+    lock_acquire "$lock" "$SOURCE_LOCK_WAIT" || die "the other refresh is still running; nothing was changed"
+  fi
+  mkdir -p "$(slot_dir source)/logs"
+  : >"$(source_log)"
+  # Every error goes to the log, where source_abort finds the line to record and print.
+  exec 3>&2 2>>"$(source_log)"
+  source_begin Docker "checking Docker"
+  start_docker
+  source_clean
+  mkdir -p "$(source_tmp)"
+  source_begin fetch "fetching the app's main"
+  source_fetch
+  source_begin seed "checking seed files"
+  source_check_seed
+  source_begin packages "installing Python packages"
+  source_run uv sync --frozen
+  source_begin Postgres "starting an empty Postgres on port $(db_port source)"
+  source_postgres
+  source_begin migrate "creating and migrating databases"
+  source_migrate
+  source_begin seed "loading seed files"
+  source_seed
+  source_begin safety "neutralizing background work"
+  neutralize_work source || die "a NEUTRALIZE_SQL statement failed: $(source_error)"
+  assert_no_live_work source "adjust NEUTRALIZE_SQL or the seed files"
+  source_begin save "saving the version"
+  source_save
+  source_prune
+  source_clean
+  rm -f "$(slot_dir source)/failed"
+  source_step=""
+  exec 2>&3 3>&-
+  echo "stack: saved seeded version $version"
+}

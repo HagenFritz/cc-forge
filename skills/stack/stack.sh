@@ -32,6 +32,7 @@ usage: stack.sh <command>
   down --worktree <path>   remove that worktree's stack; silent when it has none
   status                   every stack: slot, state, time left, ports, branch, worktree (default)
   logs                     tail of this worktree's service logs
+  refresh                  build and save a new seeded database version from the app's main and SEED_DIR
   url                      this worktree's web URL when its stack is running
   check                    exit 0 only inside a configured app's worktree (not the main checkout)
 EOF
@@ -52,7 +53,7 @@ if [ ! -f "$CONFIG" ]; then
     down) if [ "${2:-}" = --worktree ]; then exit 0; fi ;;
   esac
   case "${1:-}" in
-    "" | up | restart | down | status | logs | url) die "no stack configured (copy $SCRIPT_DIR/stack.example.conf to $CONFIG)" ;;
+    "" | up | restart | down | status | logs | refresh | url) die "no stack configured (copy $SCRIPT_DIR/stack.example.conf to $CONFIG)" ;;
   esac
 else
   . "$CONFIG"
@@ -64,18 +65,24 @@ else
   WEB_TLS_KEY="${WEB_TLS_KEY:-}"
   WEB_ENV="${WEB_ENV:-}"
   BACKEND_ENV="${BACKEND_ENV:-}"
+  SEED_DIR="${SEED_DIR:-}"
+  SEED_OWNER="${SEED_OWNER:-}"
+  SOURCE_ENV="${SOURCE_ENV:-}"
   # BACKEND_ENV's keys are stripped too, so the generated env file holds each once, with the slot's value.
   STACK_ENV_STRIPPED="^(DB_PORT|WEB_API_URL|LANGSMITH_PROJECT|LANGCHAIN_PROJECT|[A-Z_]*_DATABASE_URL|$CREDENTIALS_URL_VAR$(
     printf '%s\n' "$BACKEND_ENV" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/|\1/p' | tr -d '\n'
   ))="
 fi
 
+. "$SCRIPT_DIR/source.sh"
+
 held_locks=""
 starting=""
 
 cleanup() {
-  local l
+  local status=$? l
   if [ -n "$starting" ]; then stop_services "$starting" || true; fi
+  if [ -n "$source_step" ]; then source_abort "$status" || true; fi
   while IFS= read -r l; do
     if [ -n "$l" ]; then rm -rf "$l"; fi
   done <<<"$held_locks"
@@ -981,6 +988,7 @@ case "$cmd" in
     cmd_down "$@"
     ;;
   logs) cmd_logs ;;
+  refresh) cmd_refresh ;;
   url) cmd_url ;;
   check) cmd_check ;;
   expire) cmd_expire "${2:-}" ;;
