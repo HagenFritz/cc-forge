@@ -88,6 +88,8 @@ If a relevant requirements document exists:
 
 **Walked requirements docs.** A doc that has been through `/brainstorm-walk` carries `**Reviewed:**` and `**Review note:**` lines indented inside its `R`-bullets. These are walk metadata, not requirement text — never carry them into the plan. A requirement marked `**Reviewed:** retired` (its text struck through, its `R`-ID kept) has been **deliberately withdrawn**: exclude it from the Requirements Trace and plan nothing for it. This is the one exception to rule 6 above — a retired requirement is not "silently omitted", it was explicitly removed by a human, and re-planning it would undo their decision. Note the exclusion in one line so the omission is visible. Every other `**Reviewed:**` value (`accepted`, `modified`, `skipped`, `pending`, or no line at all) means the requirement is live and planned as normal.
 
+**Assumed requirements.** When the document says its requirements are the user's decisions unless marked *(assumed)*, copy that sentence into the Requirements Trace and keep each mark right after its `R`-ID. Never add or drop a mark yourself. A document without that sentence is unmarked: carry no marks and leave the sentence out.
+
 If no relevant requirements document exists, planning may proceed from the user's request directly.
 
 #### 0.4 No-Requirements-Doc Fallback
@@ -384,8 +386,10 @@ models:
 
 ## Requirements Trace
 
+[Only when the origin doc says so, per 0.3: All requirements are the user's decisions unless marked *(assumed)*.]
+
 - R1. [Requirement or success criterion this plan must satisfy. With an origin doc, keep its R-IDs unchanged, gaps included]
-- R2. [Requirement or success criterion this plan must satisfy]
+- R2. *(assumed)* [Requirement or success criterion this plan must satisfy. The mark only where the origin doc has it]
 
 ## Scope Boundaries
 
