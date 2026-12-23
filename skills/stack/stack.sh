@@ -32,6 +32,7 @@ usage: stack.sh <command>
   down --worktree <path>   remove that worktree's stack; silent when it has none
   status                   every stack: slot, state, time left, ports, branch, worktree (default)
   logs                     tail of this worktree's service logs
+  refresh                  build and save a new seeded database version from the app's main and SEED_DIR
   url                      this worktree's web URL when its stack is running
   check                    exit 0 only inside a configured app's worktree (not the main checkout)
 EOF
@@ -50,9 +51,10 @@ if [ ! -f "$CONFIG" ]; then
   case "${1:-}" in
     check) exit 1 ;;
     down) if [ "${2:-}" = --worktree ]; then exit 0; fi ;;
+    refresh) if [ "${2:-}" = --scheduled ]; then exit 0; fi ;;
   esac
   case "${1:-}" in
-    "" | up | restart | down | status | logs | url) die "no stack configured (copy $SCRIPT_DIR/stack.example.conf to $CONFIG)" ;;
+    "" | up | restart | down | status | logs | refresh | url) die "no stack configured (copy $SCRIPT_DIR/stack.example.conf to $CONFIG)" ;;
   esac
 else
   . "$CONFIG"
@@ -64,18 +66,24 @@ else
   WEB_TLS_KEY="${WEB_TLS_KEY:-}"
   WEB_ENV="${WEB_ENV:-}"
   BACKEND_ENV="${BACKEND_ENV:-}"
+  SEED_DIR="${SEED_DIR:-}"
+  SEED_OWNER="${SEED_OWNER:-}"
+  SOURCE_ENV="${SOURCE_ENV:-}"
   # BACKEND_ENV's keys are stripped too, so the generated env file holds each once, with the slot's value.
   STACK_ENV_STRIPPED="^(DB_PORT|WEB_API_URL|LANGSMITH_PROJECT|LANGCHAIN_PROJECT|[A-Z_]*_DATABASE_URL|$CREDENTIALS_URL_VAR$(
     printf '%s\n' "$BACKEND_ENV" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/|\1/p' | tr -d '\n'
   ))="
 fi
 
+. "$SCRIPT_DIR/source.sh"
+
 held_locks=""
 starting=""
 
 cleanup() {
-  local l
+  local status=$? l
   if [ -n "$starting" ]; then stop_services "$starting" || true; fi
+  if [ -n "$source_step" ]; then source_abort "$status" || true; fi
   while IFS= read -r l; do
     if [ -n "$l" ]; then rm -rf "$l"; fi
   done <<<"$held_locks"
@@ -120,7 +128,7 @@ require_worktree_or_main() {
 
 web_port() { echo $((WEB_PORT_BASE + $1)); }
 backend_port() { echo $((BACKEND_PORT_BASE + $1)); }
-db_port() { echo $((DB_PORT_BASE + $1)); }
+db_port() { if [ "$1" = source ]; then echo $((DB_PORT_BASE + 50)); else echo $((DB_PORT_BASE + $1)); fi; }
 web_url() { printf '%s\n' "${WEB_ORIGIN//\{web_port\}/$(web_port "$1")}"; }
 
 container_name() { echo "$NAME_PREFIX-db-wt$1"; }
@@ -335,13 +343,15 @@ check_shared_credentials() {
     die "$ENCRYPTION_KEY_VAR in $env_file differs from $ENCRYPTION_KEY_FILE; the shared credentials database would mark main's integrations needs_reauth"
 }
 
-# Streams main's cluster into slot $1's fresh container. Returns 1 on any doubt.
-restore_from_main() {
-  local n="$1" log src dst db status
+# restore_dump <slot> <databases> <command> [arg ...]
+# Streams the cluster dump the command prints into the slot's fresh container, which must then
+# hold exactly <databases>, listed as DATABASE_LIST_SQL prints them. Returns 1 on any doubt.
+restore_dump() {
+  local n="$1" src="$2" log dst status
+  shift 2
   log="$(log_file "$n" db)"
-  src="$(main_select postgres "$DATABASE_LIST_SQL")" || return 1
   set +e
-  docker exec "$MAIN_CONTAINER" pg_dumpall -U postgres 2>>"$log" |
+  "$@" 2>>"$log" |
     awk -v trailer="$DUMP_TRAILER" '
       $0 == "CREATE ROLE postgres;" { next }
       index($0, trailer) { seen = 1 }
@@ -351,43 +361,54 @@ restore_from_main() {
   status="${PIPESTATUS[*]}"
   set -e
   if [ "$status" != "0 0 0" ]; then
-    echo "stack: restore failed (pg_dumpall, cluster dump complete trailer, psql exit codes: $status); see $log" >&2
+    echo "stack: restore failed (dump, cluster dump complete trailer, psql exit codes: $status); see $log" >&2
     return 1
   fi
   dst="$(slot_psql "$n" postgres "$DATABASE_LIST_SQL")" || return 1
   if [ "$src" != "$dst" ]; then
-    echo "stack: restored databases differ from main's (did main change mid-copy?)" >&2
+    echo "stack: restored databases differ from the source's (did the source change mid-copy?)" >&2
     return 1
   fi
+}
+
+restore_from_main() {
+  local n="$1" src db
+  src="$(main_select postgres "$DATABASE_LIST_SQL")" || return 1
+  restore_dump "$n" "$src" docker exec "$MAIN_CONTAINER" pg_dumpall -U postgres || return 1
   for db in $(app_databases "$MAIN"); do
-    if ! printf '%s\n' "$dst" | grep -qx "$db"; then
+    if ! printf '%s\n' "$src" | grep -qx "$db"; then
       echo "stack: main's database has no $db; run make start in $MAIN first" >&2
       return 1
     fi
   done
 }
 
-# Runs only in slot $1's copy, before any migration or service touches it. The copied
-# credentials database is dropped because the stack shares main's instead.
 # slot_psql's docker exec -i would otherwise swallow the loop's here-string.
-neutralize_copy() {
+neutralize_work() {
   local n="$1" db sql
   while IFS='|' read -r db sql; do
     [ -n "$db" ] || continue
     slot_psql "$n" "$db" "$sql" </dev/null || return 1
   done <<<"$NEUTRALIZE_SQL"
-  slot_psql "$n" postgres "DROP DATABASE $CREDENTIALS_DB" </dev/null
 }
 
+# Runs only in slot $1's copy, before any migration or service touches it. The copied
+# credentials database is dropped because the stack shares main's instead.
+neutralize_copy() {
+  neutralize_work "$1" || return 1
+  slot_psql "$1" postgres "DROP DATABASE $CREDENTIALS_DB" </dev/null
+}
+
+# $2 is the remedy to print when slot $1 has live work.
 assert_no_live_work() {
-  local n="$1" db label sql count counts="" live=""
+  local n="$1" remedy="$2" db label sql count counts="" live=""
   while IFS='|' read -r db label sql; do
     [ -n "$db" ] || continue
     count="$(slot_psql "$n" "$db" "$sql" </dev/null)" || die "slot $n: could not count live work in the copy"
     counts="${counts:+$counts, }$count $label"
     [ "$count" = 0 ] || live=1
   done <<<"$LIVE_WORK_SQL"
-  [ -z "$live" ] || die "slot $n copy still has live work ($counts); run /stack restart to reseed"
+  [ -z "$live" ] || die "slot $n copy still has live work ($counts); $remedy"
 }
 
 # Revision-skew check, provision, and migrate via the worktree's own local_db.py, with
@@ -398,7 +419,7 @@ migrate_slot() {
     main_rev="$(main_select "$CREDENTIALS_DB" "SELECT version_num FROM alembic_version" 2>/dev/null | head -n 1)" || main_rev=""
   fi
   echo "stack: provisioning and migrating slot $n ($CREDENTIALS_DB excluded)..."
-  (cd "$wt/backend" && uv run --frozen --env-file "$env_file" python - "$(container_name "$n")" "$main_rev" "$CREDENTIALS_DB") <<'PY' ||
+  (cd "$wt/backend" && uv run --frozen --env-file "$env_file" python - "$(container_name "$n")" "$main_rev" "$CREDENTIALS_DB" "$(registry_get "$n" seeded)") <<'PY' ||
 import importlib.util
 import sys
 
@@ -406,7 +427,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from alembic.util import CommandError
 
-container, main_credentials_rev, credentials_db = sys.argv[1], sys.argv[2], sys.argv[3]
+container, main_credentials_rev, credentials_db, seeded_from = sys.argv[1:5]
 spec = importlib.util.spec_from_file_location("local_db", "scripts/local_db.py")
 local_db = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(local_db)
@@ -433,7 +454,7 @@ for ini in apps:
     script = ScriptDirectory.from_config(Config(str(ini)))
     for rev in local_db._psql("-d", db, "-tAc", "SELECT version_num FROM alembic_version").split():
         if not known(script, rev):
-            sys.exit(f"stack: {db} is at {rev}, unknown to this branch: main's database is ahead of this branch — rebase, then /stack restart")
+            sys.exit(f"stack: {db} is at {rev}, unknown to this branch: the slot's database (seeded from: {seeded_from}) is ahead of this branch — rebase, then /stack restart")
 
 if credentials and main_credentials_rev:
     script = ScriptDirectory.from_config(Config(str(credentials[0])))
@@ -451,21 +472,30 @@ PY
     die "slot $n: provision or migrate failed (see above); rebase, then /stack restart"
 }
 
-# Brings up slot $1's Postgres for worktree $2, seeding it once from main, then migrates
-# under env file $3. Exits non-zero on any failure; never writes main's database.
+# Brings up slot $1's Postgres for worktree $2, seeding it once from a seeded version (SEED_DIR
+# set) or main, then migrates under env file $3. Exits non-zero on any failure; never writes main's database.
 db_start() {
-  local n="$1" wt="$2" env_file="$3" source=empty fresh="" log
+  local n="$1" wt="$2" env_file="$3" source=empty fresh="" version="" log
   log="$(log_file "$n" db)"
   [ -f "$env_file" ] || die "missing $env_file"
   check_shared_credentials "$env_file"
   if [ -z "$(registry_get "$n" seeded)" ]; then
     remove_slot_docker "$n"
+    if [ -n "$SEED_DIR" ]; then pick_version "$wt" "$env_file"; fi
   fi
   echo "stack: starting Postgres for slot $n on port $(db_port "$n")..."
   compose_db "$n" "$wt" up -d --wait --wait-timeout "$DB_WAIT" >>"$log" 2>&1 ||
     die "slot $n: Postgres did not become healthy; see $log"
   if [ -z "$(registry_get "$n" seeded)" ]; then
-    if main_db_healthy; then
+    if [ -n "$version" ]; then
+      echo "stack: seeding slot $n from seeded version $version..."
+      if ! restore_from_version "$n" "$version" || ! neutralize_copy "$n"; then
+        remove_slot_docker "$n"
+        refresh_health
+        die "slot $n: seeding from version $version failed and the slot's volume was destroyed; rebase (or adjust NEUTRALIZE_SQL), then /stack up; /stack refresh only helps if this is the newest version"
+      fi
+      source="version $version"
+    elif main_db_healthy; then
       echo "stack: seeding slot $n from main's database..."
       if ! restore_from_main "$n" || ! neutralize_copy "$n"; then
         remove_slot_docker "$n"
@@ -483,7 +513,7 @@ db_start() {
   migrate_slot "$n" "$wt" "$env_file"
   if [ -n "$fresh" ]; then
     rm -f "$(slot_dir "$n")/seeded"
-    assert_no_live_work "$n"
+    assert_no_live_work "$n" "run /stack restart to reseed"
     registry_set "$n" seeded "$source"
   fi
 }
@@ -554,7 +584,8 @@ stop_expired() {
 start_timer() {
   local n="$1"
   bootout_job "$n" timer
-  write_plist "$n" timer "$REGISTRY" "PATH=$PATH" "HOME=$HOME" -- /bin/bash "$SCRIPT_DIR/stack.sh" expire "$n"
+  print_plist "$n" timer "$REGISTRY" "PATH=$PATH" "HOME=$HOME" -- /bin/bash "$SCRIPT_DIR/stack.sh" expire "$n" \
+    >"$(plist_file "$n" timer)"
   launchctl bootstrap "$GUI_DOMAIN" "$(plist_file "$n" timer)" >>"$(log_file "$n" timer)" 2>&1 ||
     echo "stack: warning: slot $n's timer job did not load (see $(log_file "$n" timer)); any /stack command still stops it once expired" >&2
 }
@@ -595,10 +626,14 @@ cmd_expire() {
 }
 
 start_docker() {
-  local waited=0
   docker info >/dev/null 2>&1 && return 0
   echo "stack: starting Docker Desktop..."
   open -a Docker || die "Docker is not running and Docker Desktop would not open"
+  await_docker
+}
+
+await_docker() {
+  local waited=0
   until docker info >/dev/null 2>&1; do
     [ "$waited" -lt "$DOCKER_WAIT" ] || die "Docker did not start within ${DOCKER_WAIT}s; start Docker Desktop, then retry"
     sleep 2
@@ -706,16 +741,18 @@ write_env_files() {
 
 xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
-# write_plist <slot> <svc> <workdir> [NAME=value ...] -- <program> [arg ...]
-write_plist() {
+# print_plist <slot> <svc> <workdir> [NAME=value ...] -- <program> [arg ...]
+print_plist() {
   local n="$1" svc="$2" dir="$3" log arg run='  <key>RunAtLoad</key><true/>'
   shift 3
   log="$(xml_escape "$(log_file "$n" "$svc")")"
   # The timer's first check waits a full interval: at load time its starter still holds the slot lock.
   if [ "$svc" = timer ]; then run='  <key>RunAtLoad</key><false/>
   <key>StartInterval</key><integer>60</integer>'; fi
-  {
-    cat <<EOF
+  if [ "$svc" = nightly ]; then run="$run"'
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>'; fi
+  cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -730,20 +767,19 @@ $run
   <key>EnvironmentVariables</key>
   <dict>
 EOF
-    while [ "$1" != -- ]; do
-      printf '    <key>%s</key><string>%s</string>\n' "${1%%=*}" "$(xml_escape "${1#*=}")"
-      shift
-    done
+  while [ "$1" != -- ]; do
+    printf '    <key>%s</key><string>%s</string>\n' "${1%%=*}" "$(xml_escape "${1#*=}")"
     shift
-    printf '  </dict>\n  <key>ProgramArguments</key>\n  <array>\n'
-    for arg in "$@"; do printf '    <string>%s</string>\n' "$(xml_escape "$arg")"; done
-    printf '  </array>\n</dict>\n</plist>\n'
-  } >"$(plist_file "$n" "$svc")"
+  done
+  shift
+  printf '  </dict>\n  <key>ProgramArguments</key>\n  <array>\n'
+  for arg in "$@"; do printf '    <string>%s</string>\n' "$(xml_escape "$arg")"; done
+  printf '  </array>\n</dict>\n</plist>\n'
 }
 
 start_job() {
   local n="$1" svc="$2"
-  write_plist "$@"
+  print_plist "$@" >"$(plist_file "$n" "$svc")"
   launchctl bootstrap "$GUI_DOMAIN" "$(plist_file "$n" "$svc")" >>"$(log_file "$n" "$svc")" 2>&1 ||
     service_fail "$n" "$svc" "launchctl bootstrap failed"
 }
@@ -795,14 +831,25 @@ await_service() {
 }
 
 report() {
-  local n="$1"
+  local n="$1" seeded version newest
   echo "  web:      $(web_url "$n")"
   echo "  backend:  http://127.0.0.1:$(backend_port "$n")"
   echo "  postgres: 127.0.0.1:$(db_port "$n")"
   echo "  slot $n, stops in $(time_left "$n")"
-  if [ "$(registry_get "$n" seeded)" = main ]; then
-    echo "  The copy's background work is neutralized in this stack; integrations use main's credentials."
-  fi
+  seeded="$(registry_get "$n" seeded)"
+  case "$seeded" in
+    version\ *)
+      version="${seeded#version }"
+      echo "  database: copied from the seeded version of $(version_label "$version")"
+      newest="$(newest_version)"
+      if [ -n "$newest" ] && [ "$newest" != "$version" ]; then
+        echo "            not the newest, which is from $(version_label "$newest")"
+      fi
+      ;;
+  esac
+  case "$seeded" in
+    main | version\ *) echo "  The copy's background work is neutralized in this stack; integrations use main's credentials." ;;
+  esac
 }
 
 # $1 is up or restart; restart never short-circuits on a running stack.
@@ -823,6 +870,8 @@ start_stack() {
     start_timer "$n"
     echo "stack: slot $n is already running; clock reset"
     report "$n"
+    ensure_job
+    refresh_health
     return 0
   fi
   starting="$n"
@@ -851,6 +900,8 @@ start_stack() {
   starting=""
   echo "stack: slot $n is up"
   report "$n"
+  ensure_job
+  refresh_health
 }
 
 cmd_check() {
@@ -873,6 +924,7 @@ cmd_status() {
       "$(branch_of "$(registry_get "$n" worktree)")" "$(registry_get "$n" worktree)"
   done
   [ -n "$any" ] || echo "no stacks"
+  refresh_health
 }
 
 cmd_logs() {
@@ -968,6 +1020,7 @@ case "$cmd" in
     cmd_down "$@"
     ;;
   logs) cmd_logs ;;
+  refresh) cmd_refresh "${2:-}" ;;
   url) cmd_url ;;
   check) cmd_check ;;
   expire) cmd_expire "${2:-}" ;;
