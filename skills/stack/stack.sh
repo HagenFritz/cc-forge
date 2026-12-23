@@ -120,7 +120,7 @@ require_worktree_or_main() {
 
 web_port() { echo $((WEB_PORT_BASE + $1)); }
 backend_port() { echo $((BACKEND_PORT_BASE + $1)); }
-db_port() { echo $((DB_PORT_BASE + $1)); }
+db_port() { if [ "$1" = source ]; then echo $((DB_PORT_BASE + 50)); else echo $((DB_PORT_BASE + $1)); fi; }
 web_url() { printf '%s\n' "${WEB_ORIGIN//\{web_port\}/$(web_port "$1")}"; }
 
 container_name() { echo "$NAME_PREFIX-db-wt$1"; }
@@ -335,13 +335,15 @@ check_shared_credentials() {
     die "$ENCRYPTION_KEY_VAR in $env_file differs from $ENCRYPTION_KEY_FILE; the shared credentials database would mark main's integrations needs_reauth"
 }
 
-# Streams main's cluster into slot $1's fresh container. Returns 1 on any doubt.
-restore_from_main() {
-  local n="$1" log src dst db status
+# restore_dump <slot> <databases> <command> [arg ...]
+# Streams the cluster dump the command prints into the slot's fresh container, which must then
+# hold exactly <databases>, listed as DATABASE_LIST_SQL prints them. Returns 1 on any doubt.
+restore_dump() {
+  local n="$1" src="$2" log dst status
+  shift 2
   log="$(log_file "$n" db)"
-  src="$(main_select postgres "$DATABASE_LIST_SQL")" || return 1
   set +e
-  docker exec "$MAIN_CONTAINER" pg_dumpall -U postgres 2>>"$log" |
+  "$@" 2>>"$log" |
     awk -v trailer="$DUMP_TRAILER" '
       $0 == "CREATE ROLE postgres;" { next }
       index($0, trailer) { seen = 1 }
@@ -351,43 +353,54 @@ restore_from_main() {
   status="${PIPESTATUS[*]}"
   set -e
   if [ "$status" != "0 0 0" ]; then
-    echo "stack: restore failed (pg_dumpall, cluster dump complete trailer, psql exit codes: $status); see $log" >&2
+    echo "stack: restore failed (dump, cluster dump complete trailer, psql exit codes: $status); see $log" >&2
     return 1
   fi
   dst="$(slot_psql "$n" postgres "$DATABASE_LIST_SQL")" || return 1
   if [ "$src" != "$dst" ]; then
-    echo "stack: restored databases differ from main's (did main change mid-copy?)" >&2
+    echo "stack: restored databases differ from the source's (did the source change mid-copy?)" >&2
     return 1
   fi
+}
+
+restore_from_main() {
+  local n="$1" src db
+  src="$(main_select postgres "$DATABASE_LIST_SQL")" || return 1
+  restore_dump "$n" "$src" docker exec "$MAIN_CONTAINER" pg_dumpall -U postgres || return 1
   for db in $(app_databases "$MAIN"); do
-    if ! printf '%s\n' "$dst" | grep -qx "$db"; then
+    if ! printf '%s\n' "$src" | grep -qx "$db"; then
       echo "stack: main's database has no $db; run make start in $MAIN first" >&2
       return 1
     fi
   done
 }
 
-# Runs only in slot $1's copy, before any migration or service touches it. The copied
-# credentials database is dropped because the stack shares main's instead.
 # slot_psql's docker exec -i would otherwise swallow the loop's here-string.
-neutralize_copy() {
+neutralize_work() {
   local n="$1" db sql
   while IFS='|' read -r db sql; do
     [ -n "$db" ] || continue
     slot_psql "$n" "$db" "$sql" </dev/null || return 1
   done <<<"$NEUTRALIZE_SQL"
-  slot_psql "$n" postgres "DROP DATABASE $CREDENTIALS_DB" </dev/null
 }
 
+# Runs only in slot $1's copy, before any migration or service touches it. The copied
+# credentials database is dropped because the stack shares main's instead.
+neutralize_copy() {
+  neutralize_work "$1" || return 1
+  slot_psql "$1" postgres "DROP DATABASE $CREDENTIALS_DB" </dev/null
+}
+
+# $2 is the remedy to print when slot $1 has live work.
 assert_no_live_work() {
-  local n="$1" db label sql count counts="" live=""
+  local n="$1" remedy="$2" db label sql count counts="" live=""
   while IFS='|' read -r db label sql; do
     [ -n "$db" ] || continue
     count="$(slot_psql "$n" "$db" "$sql" </dev/null)" || die "slot $n: could not count live work in the copy"
     counts="${counts:+$counts, }$count $label"
     [ "$count" = 0 ] || live=1
   done <<<"$LIVE_WORK_SQL"
-  [ -z "$live" ] || die "slot $n copy still has live work ($counts); run /stack restart to reseed"
+  [ -z "$live" ] || die "slot $n copy still has live work ($counts); $remedy"
 }
 
 # Revision-skew check, provision, and migrate via the worktree's own local_db.py, with
@@ -398,7 +411,7 @@ migrate_slot() {
     main_rev="$(main_select "$CREDENTIALS_DB" "SELECT version_num FROM alembic_version" 2>/dev/null | head -n 1)" || main_rev=""
   fi
   echo "stack: provisioning and migrating slot $n ($CREDENTIALS_DB excluded)..."
-  (cd "$wt/backend" && uv run --frozen --env-file "$env_file" python - "$(container_name "$n")" "$main_rev" "$CREDENTIALS_DB") <<'PY' ||
+  (cd "$wt/backend" && uv run --frozen --env-file "$env_file" python - "$(container_name "$n")" "$main_rev" "$CREDENTIALS_DB" "$(registry_get "$n" seeded)") <<'PY' ||
 import importlib.util
 import sys
 
@@ -406,7 +419,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from alembic.util import CommandError
 
-container, main_credentials_rev, credentials_db = sys.argv[1], sys.argv[2], sys.argv[3]
+container, main_credentials_rev, credentials_db, seeded_from = sys.argv[1:5]
 spec = importlib.util.spec_from_file_location("local_db", "scripts/local_db.py")
 local_db = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(local_db)
@@ -433,7 +446,7 @@ for ini in apps:
     script = ScriptDirectory.from_config(Config(str(ini)))
     for rev in local_db._psql("-d", db, "-tAc", "SELECT version_num FROM alembic_version").split():
         if not known(script, rev):
-            sys.exit(f"stack: {db} is at {rev}, unknown to this branch: main's database is ahead of this branch — rebase, then /stack restart")
+            sys.exit(f"stack: {db} is at {rev}, unknown to this branch: the slot's database (seeded from: {seeded_from}) is ahead of this branch — rebase, then /stack restart")
 
 if credentials and main_credentials_rev:
     script = ScriptDirectory.from_config(Config(str(credentials[0])))
@@ -483,7 +496,7 @@ db_start() {
   migrate_slot "$n" "$wt" "$env_file"
   if [ -n "$fresh" ]; then
     rm -f "$(slot_dir "$n")/seeded"
-    assert_no_live_work "$n"
+    assert_no_live_work "$n" "run /stack restart to reseed"
     registry_set "$n" seeded "$source"
   fi
 }
