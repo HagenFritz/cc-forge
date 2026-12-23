@@ -226,7 +226,7 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 
 Every batch ends with one commit of its own edits, so nothing a reply applied waits on a later batch. The set is every path under `<repo>` this batch's tokens wrote — a C `-1` apply and an F `-1` fix here alike — that `git status --porcelain` now shows changed, minus the batch's baseline. A path outside `<repo>` — a `harness` fix under `~/.claude/`, a global C item — is never committed; its result line says `not committed (outside the repo)`. An empty set commits nothing.
 
-1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the set. On any hit, commit nothing and name each file.
+1. **Secret guard.** Apply [the secret guard](../secret-guard/SKILL.md) to the set. On any hit, commit nothing.
 2. Write the message to `<work>/commit-msg.txt` (`<work>` per §1, outside the repo) with the Write tool: the subject `docs: apply reflection edits (reflect)`, a blank line, then the session's attribution lines.
 3. Run `git add <file1> <file2> ...` with every path in the set by name, then `git commit -F <work>/commit-msg.txt`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash call, never a heredoc, never `--no-verify`, never a push or a stash.
 4. **When the commit fails**, print the error.

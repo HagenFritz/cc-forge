@@ -410,7 +410,7 @@ On a clean review there is no document to sweep or walk, so the block is one lin
 ````markdown
 ### Next Steps
 
-Run `/check`.
+Run `/systems-check`.
 ````
 
 ## Important: P1 Findings Block Merge

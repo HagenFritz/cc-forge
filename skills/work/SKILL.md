@@ -64,7 +64,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The orchestrator** (this session) briefs workers, reviews their diffs, dispatches the scope observer, commits, updates plan checkboxes, maintains the digest, posts the run's issue comment, and is the sole writer of the work doc. It **never writes code** — no exceptions: a typo or drive-by fix spotted while reviewing a diff rides the next worker's brief as an addendum, or gets a micro-dispatch of its own when no units remain. One absolute rule is followable; "except trivial" invites drift.
 
-   **The worker** — `Agent` with `model: "opus"` and `subagent_type: "general-purpose"` — implements exactly one unit in the shared working tree, runs the System-Wide Check (see Phase 2), and returns its report. It writes no tests — `/check` handles them after review. Workers never touch git and never post stamps.
+   **The worker** — `Agent` with `model: "opus"` and `subagent_type: "general-purpose"` — implements exactly one unit in the shared working tree, runs the System-Wide Check (see Phase 2), and returns its report. It writes no tests — `/systems-check` handles them after review. Workers never touch git and never post stamps.
 
    **The observer** — `Agent` with `subagent_type: "forge:workflow:scope-observer"` — audits each unit's diff against its plan fields and returns deviation cards. It flags and never blocks. Its dispatch contract, what it may and may not see, and its failure handling are [the work-protocol spec's](../work-protocol/SKILL.md#the-scope-observer).
 
@@ -184,9 +184,9 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 4. **Write No Tests, Run No Tests**
 
-   - `/work` writes zero tests and runs no suite. `/check` handles the branch's tests after review, and the suite runs once in CI, on the PR `/push` opens after review and `/check`.
+   - `/work` writes zero tests and runs no suite. `/systems-check` handles the branch's tests after review, and the suite runs once in CI, on the PR `/push` opens after review and `/systems-check`.
    - Each unit leaves the working tree buildable and lint-clean. That is the bar the worker owns.
-   - A change that breaks an existing test is caught by `/check` or in CI, not here.
+   - A change that breaks an existing test is caught by `/systems-check` or in CI, not here.
 
 5. **Track Progress**
    - Keep the task list updated as you complete tasks
@@ -205,7 +205,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    # Use linting-agent before pushing to origin
    ```
 
-   Do not run the test suite here. It runs once in CI, on the PR `/push` opens after review and `/check`.
+   Do not run the test suite here. It runs once in CI, on the PR `/push` opens after review and `/systems-check`.
 
 2. **Consider Reviewer Agents** (Optional)
 
@@ -241,8 +241,8 @@ This command takes a work document (plan, specification, or todo file) and execu
 4. **Suggest Next Steps**
    - Optionally run [`/doc-trim`](../doc-trim/SKILL.md) to trim the branch's comments and docs
    - Review the committed branch: `/quick-review`, or `/deep-review` if the change is large or risky
-   - After review: [`/check`](../check/SKILL.md) to apply the test policy to the tests around the changes and go through the critical browser flows
-   - After `/check`: `/push` to push and open the PR — the suite runs once in CI, on that PR
+   - After review: [`/systems-check`](../systems-check/SKILL.md) to apply the test policy to the tests around the changes and have agents test every agreed behavior
+   - After `/systems-check`: `/push` to push and open the PR — the suite runs once in CI, on that PR
 
 5. **Display Work Summary**
 
@@ -348,8 +348,8 @@ Most plans should use subagent dispatch from standard mode. Agent teams consume 
 ### Tests Come After the Code
 
 - `/work` writes no tests and runs no suite
-- `/check` deletes, updates, and writes tests once the units have landed and been reviewed
-- The suite runs once in CI, on the PR `/push` opens after review and `/check`
+- `/systems-check` deletes, updates, and writes tests once the units have landed and been reviewed
+- The suite runs once in CI, on the PR `/push` opens after review and `/systems-check`
 
 ### Quality is Built In
 
@@ -373,7 +373,7 @@ Before creating PR, verify:
 - [ ] Linting passes (use linting-agent)
 - [ ] Code follows existing patterns
 - [ ] Commit messages follow conventional format
-- [ ] Run `/doc-trim` (optional), then review, then `/check`; `/push` opens the PR last
+- [ ] Run `/doc-trim` (optional), then review, then `/systems-check`; `/push` opens the PR last
 
 ## When to Use Reviewer Agents
 
@@ -392,7 +392,7 @@ For most features: linting + following patterns is sufficient.
 - **Analysis paralysis** - Don't overthink, read the plan and execute
 - **Skipping clarifying questions** - Ask now, not after building wrong thing
 - **Ignoring plan references** - The plan has links for a reason
-- **Writing tests here** - That is `/check`'s job, after review
+- **Writing tests here** - That is `/systems-check`'s job, after review
 - **Forgetting to track progress** - Update task status as you go or lose track of what's done
 - **80% done syndrome** - Finish the feature, don't move on early
 - **Over-reviewing simple changes** - Save reviewer agents for complex work

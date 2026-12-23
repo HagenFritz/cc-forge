@@ -34,8 +34,8 @@ unattended sibling of `/review-walk` — same doc, same `Status:` vocabulary, no
 ([3g](#3g-p4-nits)) and where the review policy decides (stage 1 row 4, [3d](#3d-the-implement-rule)).
 
 It produces no findings, re-reviews nothing, and writes and runs no tests. Its edits land as one
-local commit at the end of the run ([3i](#3i-commit)), because `/check` stops on a dirty tree.
-Verifying them is the user's next step, not the sweep's.
+local commit at the end of the run ([3i](#3i-commit)), because `/systems-check` stops on a
+dirty tree. Verifying them is the user's next step, not the sweep's.
 
 Typical flow: `/deep-review` → `/review-sweep` → `/review-walk` over what the sweep surfaced.
 
@@ -529,8 +529,8 @@ deleting a stale line is the user's job. Any line `/review-walk` later writes go
 After the second opinion, the touched set is committed as one commit. It runs last so every
 patch-based revert above still works on uncommitted edits. An empty touched set commits nothing.
 
-1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the
-   touched set. On any hit, commit nothing and name each file in the report.
+1. **Secret guard.** Apply [the secret guard](../secret-guard/SKILL.md) to the touched set. On any
+   hit, commit nothing and put the hit in the report.
 2. Write the message to a temp file outside the repository with the Write tool: the subject
    `fix: apply review-sweep fixes (review-sweep)`, a blank line, then the session's attribution lines.
 3. Run `git add <file1> <file2> ...` with every touched-set path by name, then
@@ -539,7 +539,7 @@ patch-based revert above still works on uncommitted edits. An empty touched set 
    so the commit carries the sweep's edits and nothing of the user's.
 4. **When the commit fails**, report the error.
 
-A guard hit or a failed commit leaves the fixes uncommitted, and `/check` stops until they are
+A guard hit or a failed commit leaves the fixes uncommitted, and `/systems-check` stops until they are
 committed — the report says so plainly.
 
 ## Step 4: Status Update Protocol
@@ -704,13 +704,13 @@ members.
 
 10. **Commit receipt.** `Committed <sha>` plus the touched set listed as the files the sweep
    edited, or `Nothing committed — no fixes landed`. On a secret-guard hit or a failed commit, the
-   hit files or the error, and one line that the fixes are uncommitted and `/check` stops until
+   hit files or the error, and one line that the fixes are uncommitted and `/systems-check` stops until
    they are committed.
 
 11. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
-    - Then `/check`.
+    - Then `/systems-check`.
 
 **Zero implemented is a successful terminal state.** The report prints in full, the closes,
 recommendations, and surfaced findings carry the run's value, and nothing about the wording treats
