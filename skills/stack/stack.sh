@@ -471,21 +471,29 @@ PY
     die "slot $n: provision or migrate failed (see above); rebase, then /stack restart"
 }
 
-# Brings up slot $1's Postgres for worktree $2, seeding it once from main, then migrates
-# under env file $3. Exits non-zero on any failure; never writes main's database.
+# Brings up slot $1's Postgres for worktree $2, seeding it once from a seeded version (SEED_DIR
+# set) or main, then migrates under env file $3. Exits non-zero on any failure; never writes main's database.
 db_start() {
-  local n="$1" wt="$2" env_file="$3" source=empty fresh="" log
+  local n="$1" wt="$2" env_file="$3" source=empty fresh="" version="" log
   log="$(log_file "$n" db)"
   [ -f "$env_file" ] || die "missing $env_file"
   check_shared_credentials "$env_file"
   if [ -z "$(registry_get "$n" seeded)" ]; then
     remove_slot_docker "$n"
+    if [ -n "$SEED_DIR" ]; then pick_version "$wt" "$env_file"; fi
   fi
   echo "stack: starting Postgres for slot $n on port $(db_port "$n")..."
   compose_db "$n" "$wt" up -d --wait --wait-timeout "$DB_WAIT" >>"$log" 2>&1 ||
     die "slot $n: Postgres did not become healthy; see $log"
   if [ -z "$(registry_get "$n" seeded)" ]; then
-    if main_db_healthy; then
+    if [ -n "$version" ]; then
+      echo "stack: seeding slot $n from seeded version $version..."
+      if ! restore_from_version "$n" "$version" || ! neutralize_copy "$n"; then
+        remove_slot_docker "$n"
+        die "slot $n: seeding from version $version failed and the slot's volume was destroyed; run /stack refresh to build a new version, then /stack up"
+      fi
+      source="version $version"
+    elif main_db_healthy; then
       echo "stack: seeding slot $n from main's database..."
       if ! restore_from_main "$n" || ! neutralize_copy "$n"; then
         remove_slot_docker "$n"
@@ -815,14 +823,25 @@ await_service() {
 }
 
 report() {
-  local n="$1"
+  local n="$1" seeded version newest
   echo "  web:      $(web_url "$n")"
   echo "  backend:  http://127.0.0.1:$(backend_port "$n")"
   echo "  postgres: 127.0.0.1:$(db_port "$n")"
   echo "  slot $n, stops in $(time_left "$n")"
-  if [ "$(registry_get "$n" seeded)" = main ]; then
-    echo "  The copy's background work is neutralized in this stack; integrations use main's credentials."
-  fi
+  seeded="$(registry_get "$n" seeded)"
+  case "$seeded" in
+    version\ *)
+      version="${seeded#version }"
+      echo "  database: copied from the seeded version of $(version_label "$version")"
+      newest="$(newest_version)"
+      if [ -n "$newest" ] && [ "$newest" != "$version" ]; then
+        echo "            not the newest, which is from $(version_label "$newest")"
+      fi
+      ;;
+  esac
+  case "$seeded" in
+    main | version\ *) echo "  The copy's background work is neutralized in this stack; integrations use main's credentials." ;;
+  esac
 }
 
 # $1 is up or restart; restart never short-circuits on a running stack.

@@ -1,4 +1,5 @@
-"""Records which migrations a seeded version holds. Run by source.sh in an app checkout's backend/."""
+"""Records which migrations a seeded version holds, and picks the version a checkout can use.
+Run by source.sh in an app checkout's backend/."""
 
 import importlib.util
 import json
@@ -33,6 +34,20 @@ def write_manifest(container, credentials_db, databases, path):
     Path(path).write_text(json.dumps({"databases": databases.split("\n"), "revisions": revisions}, indent=2) + "\n")
 
 
+def pick_version(versions):
+    """Prints the newest version whose migrations this checkout all has, or nothing."""
+    local_db = load_local_db()
+    known = {}
+    for ini in local_db.discover_alembic_inis():
+        scripts = ScriptDirectory.from_config(Config(str(ini))).walk_revisions()
+        known[local_db.ini_database_name(ini)] = {(s.revision, Path(s.path).name) for s in scripts}
+    for manifest in sorted(Path(versions).glob("*/manifest.json"), reverse=True):
+        revisions = json.loads(manifest.read_text())["revisions"]
+        if all((r["revision"], r["file"]) in known[db] for db in revisions.keys() & known.keys() for r in revisions[db]):
+            print(manifest.parent.name)
+            return
+
+
 if __name__ == "__main__":
     command, *args = sys.argv[1:]
-    {"manifest": write_manifest}[command](*args)
+    {"manifest": write_manifest, "pick": pick_version}[command](*args)

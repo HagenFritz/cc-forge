@@ -1,4 +1,4 @@
-# Sourced by stack.sh: builds the seeded database versions new stacks start from. Everything lives
+# Sourced by stack.sh: builds and picks the seeded database versions new stacks start from. Everything lives
 # under the reserved slot key `source`, which is never in SLOTS.
 
 SOURCE_LOCK_WAIT=900
@@ -211,4 +211,38 @@ cmd_refresh() {
   source_step=""
   exec 2>&3 3>&-
   echo "stack: saved seeded version $version"
+}
+
+newest_version() { ls "$(source_versions)" 2>/dev/null | tail -n 1 || true; }
+
+# Version $1's local date and age.
+version_label() {
+  local at hours age
+  at="$(date -j -u -f %Y%m%dT%H%M%SZ "$1" +%s)"
+  hours=$((($(date +%s) - at) / 3600))
+  age="$hours hours"
+  if [ "$hours" -ge 48 ]; then age="$((hours / 24)) days"; fi
+  echo "$(date -r "$at" '+%Y-%m-%d %H:%M'), $age old"
+}
+
+# Sets $version to the newest version whose migrations worktree $1 has, building one when none is
+# saved. $2 is the worktree's env file, whose packages must already be installed.
+pick_version() {
+  local wt="$1" env_file="$2"
+  if [ -z "$(newest_version)" ]; then
+    echo "stack: no seeded database version yet; building the first one..."
+    # Bash ignores set -e under ||, so only a separate process keeps the build strict.
+    (cd "$wt" && /bin/bash "$SCRIPT_DIR/stack.sh" refresh) ||
+      die "the first seeded version could not be built (see above); fix the cause and retry /stack up, or unset SEED_DIR in $CONFIG to copy main's database instead"
+  fi
+  version="$(cd "$wt/backend" && uv run --frozen --env-file "$env_file" python "$SCRIPT_DIR/source_revisions.py" pick "$(source_versions)")" ||
+    die "could not compare the seeded versions with this branch's migrations (see above)"
+  [ -n "$version" ] || die "every seeded version has a migration this branch lacks; rebase, then /stack up"
+}
+
+restore_from_version() {
+  local n="$1" dir dbs
+  dir="$(source_versions)/$2"
+  dbs="$(jq -r '.databases[]' "$dir/manifest.json")" || return 1
+  restore_dump "$n" "$dbs" gunzip -c "$dir/dump.sql.gz"
 }
