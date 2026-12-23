@@ -24,9 +24,7 @@ This skill **consumes** plan docs. It never executes them (that is `/work`), nev
 writes code, never adds units, and never renumbers units.
 
 It slots between `/blueprint` and `/work` and is entirely optional: a plan that is
-never walked behaves exactly as it does today. Walking is most useful *after*
-`/blueprint-deepen`, which splits and reorders units in place — a unit split after
-being walked hands its verdict to both halves, and nothing detects that.
+never walked behaves exactly as it does today.
 
 ## Step 1: Resolve the Plan Path
 

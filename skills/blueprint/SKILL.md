@@ -369,7 +369,6 @@ type: [feat|fix|refactor]
 status: active
 date: YYYY-MM-DD
 origin: docs/brainstorms/YYYY-MM-DD-<topic>-requirements.md  # include when planning from a requirements doc
-deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is substantively strengthened
 models:
   - {skill: blueprint, role: main, model: <exact model ID>, effort: <number>}
 ---
@@ -601,12 +600,10 @@ Then ask, using the platform's blocking question tool when available (see Intera
 
 **Options:**
 1. **Walk the plan with `/blueprint-walk`** - Step through each unit and accept, modify, or remove it before building
-2. **Run `/blueprint-deepen`** - Stress-test weak sections with targeted research
-3. **Start `/work`** - Begin implementing this plan in this session
+2. **Start `/work`** - Begin implementing this plan in this session
 
 Based on selection:
 - **`/blueprint-walk`** → Call `/blueprint-walk` with the plan path
-- **`/blueprint-deepen`** → Call `/blueprint-deepen` with the plan path
 - **`/work`** → Call `/work` with the plan path
 - **Other** → Treat the reply as revision notes, update the plan, then print the block again and ask again
 

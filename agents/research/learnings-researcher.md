@@ -259,7 +259,6 @@ Structure your findings as:
 
 This agent is designed to be invoked by:
 - `/blueprint` - To inform planning with institutional knowledge
-- `/blueprint-deepen` - To add depth with relevant learnings
 - Manual invocation before starting work on a feature
 
 The goal is to surface relevant learnings in under 30 seconds for a typical solutions directory, enabling fast knowledge retrieval during planning phases.
