@@ -491,7 +491,7 @@ db_start() {
       echo "stack: seeding slot $n from seeded version $version..."
       if ! restore_from_version "$n" "$version" || ! neutralize_copy "$n"; then
         remove_slot_docker "$n"
-        die "slot $n: seeding from version $version failed and the slot's volume was destroyed; run /stack refresh to build a new version, then /stack up"
+        die "slot $n: seeding from version $version failed and the slot's volume was destroyed; rebase (or adjust NEUTRALIZE_SQL), then /stack up; /stack refresh only helps if this is the newest version"
       fi
       source="version $version"
     elif main_db_healthy; then

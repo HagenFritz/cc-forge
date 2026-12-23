@@ -167,7 +167,7 @@ source_prune() {
   cutoff="$(date -u -v-"$VERSION_DAYS"d +%Y%m%dT%H%M%SZ)"
   for v in "$(source_versions)"/*; do
     name="$(basename "$v")"
-    if [ "$name" != "$version" ] && [[ "$name" < "$cutoff" ]]; then mv "$v" "$(source_tmp)/"; fi
+    if [[ "$name" < "$cutoff" ]]; then mv "$v" "$(source_tmp)/"; fi
   done
 }
 
@@ -178,7 +178,7 @@ job_path() {
   local tool
   {
     printf '%s\n' /usr/bin /bin /usr/sbin /sbin
-    for tool in docker git uv jq gh; do
+    for tool in docker git uv gh; do
       tool="$(command -v "$tool")" || continue
       real_dir "$(dirname "$tool")"
     done
