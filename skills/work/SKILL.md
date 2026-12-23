@@ -184,7 +184,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 4. **Write No Tests, Run No Tests**
 
-   - `/work` writes zero tests and runs no suite. `/systems-check` handles the branch's tests after review, and the suite runs once in CI, on the PR `/push` opens after review and `/systems-check`.
+   - `/work` writes zero tests and runs no suite. `/systems-check` handles the branch's tests after review, and the suite runs in CI, on the PR `/preflight` opens after review and `/systems-check`.
    - Each unit leaves the working tree buildable and lint-clean. That is the bar the worker owns.
    - A change that breaks an existing test is caught by `/systems-check` or in CI, not here.
 
@@ -205,7 +205,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    # Use linting-agent before pushing to origin
    ```
 
-   Do not run the test suite here. It runs once in CI, on the PR `/push` opens after review and `/systems-check`.
+   Do not run the test suite here. It runs in CI, on the PR `/preflight` opens after review and `/systems-check`.
 
 2. **Consider Reviewer Agents** (Optional)
 
@@ -239,10 +239,9 @@ This command takes a work document (plan, specification, or todo file) and execu
    Post it per [The Issue Comment](#the-issue-comment) below, unless this run already posted one when it stopped blocked.
 
 4. **Suggest Next Steps**
-   - Optionally run [`/doc-trim`](../doc-trim/SKILL.md) to trim the branch's comments and docs
    - Review the committed branch: `/quick-review`, or `/deep-review` if the change is large or risky
    - After review: [`/systems-check`](../systems-check/SKILL.md) to apply the test policy to the tests around the changes and have agents test every agreed behavior
-   - After `/systems-check`: `/push` to push and open the PR — the suite runs once in CI, on that PR
+   - After `/systems-check`: [`/preflight`](../preflight/SKILL.md) to trim the comments and docs, open the PR and see CI through, where the suite runs
 
 5. **Display Work Summary**
 
@@ -349,7 +348,7 @@ Most plans should use subagent dispatch from standard mode. Agent teams consume 
 
 - `/work` writes no tests and runs no suite
 - `/systems-check` deletes, updates, and writes tests once the units have landed and been reviewed
-- The suite runs once in CI, on the PR `/push` opens after review and `/systems-check`
+- The suite runs in CI, on the PR `/preflight` opens after review and `/systems-check`
 
 ### Quality is Built In
 
@@ -373,7 +372,7 @@ Before creating PR, verify:
 - [ ] Linting passes (use linting-agent)
 - [ ] Code follows existing patterns
 - [ ] Commit messages follow conventional format
-- [ ] Run `/doc-trim` (optional), then review, then `/systems-check`; `/push` opens the PR last
+- [ ] Review, then `/systems-check`; `/preflight` opens the PR last
 
 ## When to Use Reviewer Agents
 

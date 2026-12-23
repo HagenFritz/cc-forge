@@ -1,13 +1,13 @@
 ---
 name: systems-check
-description: "Test what the current branch was meant to do, with zero prompts: apply the test policy to the tests around the changes, have testing agents try every agreed behavior in the running app, fix what fails, have one reviewer read the fixes, and write a results file under docs/tests/. Starts the app with /stack and leaves it running. Use after review and before /push, when the user says 'check this branch', 'test this branch', 'check the tests', 'run the browser checks', or invokes /systems-check."
+description: "Test what the current branch was meant to do, with zero prompts: apply the test policy to the tests around the changes, have testing agents try every agreed behavior in the running app, fix what fails, have one reviewer read the fixes, and write a results file under docs/tests/. Starts the app with /stack and leaves it running. Use after review and before /preflight, when the user says 'check this branch', 'test this branch', 'check the tests', 'run the browser checks', or invokes /systems-check."
 argument-hint: "[path to the branch's plan] [app address]"
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_navigate_back, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_find, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover, mcp__plugin_playwright_playwright__browser_drag, mcp__plugin_playwright_playwright__browser_type, mcp__plugin_playwright_playwright__browser_fill_form, mcp__plugin_playwright_playwright__browser_select_option, mcp__plugin_playwright_playwright__browser_press_key, mcp__plugin_playwright_playwright__browser_handle_dialog, mcp__plugin_playwright_playwright__browser_wait_for, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_tabs, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_close
 ---
 
 # Systems Check — Test What Was Agreed, Fix What Fails
 
-`/systems-check` runs after review and before `/push`, with zero prompts. This session judges the tests, makes every fix and writes the results file. Testing agents try the behaviors in the browser and report.
+`/systems-check` runs after review and before `/preflight`, with zero prompts. This session judges the tests, makes every fix and writes the results file. Testing agents try the behaviors in the browser and report.
 
 `${CLAUDE_SKILL_DIR}/test-policy.md` decides which automated tests should exist. Read it on every run.
 
@@ -191,7 +191,7 @@ When anything changed since step 3, run every kept, updated, and new test once m
 
 ### Step 7: Commit
 
-[Commit](#committing) each code fix first, on its own, then the test edits together with the subject `test: apply the test policy (systems-check)`. When tests were deleted, that message holds this block, built from the final diff so it never lists a test that still exists. `/push` copies it into the PR.
+[Commit](#committing) each code fix first, on its own, then the test edits together with the subject `test: apply the test policy (systems-check)`. When tests were deleted, that message holds this block, built from the final diff so it never lists a test that still exists. `/preflight` copies it into the PR.
 
 ```
 Deleted tests:
@@ -293,7 +293,7 @@ One commit per fix. The files are the ones you edited for it, by name.
 2. Write the message to a temp file outside the repo with the Write tool: the subject `fix: <what was fixed> (systems-check)`, or the one Phase 3 gives, then the session's attribution lines.
 3. Apply [the secret guard](../secret-guard/SKILL.md) to those files.
 4. Run `git add <file1> <file2> ...`, then `git commit -F <temp-file>`. One plain command per Bash call, no heredocs.
-5. When the commit fails, fix what the hook names and commit once more.
+5. When the commit fails, fix what the hook names and commit once more. But when the hook fails on a test deliberately left failing, never fix and retry: stop the run at once with the edits in place, as [step 7](#step-7-commit) says.
 
 A guard hit, or a second failed commit, means it cannot be made. For a behavior's fix, unstage and undo it, and record the behavior as `still broken`, with the reason. For Phase 3's fixes and tests, stop as [step 7](#step-7-commit) says; after a guard hit, tell the user to leave the flagged file out.
 
@@ -334,7 +334,7 @@ A guard hit, or a second failed commit, means it cannot be made. For a behavior'
    ```
 
 4. **Report** in a few lines, naming each behavior and test by what it does: still broken; tests left failing or not run, and any repo rule that turned deletion off; not tested and not built, with reasons; steps left for the user; what was fixed; tests deleted, updated and added; the app's address; and the results file's absolute path.
-5. The last line is "Next, `/push`." When a test was left failing, add: "CI will be red and `/land` will halt until <what the test checks> is resolved."
+5. The last line is "Next, `/preflight`." When a test was left failing, add: "CI will be red and `/land` will halt until <what the test checks> is resolved."
 
 ## Rules
 

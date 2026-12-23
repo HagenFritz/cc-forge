@@ -231,7 +231,7 @@ Every batch ends with one commit of its own edits, so nothing a reply applied wa
 3. Run `git add <file1> <file2> ...` with every path in the set by name, then `git commit -F <work>/commit-msg.txt`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash call, never a heredoc, never `--no-verify`, never a push or a stash.
 4. **When the commit fails**, print the error.
 
-Print `Committed <sha>: <paths>`. A baseline-dirty path the batch changed, a guard hit or a failed commit leaves those edits in the working tree, named in one line, where the next `/push` commits them. The next step is `/push`.
+Print `Committed <sha>: <paths>`. A baseline-dirty path the batch changed, a guard hit or a failed commit leaves those edits in the working tree, named in one line, where the next `/preflight` commits them, except a new file, which the user commits by hand. The next step is `/preflight`.
 
 **Silence.** An item never answered stays `pending`. An unanswered C reads as not applied; no reply is ever inferred.
 

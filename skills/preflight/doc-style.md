@@ -1,6 +1,6 @@
-# /doc-trim rules
+# Trim rules
 
-/doc-trim reads only the bullets under the four headings below.
+`/preflight`'s [trim](trim.md) reads only the bullets under the four headings below.
 
 ## Agent-facing
 

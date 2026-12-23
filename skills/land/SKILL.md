@@ -11,7 +11,7 @@ allowed-tools: Bash, Read, Write, Grep, Glob
 
 `/land` takes an **open PR** from "ready" to "merged and synced" with zero prompts — invoking it is the confirmation. In order it: resolves the PR, runs the runnable items in the PR body's **Pre-merge Tests** checklist, waits on its **existing** CI checks (with the local test suite as the gate only when the repo reports no checks), squash-merges and deletes the branch, removes the `/tree` worktree when one holds it, syncs local `main`, and posts the `pr-merged` stamp on the linked issue. It never pushes a commit and never triggers a CI run that wasn't already running. Red — CI or local — halts the run with the failing output; `/land` proposes no fixes.
 
-Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review-walk` → `/systems-check` → optionally `/reflect` → `/push` opens the PR → run `/land` → done: merged, branch deleted, worktree removed, on a fresh `main`, issue stamped.
+Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review-walk` → `/systems-check` → optionally `/reflect` → `/preflight` opens the PR and sees CI through → run `/land` → done: merged, branch deleted, worktree removed, on a fresh `main`, issue stamped.
 
 ## Core Principles
 
@@ -29,12 +29,13 @@ Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review
 2. Run `git rev-parse --show-toplevel` for the repository root; scope all git/`gh` operations to it. Capture `<owner>/<repo>` with `gh repo view --json nameWithOwner -q .nameWithOwner`.
 3. **Resolve the PR:**
    - **With a PR number arg** (`/land 42`): `gh pr view <N> --json number,title,url,body,state,headRefName,baseRefName`. `baseRefName` is `<base>` below — the branch steps 10–11 sync. If `state` is not `OPEN`, stop: "PR #<N> is <state>, not open."
-   - **Without:** resolve the open PR for the current branch (`gh pr view --json ...`). If none, stop: "No open PR found for branch `<branch>`. Open one with /push first, or pass a PR number."
+   - **Without:** resolve the open PR for the current branch (`gh pr view --json ...`). If none, stop: "No open PR found for branch `<branch>`. Open one with /preflight first, or pass a PR number."
+   - **Keep the body's `### Still broken` section,** when it has one, for the report. It ends at its `<!-- /still-broken -->` marker, or at the next heading when there is none. It is information, never a gate: landing with known problems is the user's call.
 4. **Capture the linked issue** as `<issue>`: parse the PR body for an issue reference per [the issue-log spec](../issue-log/SKILL.md)'s issue-number resolution — a GitHub closing-keyword reference (written by humans and other tools, never by these skills) or a `Related to #N` line; fall back to the numeric second segment of `headRefName`. Verify it exists (`gh issue view <issue>`); unresolvable or missing → `<issue>` is empty and the Phase 5 stamp skips silently, per [the issue-log spec](../issue-log/SKILL.md).
 
 ### Phase 2: The gates
 
-5. **Run the PR's pre-merge tests.** `/push` writes a `**Pre-merge Tests**` checklist into every PR body, holding the tests CI cannot run; it is often just `- None`, and in a repo without CI it is the only pre-merge verification that exists, so `/land` runs it rather than merging past it.
+5. **Run the PR's pre-merge tests.** `/preflight` writes a `**Pre-merge Tests**` checklist into every PR body, holding the tests CI cannot run; it is often just `- None`, and in a repo without CI it is the only pre-merge verification that exists, so `/land` runs it rather than merging past it.
    - **Fork guard, first.** `gh pr view <N> --json isCrossRepository`. When `true`, the body is third-party input — **never execute it.** List every item as manual, note why, and go to step 6. Only a same-repo PR's checklist runs.
    - Parse the block between `**Pre-merge Tests**` and `**Post-merge Tests**` (or the section's end). An item is **runnable** when its text begins with a backtick-delimited span — that span is the command, the remainder is its expectation. Everything else is **manual**: list it in the report, don't try to interpret it.
    - Run each runnable command from the repository root, in listed order, and report each as pass/fail with its output. A `- [x]` tick is not evidence — it runs like any other item.
@@ -45,7 +46,7 @@ Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review
 6. **Wait on the PR's existing checks** — `gh pr checks <N> --watch`, streaming status. (If the installed `gh` lacks `--watch`, poll `gh pr checks <N>` every 30s, capped at ~20 minutes, then halt and report if still unresolved; never silently busy-loop.)
 7. Resolve the gate:
    - **All green** → Phase 3.
-   - **No checks reported** → first re-run `gh pr checks <N>` every 15 seconds for up to 2 minutes, since a PR `/push` just opened may not have registered its checks yet; if any appear, go back to step 6. Still none → the local suite is the only remaining gate: detect the repo's test command (`package.json` scripts, `Makefile`, `pytest.ini`, `Cargo.toml`, etc.) and run it. Green → Phase 3, noting "no CI on this PR — local suite gated." No test command detectable → Phase 3, noting what actually gated the merge: the step 5 checklist if it had runnable items ("no CI, no test suite — gated only by the PR's N pre-merge checks"), otherwise that the merge is **ungated**. **Red → halt** with the failing output.
+   - **No checks reported** → first re-run `gh pr checks <N>` every 15 seconds for up to 2 minutes, since a just-opened PR may not have registered its checks yet; if any appear, go back to step 6. Still none → the local suite is the only remaining gate: detect the repo's test command (`package.json` scripts, `Makefile`, `pytest.ini`, `Cargo.toml`, etc.) and run it. Green → Phase 3, noting "no CI on this PR — local suite gated." No test command detectable → Phase 3, noting what actually gated the merge: the step 5 checklist if it had runnable items ("no CI, no test suite — gated only by the PR's N pre-merge checks"), otherwise that the merge is **ungated**. **Red → halt** with the failing output.
    - **Any check failed** → **halt.** Pull the failing log (`gh run list --branch <headRefName> --limit 1 --json databaseId,conclusion`, then `gh run view <run-id> --log-failed`) and report it. `/land` pushes no fix commits — fix locally, push, and re-run `/land`.
 
 ### Phase 3: Merge
@@ -82,7 +83,7 @@ Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review
 
     <What shipped, by what it does> is merged into `<base>`. <One or two more sentences on what shipped, when needed.> <What was left for later — omit when nothing was.>
     ```
-13. **Report the final state:** what gated the merge (pre-merge checks run/passed, CI, local suite, or ungated), merged, remote branch deleted, worktree removed or intentionally left (say which and why), one line per preserved file ("Preserved docs/<path> to the main checkout."), the stack torn down, none, or left running (and why — dirty worktree or a failed teardown), `main` pulled or not, stamp posted or skipped. A failed stamp is one report line plus the manual command — the merge already succeeded; roll nothing back. On a successful merge, end the report with the linked issue's URL (`gh issue view <issue> --json url -q .url`) on its own line.
+13. **Report the final state:** the PR's "Still broken" section first, repeated as written, when it has one (a run that halted repeats it too); then what gated the merge (pre-merge checks run/passed, CI, local suite, or ungated), merged, remote branch deleted, worktree removed or intentionally left (say which and why), one line per preserved file ("Preserved docs/<path> to the main checkout."), the stack torn down, none, or left running (and why — dirty worktree or a failed teardown), `main` pulled or not, stamp posted or skipped. A failed stamp is one report line plus the manual command — the merge already succeeded; roll nothing back. On a successful merge, end the report with the linked issue's URL (`gh issue view <issue> --json url -q .url`) on its own line.
 
 ## Rules
 

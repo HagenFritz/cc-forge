@@ -13,7 +13,8 @@ disable-model-invocation: true
 
 # Work Protocol Specification (v1)
 
-`/work` writes one work document while it builds; no other skill reads it.
+`/work` writes one work document while it builds. Only `/preflight` also reads it, to
+see which uncommitted files the run accounts for.
 
 | Caller | Does | With the doc |
 |---|---|---|

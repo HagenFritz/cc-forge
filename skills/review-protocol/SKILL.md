@@ -62,7 +62,7 @@ path (`.md`), or empty (the current branch).
 - [ ] If on a different branch than the review target → hand off to the invoking skill's
       working-tree policy; do not proceed until the target's code is the code on disk
 - [ ] Check for a PR on the target with `gh pr view --json number`; no PR is the normal
-      case before `/push`, never a stop
+      case before `/preflight`, never a stop
 - [ ] When a PR exists, fetch its metadata with `gh pr view --json` for title, body,
       files, and linked issues
 - [ ] When none exists, build branch metadata instead: the changed-files list from
