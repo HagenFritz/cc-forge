@@ -48,7 +48,7 @@ date: YYYY-MM-DD
 plan: <plan file name, or none>
 results: <results file name, or none>
 models:
-  - {skill: preflight, role: main, model: <model-id>, effort: <n>}
+  - {skill: preflight, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # Preflight: <what the branch does, in a few words>

@@ -57,7 +57,7 @@ checked_commit: <full sha>
 date: YYYY-MM-DD
 plan: <plan file name, or none>
 models:
-  - {skill: systems-check, role: main, model: <model-id>, effort: <n>}
+  - {skill: systems-check, role: main, model: <exact model ID>, effort: <number>}
 ---
 
 # Systems check: <what the branch does, in a few words>
