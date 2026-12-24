@@ -219,7 +219,7 @@ A pushed fix whose check still fails for the same reason is undone with `git rev
 Follow [/systems-check's reviewer section](../systems-check/SKILL.md#the-reviewer) for the fixes this record lists as `not reviewed`, with these differences:
 
 - Everything is written in this record, never in the results file or the review document. A correction's subject ends `(preflight)`.
-- The covering tests alone decide whether a correction works. No testing agent is sent.
+- The covering tests alone decide whether a correction works. No testing agent is sent. When no covering test can run, undo only the correction and keep the fix, and put what the reviewer found under `Steps left to you`.
 - A fix that is undone uses up its try.
 - **Nothing unread is pushed.** When the reviewer fails twice, or a fix it found wrong cannot be undone, [stop](#stopping).
 

@@ -214,7 +214,7 @@ Fix every `open` finding with a `Settled by`, in document order, but first any f
 When any `behavior` line under `## Fixes` is `not reviewed`, follow [/systems-check's reviewer section](../systems-check/SKILL.md#the-reviewer) for those commits, with these differences:
 
 - For each commit, the brief names the problem it fixes instead of a behavior.
-- The covering tests alone decide whether a correction works. No testing agent is sent. A correction's subject ends `(deep-review)`.
+- The covering tests alone decide whether a correction works. No testing agent is sent. A correction's subject ends `(deep-review)`. When no covering test can run, undo only the correction and keep the fix: the finding is `needs-you`, and the `Outcome` says what the reviewer found.
 - **A bad fix** is [undone](#undoing-a-fix), and its finding is `needs-you`: the `Outcome` says what was wrong with the fix. When it cannot be undone, the finding is `needs-you` too, the `Outcome` says that the fix is still in the code and what is wrong with it, and its line reads `reviewed`.
 - When the reviewer fails twice, the lines stay `not reviewed`, and the note, the report and the comment say that no one read these fixes.
 

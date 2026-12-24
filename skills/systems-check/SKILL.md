@@ -288,6 +288,7 @@ When any behavior-changing fix is `not reviewed`, Phase 3's included, dispatch o
 Check each finding against the code. One the code does not confirm is dropped. For a confirmed one, make one correction, run the covering tests, and retest the behavior with a fresh agent:
 
 - **It works:** commit the correction. It is not reviewed again; its line reads `reviewed`.
+- **Nothing could judge it,** because no test covers it and no retest could run: undo only the correction and keep the fix, whose line reads `reviewed`. The behavior is `not tested`, and `Reason` says what the reviewer found.
 - **Otherwise:** undo the correction, then undo the original fix with `git revert --no-edit <sha>`. The behavior is `still broken`, with both under `Fixes tried`, and the fix's line reads `undone`. For a fix from Phase 3, list the test it turned green under `Left failing`. When the revert conflicts or fails, run `git revert --abort`, leave the fix in, and say in `Reason` what is wrong with it.
 
 Then mark the rest `reviewed`. When the reviewer fails, dispatch it once more; after that the fixes stay `not reviewed`, and the note says so.
