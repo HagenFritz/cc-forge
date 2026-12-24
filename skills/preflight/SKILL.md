@@ -14,7 +14,7 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent
 - **What leaves the machine** (the PR title and body, and every comment) follows [the issue-log rule](../issue-log/SKILL.md#posting). A raw CI log is never copied anywhere.
 - **Never get to green by cheating.** Never edit a CI workflow or a checker's config, add a suppression, or skip, delete or loosen a test. When nothing else would work, report the failure.
 - **Never run an install, a deploy, or a step that uses a secret.**
-- **Known-broken work is reported, not blocked.** Never try to fix a behavior the results file lists as `still broken`, or a test under its `Left failing`.
+- **Known-broken work is reported, not blocked.** Never try to fix a behavior the results file lists as `still broken`, a test under its `Left failing`, or a finding the review document marks `needs-you`, which waits for the user.
 - **[The secret guard](../secret-guard/SKILL.md)** runs before every push, on everything the push sends.
 - **One plain command per Bash call:** no heredocs, no chained commands, no `git` inside `$(…)`. Multi-line text goes in a temp file outside the repo, written with the Write tool.
 
@@ -22,16 +22,17 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent
 
 No record is open yet, so a stop in this phase only prints its message.
 
-1. Follow steps 1 to 4 of [/systems-check's Phase 1](../systems-check/SKILL.md#phase-1-preflight), with `/preflight` in the messages. They check the repo and the branch, find `<default>`, and keep `docs/tests/` out of git.
+1. Follow steps 1 to 4 of [/systems-check's Phase 1](../systems-check/SKILL.md#phase-1-preflight), with `/preflight` in the messages. They check the repo and the branch, find `<default>`, find the review document under `docs/reviews/`, stop when its review is not finished, and keep `docs/tests/` out of git.
 2. **Find the PR.** Run `gh pr view --json number,url,state,baseRefName`. The branch has an open PR only when `state` is `OPEN`; no PR, or a merged or closed one, counts as none. Any other failure stops the run with the error. `<base>` is the open PR's `baseRefName`, else `<default>`.
 3. Run `git fetch origin <base>`; a failure stops the run. When `git ls-remote --heads origin <branch>` prints a line, run `git fetch origin <branch>` too. When `git log --oneline HEAD..origin/<branch>` then prints anything, stop: "`<branch>` on GitHub has commits this checkout lacks. Bring them in, then re-run /preflight."
-4. **Find this branch's documents** by the branch they name, never by newest, because the folders hold other branches' files too:
+4. **Find this branch's other documents** by the branch they name, never by newest, because the folders hold other branches' files too:
    - the results file: `docs/tests/*-systems-check.md` with this `branch:`;
    - an earlier record: `docs/tests/*-preflight.md` with this `branch:`;
    - the work document: `docs/work/*-work.md` with this `target:`;
    - the plan: the one the results file names, else found as [/systems-check finds it](../systems-check/SKILL.md#phase-1-preflight).
 5. **Look for an interrupted run.** Run `git status --porcelain`, and leave out the paths the earlier record lists under `Left uncommitted`. Stop and name each path that remains when a merge, rebase or revert is unfinished, or when the results file or the record is `in-progress`: "An interrupted run may have left a half-made fix. Discard these (`git restore <path>`, and delete its new files) or commit them with /commit-all, then re-run /preflight." Never do either yourself.
 6. When `git log --oneline origin/<base>..HEAD` is empty and the tree is clean, stop: "Nothing on `<branch>` is ahead of origin/<base> — no PR to open."
+7. **Read the user's rules** per [the rule-files spec](../rule-files/SKILL.md#reading-them), which says when to stop. [The reviewer](#the-reviewer) gets them.
 
 ## Phase 2: Open the record
 
@@ -97,14 +98,14 @@ models:
   | `conflict` | The branch conflicts with `<base>` |
   | `not reached` | The run stopped before CI had a result for the branch as it is now |
 
-- A `Fixes` line's brackets hold the CI check, or the behavior's ID for a fix `/systems-check` made; `behavior` or `no behavior change`; and `reviewed`, `not reviewed`, or `undone`.
+- A `Fixes` line's brackets hold the CI check, the behavior's ID for a fix `/systems-check` made, or the finding's ID for one `/deep-review` made; `behavior` or `no behavior change`; and `reviewed`, `not reviewed`, or `undone`.
 - `CI checks` lists every check that failed at any point. `Result` is `failed`, `passed`, or `not finished`.
 - Update the file as soon as anything changes.
 - `models:` stays the last frontmatter key, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Beside `main`, the roles are `correctness-auditor` and `lint`.
 
 **Continuing a record:** set `status: in-progress` and `ci_result: pending`, take `pr` from GitHub, and empty `CI checks`: every run starts with fresh tries.
 
-On a first run too, list under `Fixes` as `behavior, not reviewed` each `fix:` commit in `git log origin/<base>..HEAD` ending `(preflight)` or `(systems-check)` that neither file lists as `reviewed`, `no behavior change` or `undone`. One that a later commit reverts is `undone`.
+On a first run too, list under `Fixes` as `behavior, not reviewed` each `fix:` commit in `git log origin/<base>..HEAD` ending `(preflight)`, `(systems-check)` or `(deep-review)` that no `## Fixes` line in the record, the results file or the review document shows as `reviewed`, `no behavior change` or `undone`. One that a later commit reverts is `undone`.
 
 ## Phase 3: Leftovers
 
@@ -161,11 +162,18 @@ It holds these lines, each only when true:
 
 - one bullet per behavior the results file lists as `still broken`, and per test under `Left failing`: what does not work, and what was tried;
 - "<n> behaviors were not tested, and <n> are not built yet.", which counts `pending` ones as not tested;
-- "This branch was not systems-checked.", when there is no results file.
+- "This branch was not systems-checked.", when there is no results file;
+- one bullet per finding the review document marks `needs-you`, or marks `done` by a fix [this skill's reviewer](#the-reviewer) had undone and nothing has fixed since. It starts "Needs a decision:", then says in plain words what is wrong and what the user has to decide. Leave out one that a bullet above already covers. Never give the finding's ID, and never mention a vote, a rule or a deviation from the plan.
 
 With none of them, the section is removed.
 
-The section is everything from `<!-- still-broken -->` to `<!-- /still-broken -->`, laid out as in [pr-template.md](pr-template.md), directly under the `Related to` line, or at the top when there is none. To change it in an open PR, save the body with `gh pr view <pr> --json body --jq .body > <temp-file>` right before the change, replace, add or remove only that section in the file with Edit, and run `gh pr edit <pr> --body-file <temp-file>`. Every other character stays, ticked boxes included. Skip the edit when nothing changed. With no results file, leave a section that is already there alone: another checkout wrote it.
+The section is everything from `<!-- still-broken -->` to `<!-- /still-broken -->`, laid out as in [pr-template.md](pr-template.md), directly under the `Related to` line, or at the top when there is none. To change it in an open PR, save the body with `gh pr view <pr> --json body --jq .body > <temp-file>` right before the change, replace, add or remove only that section in the file with Edit, and run `gh pr edit <pr> --body-file <temp-file>`. Every other character stays, ticked boxes included. Skip the edit when nothing changed.
+
+A section that is already there may come from another checkout, which holds a document this one lacks:
+
+- **No results file and no review document:** leave the section alone.
+- **Only the review document:** rewrite the "Needs a decision:" bullets, and leave every other line as it is.
+- **Only the results file:** rewrite every other line, and leave the "Needs a decision:" bullets as they are.
 
 When the edit fails, say so in the report and go on.
 
@@ -192,7 +200,7 @@ One passing check proves nothing: others can register later. When no checks are 
 
 Wait until every check has finished, so one push can carry every fix. For each red check, read the failed steps: `gh run view <run-id> --log-failed`, with the run ID from the check's link, saved to a temp file outside the repo that you delete afterwards. Then find its cause:
 
-- **Already known:** every failure in it is a test under `Left failing`, or a behavior already listed as `still broken`. Leave it red. When it also holds others, handle only those.
+- **Already known:** every failure in it is a test under `Left failing`, a behavior already listed as `still broken`, or caused by a `needs-you` finding. Leave it red. When it also holds others, handle only those.
 - **Not the branch:** the diff does not explain it, or it fails the same way on `<base>` (`gh run list --branch <base> --workflow <name>`), or it was cancelled or timed out. Rerun it once: `gh run rerun <run-id> --failed`, then wait at most 5 minutes for `gh run view <run-id> --json attempt,status` to show the new attempt; one that never shows cannot be rerun. One rerun per check name in a run. When it fails again, or cannot be rerun, report it and leave the unrelated code alone.
 - **The branch:** it gets two different fixes per check name in a run, even when its error changes.
 
@@ -213,7 +221,7 @@ A pushed fix whose check still fails for the same reason is undone with `git rev
 
 Follow [/systems-check's reviewer section](../systems-check/SKILL.md#the-reviewer) for the fixes this record lists as `not reviewed`, with these differences:
 
-- Everything is written in this record, never in the results file. A correction's subject ends `(preflight)`.
+- Everything is written in this record, never in the results file or the review document. A correction's subject ends `(preflight)`.
 - The covering tests alone decide whether a correction works. No testing agent is sent.
 - A fix that is undone uses up its try.
 - **Nothing unread is pushed.** When the reviewer fails twice, or a fix it found wrong cannot be undone, [stop](#stopping).
@@ -257,7 +265,7 @@ A stop after Phase 2 still ends properly. Undo any uncommitted edit of your own,
    </details>
    ```
 
-3. **Report** in a few lines: what stopped the run, if anything; what is still broken; how CI ended, naming each red or unfinished check, its cause and what was tried; what was fixed; checks not run locally; files left uncommitted; files the trim put back; steps left for the user; the record's absolute path; and the PR's URL.
+3. **Report** in a few lines: what stopped the run, if anything; what is still broken or waits for the user's decision; how CI ended, naming each red or unfinished check, its cause and what was tried; what was fixed; checks not run locally; files left uncommitted; files the trim put back; steps left for the user; the rule files read; the record's absolute path; and the PR's URL.
 4. After a [stop](#stopping), the last line is always what to do, then "re-run `/preflight`.", never `/land`: the PR may lack commits this branch holds. Otherwise it fits the outcome: "Next, `/land`." when CI is `passed` or `no CI`; "`/land` will halt until <what is red> is resolved." when it is `failed`; otherwise what to do, then "re-run `/preflight`."
 
 ## Rules

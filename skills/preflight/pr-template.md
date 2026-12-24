@@ -3,7 +3,7 @@
 Fill the fenced skeleton below and use it as the PR body. Replace every `<...>` placeholder and remove the fence itself.
 
 - **`Related to #<n>`:** the first line when the caller has an issue number; omit it otherwise. Never a closing keyword.
-- **`### Still broken`:** filled per [SKILL.md](SKILL.md#the-still-broken-section). Keep its two marker comments, which later runs use to find it. Omit the section, markers included, when it is empty.
+- **`### Still broken`:** filled per [SKILL.md](SKILL.md#the-still-broken-section). Keep its two marker comments and the words "Needs a decision:", which later runs use to find what to rewrite. Omit the section, markers included, when it is empty.
 - **`### Why`:** one or two sentences on the problem this PR solves, not what it changes.
 - **`### Primary Changes`:** one bullet per change directly tied to the branch's purpose, as `- <emoji> **<Title>:** <concise summary>`.
 - **`### Related Changes`:** incidental or supporting changes, in the same bullet format. Omit the heading and its bullets entirely when there are none.
@@ -18,6 +18,7 @@ Related to #<n>
 <!-- still-broken -->
 ### Still broken
 - <what does not work, and what was tried>
+- Needs a decision: <what is wrong, and what has to be decided>
 <!-- /still-broken -->
 
 ### Why
