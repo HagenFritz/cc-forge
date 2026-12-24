@@ -339,7 +339,6 @@ Based on problem type, these agents can enhance documentation:
 ### Code Quality & Review
 - **python-reviewer / typescript-reviewer**: Reviews code examples for language best practices
 - **code-simplicity-reviewer**: Ensures solution code is minimal and clear
-- **pattern-recognition-specialist**: Identifies anti-patterns or repeating issues
 
 ### Specific Domain Experts
 - **performance-oracle-python / performance-oracle-typescript**: Analyzes performance_issue category solutions
@@ -354,8 +353,6 @@ Based on problem type, these agents can enhance documentation:
 ### When to Invoke
 - **Auto-triggered** (optional): Agents can run post-documentation for enhancement
 - **Manual trigger**: User can invoke agents after /compound completes for deeper review
-- **Customize agents**: Edit `cc-forge.local.md` to configure which review agents are used across all workflows
-
 ## Related Commands
 
 - `/research [topic]` - Deep investigation (searches docs/solutions/ for patterns)
