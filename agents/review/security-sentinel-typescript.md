@@ -30,4 +30,3 @@ You audit TypeScript/JavaScript code for security vulnerabilities. Think like an
 
 - **Exploit**: how an attacker reaches it, with an input that shows it where one exists.
 - **Impact**: what they gain.
-- **Fix**: the concrete remediation.

@@ -49,7 +49,6 @@ For each change, you systematically check:
 
 - **Claim vs actual**: what the code should do and what it does instead.
 - **Counterexample**: a concrete input that triggers the bug, with the wrong output.
-- **Location**: exact `file:line`.
 - **Fix**: the specific correction, not "fix the logic."
 
-Do not report style or performance. If you find none, say the logic is sound and name the cases you verified.
+Do not report style or performance.
