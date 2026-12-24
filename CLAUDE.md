@@ -39,7 +39,7 @@ Core workflow: `/brainstorm → /blueprint → /tree <issue> → /work → /quic
 
 **Model-stamp convention:** every workflow doc a skill writes records the models that contributed to it in a `models:` frontmatter field, per one specification at `skills/model-stamp/SKILL.md` (a non-invocable reference skill). It owns the field's format, the line pasted into agent briefs, how that line comes off a return, and when to stamp. Each skill embeds only where its own stamp fires and which roles it adds, and references the spec; never restate a shared rule inline.
 
-**Secret-guard convention:** `/review-walk`, `/review-sweep`, `/reflect`, `/systems-check`, and `/preflight` scan file names and added lines for secrets before they commit or push, per one specification at `skills/secret-guard/SKILL.md` (a non-invocable reference skill). Each embeds only what it scans, when, and what it does after a hit, and references the spec; never restate a shared rule inline.
+**Secret-guard convention:** `/preflight` scans the file names and added lines of every unpushed commit for secrets before each push, per one specification at `skills/secret-guard/SKILL.md` (a non-invocable reference skill). Local commits are not scanned. `/preflight` embeds only when it scans and what it does after a hit, and references the spec; never restate a shared rule inline.
 
 **Naming convention:** producers are named for what they produce (`/brainstorm`, `/blueprint`, `/work`, `/deep-review`, `/quick-review`); consumers that act on an existing artifact are named `<artifact>-<action>` (`/brainstorm-walk`, `/blueprint-walk`, `/review-walk`, `/review-sweep`). `skills/CLAUDE.md` states the rule and its edge cases.
 

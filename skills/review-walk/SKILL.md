@@ -454,16 +454,14 @@ user's hand edits. The commit is recorded nowhere in the doc.
 
 1. The finding's files are the paths you edited for this verdict, less any path in the session's
    dirty baseline (Step 2). None left → no commit; say the edited baseline files stay uncommitted.
-2. **Secret guard.** Apply [the secret guard](../secret-guard/SKILL.md) to those files. On any
-   hit, commit nothing.
-3. Write the message to a temp file outside the repository with the Write tool: the subject
+2. Write the message to a temp file outside the repository with the Write tool: the subject
    `fix: <finding ID> <title> (review-walk)`, a blank line, then the session's attribution lines.
-4. Run `git add <file1> <file2> ...` with every one of the finding's files by name, deletions
+3. Run `git add <file1> <file2> ...` with every one of the finding's files by name, deletions
    included, then `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain
    command per Bash call, never a heredoc, never `--no-verify`.
-5. **When the commit fails**, report the error.
+4. **When the commit fails**, report the error.
 
-The receipt is `committed <sha>`. A guard hit, a failed commit, or a baseline file left out
+The receipt is `committed <sha>`. A failed commit, or a baseline file left out,
 leaves those edits uncommitted, and `/systems-check` stops until they are committed; say so in the
 finding's one-line message.
 

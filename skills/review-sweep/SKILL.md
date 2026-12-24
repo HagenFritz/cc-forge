@@ -529,17 +529,15 @@ deleting a stale line is the user's job. Any line `/review-walk` later writes go
 After the second opinion, the touched set is committed as one commit. It runs last so every
 patch-based revert above still works on uncommitted edits. An empty touched set commits nothing.
 
-1. **Secret guard.** Apply [the secret guard](../secret-guard/SKILL.md) to the touched set. On any
-   hit, commit nothing and put the hit in the report.
-2. Write the message to a temp file outside the repository with the Write tool: the subject
+1. Write the message to a temp file outside the repository with the Write tool: the subject
    `fix: apply review-sweep fixes (review-sweep)`, a blank line, then the session's attribution lines.
-3. Run `git add <file1> <file2> ...` with every touched-set path by name, then
+2. Run `git add <file1> <file2> ...` with every touched-set path by name, then
    `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash
    call, never a heredoc, never `--no-verify`. The touched set never holds a baseline-dirty path,
    so the commit carries the sweep's edits and nothing of the user's.
-4. **When the commit fails**, report the error.
+3. **When the commit fails**, report the error.
 
-A guard hit or a failed commit leaves the fixes uncommitted, and `/systems-check` stops until they are
+A failed commit leaves the fixes uncommitted, and `/systems-check` stops until they are
 committed — the report says so plainly.
 
 ## Step 4: Status Update Protocol
@@ -703,8 +701,8 @@ members.
    that recovers it.
 
 10. **Commit receipt.** `Committed <sha>` plus the touched set listed as the files the sweep
-   edited, or `Nothing committed — no fixes landed`. On a secret-guard hit or a failed commit, the
-   hit files or the error, and one line that the fixes are uncommitted and `/systems-check` stops until
+   edited, or `Nothing committed — no fixes landed`. On a failed commit, the
+   error, and one line that the fixes are uncommitted and `/systems-check` stops until
    they are committed.
 
 11. **Next steps.**
