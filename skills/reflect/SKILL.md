@@ -63,6 +63,8 @@ Write the return verbatim to `<work>/returns/reflector.json`, [take the model li
 - every C `file` is one of the §3 context files, or, on `create`, a `CLAUDE.md` or `AGENTS.md` under `<repo>`;
 - `add` has a single-line `before` and an `after` that starts with `before` plus a newline.
 
+Then drop each C item for a file git tracks whose `after` holds one of the user's rules, quoted or reworded, because [those are private](../rule-files/SKILL.md#privacy). Read the rule files that exist to compare; here a missing one stops nothing. Take a dropped item's `c_ref` off its F item.
+
 A C item is **global** when its `file` is `<home>/.claude/CLAUDE.md`; that path alone decides it, everywhere below.
 
 An error, a missing block or a failed check stops the run with no doc and no stamp.
