@@ -76,7 +76,7 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 | blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
 | work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
-| deep-review | `review-written` | 🔍 Deep review | How many problems were found and what the most serious one does; the findings table and the dropped counts, folded (`docs`) |
+| deep-review | `review-written` | 🔍 Deep review | How many of the problems found are fixed, and what the most serious one did; what was fixed, what was left alone and why, and what waits for a decision, each folded (`docs`) |
 | quick-review | `review-written` | ⚡ Quick review | Same as deep-review's row (`docs`) |
 | review-sweep | `sweep-complete` | 🧹 Review sweep | How many problems were fixed and how many still need a person (`docs`, and the counts `implemented` (code landed only), `skipped`, `surfaced`) |
 | review-walk | `review-walk-complete` | 🚶 Review walk | How many of the problems found are fixed and how many are still open (`docs`, `followup:true` when any is deferred) |
