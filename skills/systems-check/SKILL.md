@@ -135,6 +135,7 @@ Rules for every test run in this skill:
 
 - **Never run the suite.** Run only the named test files or tests, with the repo's documented test command and default settings. Never turn on live-service tests.
 - **Never reach a live service.** Before running a file, check that its outside calls are faked. A test that would reach a real service with this machine's credentials is not run, and is reported as not run. A test written or edited here fakes every outside call, never reads credentials, and never writes outside the repo's test and temp directories.
+- **Never write a made-up password, token or key into a test.** When a test needs one, use a helper the repo already has for it. With none, do not write the test, and report the risk it would have covered.
 - **Run tests once, not in watch mode.** A run that times out passed nothing: report each of its tests as not run, naming the timeout, and do not retry.
 - **Passed** means the runner reported that exact test as passed. Skipped, expected failure, and zero collected are not passes.
 - **Never weaken, skip, or loosen a test to make it pass.**
