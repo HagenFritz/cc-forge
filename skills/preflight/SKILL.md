@@ -189,6 +189,7 @@ It holds these lines, each only when true:
 - one bullet per behavior the results file lists as `still broken`, and per test under `Left failing`: what does not work, and what was tried;
 - one bullet per `/systems-check` fix this record marks `undone`, unless the results file has tested that behavior again since: what is broken again;
 - "<n> behaviors were not tested, and <n> are not built yet.", which counts `pending` ones as not tested;
+- "<n> steps still need a person.", counted from the results file's `Steps left to you`, when there are any;
 - "The systems check did not finish.", when the results file is `in-progress`;
 - "Checked at `<short sha>`, <n> commits since.", when commits followed `checked_commit`. Count `git log --oneline <checked_commit>..HEAD --not origin/<base>` without those under this record's `Commits`; a `leftover` commit does count, because it holds work the check never saw. When `checked_commit` is no longer in the branch, write "Checked on an older version of this branch.";
 - "This branch was not systems-checked.", when there is no results file.
