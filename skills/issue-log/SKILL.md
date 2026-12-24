@@ -65,7 +65,7 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 
 ## Event registry
 
-"Folded" means inside `<details>`; keys in parentheses go in the marker.
+"Folded" means inside `<details>`; keys in parentheses go in the marker. A row that gives only the opening leaves the layout to the writer's own template.
 
 | Skill | Event | Glyph and plain name | Human section, opening sentence first |
 |---|---|---|---|
@@ -74,14 +74,14 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 | brainstorm-walk | `brainstorm-walk-complete` | 🚶 Brainstorm walk | How the requirements changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts; each part in one sentence, folded (`docs`) |
 | blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
-| work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested; what was built in each part, folded. One per run, never per unit (`docs`) |
-| work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on; what was built before that, folded. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
+| work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
+| work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
 | deep-review | `review-written` | 🔍 Deep review | How many problems were found and what the most serious one does; the findings table and the dropped counts, folded (`docs`) |
 | quick-review | `review-written` | ⚡ Quick review | Same as deep-review's row (`docs`) |
-| review-sweep | `sweep-complete` | 🧹 Review sweep | How many problems were fixed and how many still need a person; the findings left open with their reasons, folded; private review-policy text redacted (`docs`, and the counts `implemented` (code landed only), `skipped`, `surfaced`) |
-| review-walk | `review-walk-complete` | 🚶 Review walk | How many of the problems found are fixed and how many are still open; every finding in the doc, sweep- and walk-decided, folded as Fixed, Deferred (with tracking refs) and Left alone (with reasons); private review-policy text redacted; glossary terms added (`docs`, `followup:true` when any is deferred) |
-| systems-check | `systems-check-complete` | 🧪 Systems check | What was tested and whether it works; what is still broken, unfolded; behaviors that were fixed, not tested (with the reason) or not built, and steps left to the user, folded; [screenshots](#screenshots) when there are any (`docs`) |
-| preflight | `preflight-complete` | 🚀 Preflight | What is still broken, first, when anything is; the PR link and how CI ended; what was fixed on the way, folded (`docs`, `pr` when one exists) |
+| review-sweep | `sweep-complete` | 🧹 Review sweep | How many problems were fixed and how many still need a person (`docs`, and the counts `implemented` (code landed only), `skipped`, `surfaced`) |
+| review-walk | `review-walk-complete` | 🚶 Review walk | How many of the problems found are fixed and how many are still open (`docs`, `followup:true` when any is deferred) |
+| systems-check | `systems-check-complete` | 🧪 Systems check | What was tested, and whether it works (`docs`) |
+| preflight | `preflight-complete` | 🚀 Preflight | What is still broken, if anything, then the PR and how CI ended (`docs`, `pr` when one exists) |
 | land | `pr-merged` | ✅ Land | What shipped, in 2-3 sentences; follow-ups (`pr`) |
 | side-quest | `side-quest-filed` | 🧭 Side quest | What was found, and a link to its tracking issue (`docs`, `tracking`, `followup:true`) |
 | reflect | `reflection-written` | 🪞 Reflect | How many things got in the way this session, and the files it proposes to change (`docs`) |
