@@ -118,7 +118,7 @@ models:
 - `Reason` is always filled in. Leave out `Fixes tried` when there were none.
 - A `Fixes` line's brackets hold the behavior's ID, or `tests`; `behavior` or `no behavior change`; and `reviewed`, `not reviewed`, or `undone`.
 - Update the file as soon as a behavior ends, a fix attempt ends, or a commit lands. Write a failure as `still broken` before starting on its fix, so a killed run never loses it.
-- `models:` stays the last frontmatter key, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Beside `main`, the roles are `tester` and `correctness-auditor`.
+- `models:` stays the last frontmatter key, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Beside `main`, the roles are `browser-tester` and `correctness-auditor`.
 
 ### A rerun
 
@@ -223,7 +223,7 @@ Leave the stack running at the end.
 
 **Behaviors with no UI** are this session's: run the tests that cover them, or run the code locally, under Phase 3's rules. When neither can be done safely, the behavior is `not tested`.
 
-**UI behaviors** go to testing agents, one agent at a time, because they share one database and one browser profile. Give each a few related behaviors. Dispatch `Agent` with `subagent_type: "general-purpose"` and this brief, filled in, plus the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) as its own value:
+**UI behaviors** go to testing agents, one agent at a time, because they share one database and one browser profile. Give each a few related behaviors. Dispatch `Agent` with `subagent_type: "forge:workflow:browser-tester"`, which holds only browser tools, never an agent that holds others, and with this brief, filled in, plus the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) as its own value:
 
 ```
 You are testing an app in a browser. Report what you see. Never edit code or suggest fixes.
@@ -231,8 +231,6 @@ You are testing an app in a browser. Report what you see. Never edit code or sug
 App address: <address>. Open no other address.
 Behaviors, by ID, each with how to reach it and what should happen: <list>
 Screenshot folder: <absolute path>, or "take no screenshots"
-
-Tools: only the Playwright browser tools (mcp__plugin_playwright_playwright__*), loaded with ToolSearch when deferred. Not the ones that run scripts, upload files, or read network requests or console messages. Never the user's own Chrome. No git, no gh, no credential files. You need no shell command; if one is unavoidable, run one plain command, with absolute paths inside the worktree.
 
 Limits. You are signed in as a real person:
 - Never send, post, connect or disconnect anything, never write to anything outside this app, and never confirm an action that would. Never ask the app's own assistant to do any of it. Go up to that step, stop, and report the step you stopped before. When you cannot tell whether an action reaches outside the app, treat it as one that does.
@@ -258,7 +256,7 @@ On each return:
 
 **Signed out:** every behavior that needs a sign-in is `not tested`, and no more agents are sent for them. The first item under `Steps left to you` is: "Sign in at <address> in the testing agents' browser profile: ask Claude to open it with the Playwright browser tools, sign in yourself in the window that opens, then re-run /systems-check."
 
-**No browser tools:** UI behaviors are `not tested`, with that reason.
+**No browser tools, or no `browser-tester` agent:** UI behaviors are `not tested`, with that reason. Never swap in another agent.
 
 ### Fixing a failure
 

@@ -13,6 +13,7 @@ Models are pinned per agent using **bare family aliases** (`opus`, `sonnet`, `ha
 | `workflow/lint` | `haiku` — mechanical, fast |
 | `research/stand-up-doc-reader`, `research/stand-up-email-reader` | `haiku` — extract at most 10 cited facts each; `/stand-up` drops any fact whose source it did not hand over, so the judgment stays in the main context |
 | `workflow/scope-observer` | `sonnet` — compares one unit's diff to its plan fields after every unit; flags and never acts, so the judgment cost stays small |
+| `workflow/browser-tester` | `sonnet` — tries listed behaviors and reports what it saw; the main session judges and fixes |
 | `workflow/session-event-reader`, `workflow/session-doc-reader` | `sonnet` — list cited friction events from one digest file or a branch's docs; never rank or judge, so the judgment stays with the reflector |
 | `workflow/session-reflector` | `opus` — ranks at most 3 friction items and drafts exact CLAUDE.md/AGENTS.md edits that land in the user's context files |
 | `research/learnings-researcher` | `sonnet` + `effort: high` — deterministic grep-filter-read pipeline |
@@ -24,7 +25,7 @@ No agent uses `inherit`; every model is pinned so a run's cost and quality don't
 
 Pins are plain frontmatter — edit them if your org's model allowlist differs. Note a pin also applies when *other* skills dispatch the same agent, and it overrides (even downgrades) whatever model the main session runs. `effort` accepts `low`/`medium`/`high`/`xhigh`/`max` and overrides the session effort level.
 
-`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Eight agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
+`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Nine agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
 
 | Agent | `tools:` | Why |
 |---|---|---|
@@ -33,6 +34,7 @@ Pins are plain frontmatter — edit them if your org's model allowlist differs. 
 | `workflow/scope-observer` | `Read, Glob, Grep, Bash` | reads the diff and the plan; **no `Write` or `Edit`**, so a deviation card is all it can produce — it never fixes, reverts, or gates |
 | `research/stand-up-doc-reader` | `Read` | reads the docs and PR bodies it is handed; no `Write`, `Edit`, or `Bash`, so a cited fact is all it can produce |
 | `research/stand-up-email-reader` | `mcp__compass-devtools-dev__Outlook_List_Emails, mcp__compass-devtools-dev__Outlook_Get_Email_Details` | lists and opens sent mail; **no draft tools**, so it can never draft, send, or change a message |
+| `workflow/browser-tester` | the Playwright browser tools, without the ones that run scripts, upload files, or read network or console output | reads untrusted pages while signed in as the user; **no shell, file, or mail tool**, so a page can never talk it into acting outside the browser |
 | `workflow/session-event-reader`, `workflow/session-doc-reader` | `Read` | read the digest file or docs they are handed; no `Write`, `Edit`, or `Bash`, so a cited event is all they can produce |
 | `workflow/session-reflector` | `Read, Glob, Grep` | reads events and the context files it proposes to change; **no `Write` or `Edit`**, so `/reflect` applies an edit only on a reply |
 
@@ -80,6 +82,7 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | `spec-flow-analyzer` | User-flow completeness, edge-case/gap discovery in a spec or plan | blueprint |
 | `lint` | Detects and runs the project's linter/formatter/type-checker on changed files | preflight |
 | `scope-observer` | Audits each unit's diff against its plan unit, blind to the worker's account; returns `D1`/`D2`/`D3` deviation cards and checks `Verification` lines at wrap-up | work |
+| `browser-tester` | Tries the behaviors it is handed in the running app and reports what it saw; holds browser tools only | systems-check |
 | `session-event-reader` | Lists every cited friction event in one file of a session transcript digest | reflect |
 | `session-doc-reader` | Lists the friction a branch's workflow docs record, cited to path and line | reflect |
 | `session-reflector` | Ranks at most 3 friction items and drafts exact CLAUDE.md/AGENTS.md adds and cuts under a size budget; writes nothing | reflect |

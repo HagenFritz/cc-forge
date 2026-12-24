@@ -17,7 +17,7 @@ docs/             Plans, brainstorms, reviews, work, tests, reflections, initiat
 
 - `research/` - Code research, docs lookup, git history, issue analysis, learnings, best practices, and `/stand-up`'s doc and email readers
 - `review/` - Code review specialists (architecture, security, performance, patterns, simplicity, TypeScript, Python), the synthesizer that writes the review doc, and `second-opinion`, `/review-sweep`'s read-only Fable pass over the findings it leaves open
-- `workflow/` - Linting, spec-flow analysis, scope observation (the blind per-unit deviation auditor `/work` dispatches), and `/reflect`'s session readers and reflector
+- `workflow/` - Linting, spec-flow analysis, `/systems-check`'s browser tester, scope observation (the blind per-unit deviation auditor `/work` dispatches), and `/reflect`'s session readers and reflector
 
 ## Skills
 
