@@ -251,7 +251,7 @@ On each return:
 
 1. [Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return). A failed agent, or an ID missing from the report, is dispatched once more, then `not tested`.
 2. Open every new image. Delete one that shows real data, and list the rest.
-3. Delete `.playwright-mcp/` in the repo when this run created it; it holds page contents. Any other path the agent left in `git status --porcelain` is removed too, by name.
+3. Delete `.playwright-mcp/` in the repo when this run created it; it holds page contents. Leave any other new path in `git status --porcelain` alone and name it in the report: the user may have saved it while the agent worked.
 4. Write each result. When the step the agent stopped before is the behavior itself, it is `not tested`; when the behavior was seen and only a last step remains, it is `worked`. Either way the step goes under `Steps left to you`.
 
 **Signed out:** every behavior that needs a sign-in is `not tested`, and no more agents are sent for them. The first item under `Steps left to you` is: "Sign in at <address> in the testing agents' browser profile: ask Claude to open it with the Playwright browser tools, sign in yourself in the window that opens, then have Claude close the browser and re-run /systems-check."

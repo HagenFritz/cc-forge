@@ -255,7 +255,7 @@ Follow [/systems-check's reviewer section](../systems-check/SKILL.md#the-reviewe
 
 Follow steps 1 to 5 of [/systems-check's Committing](../systems-check/SKILL.md#committing), with the files you edited or sorted, by name, and the subject the step gives. Then add the commit to the record.
 
-When a commit cannot be made, this replaces what that section says to do, and a hook that fails on a test left failing counts as such a case. Never leave this skill's own edits behind, because the next run would take them for the user's. Unstage them, run `git restore` on exactly the files you edited, which all started at `HEAD`, and delete any file you created. Then:
+When a commit cannot be made, this replaces what that section says to do, and a hook that fails on a test left failing counts as such a case. Never leave this skill's own edits behind, because the next run would take them for the user's. Unstage them, delete any file you created, and undo your edits, but only yours: the user may have changed the same file meanwhile. When `git diff HEAD -- <path>` shows nothing but your edits, run `git restore <path>`; otherwise reverse them with Edit. When you cannot tell them apart, leave the file, list it under `Left uncommitted`, and report it. Then:
 
 - **leftovers:** unstage them, leave them as they were, and [stop](#stopping);
 - **the trim or the `style:` commit:** report it and go on;

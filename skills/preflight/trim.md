@@ -42,7 +42,7 @@ A mechanical check, not a judgment. Leftovers are committed before the trim, so 
 
 11. For each edited file, run `git diff -U0 HEAD -- <path>`. Every changed line must fall inside a recorded unit range, and a pure insertion must sit inside one; compare each hunk's `HEAD`-side (old) line numbers, the numbering the unit ranges use.
 12. For each edited code file, also compare the file at `HEAD` (`git show HEAD:<path>`) with the edited file, both with their full-line comments and docstrings stripped. The two must be identical.
-13. **On any violation**, restore the whole file with `git checkout HEAD -- <path>`, name it in the report as touched code, and continue with the other files. There is no hunk-level revert.
+13. **On any violation**, undo every trim edit in that file, by the undo rule under [Committing](SKILL.md#committing), name it in the report as touched code, and continue with the other files. Never keep part of a file's trim.
 
 ## Commit
 
