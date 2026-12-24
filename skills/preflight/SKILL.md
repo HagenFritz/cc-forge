@@ -45,8 +45,6 @@ pr: <number, or none>
 ci_result: pending
 head_commit: <full sha, or none>
 date: YYYY-MM-DD
-plan: <plan file name, or none>
-results: <results file name, or none>
 models:
   - {skill: preflight, role: main, model: <exact model ID>, effort: <number>}
 ---
@@ -59,7 +57,7 @@ models:
 
 ## Commits
 
-- `<full sha>` (trim): <what it holds>
+- `<full sha>`: <what it holds>
 
 ## Fixes
 
@@ -112,7 +110,7 @@ None.
   | `conflict` | The branch conflicts with `<base>` |
   | `not reached` | The run stopped before CI had a result for the branch as it is now |
 
-- A `Commits` line's brackets hold `leftover`, `trim`, `checks`, `fix`, or `undo`.
+- `Commits` lists this skill's own commits, but not the leftovers it commits for the user: they hold work the systems check never saw, so they count as commits since.
 - A `Fixes` line's brackets hold the CI check, the behavior's ID for a fix `/systems-check` made, or `trim`; `behavior` or `no behavior change`; and `reviewed`, `not reviewed`, or `undone`.
 - `CI checks` lists every check that failed at any point. `Result` is `failed`, `passed`, or `not finished`.
 - `App address` copies the results file, and this skill takes no screenshots.
@@ -191,7 +189,7 @@ It holds these lines, each only when true:
 - "<n> behaviors were not tested, and <n> are not built yet.", which counts `pending` ones as not tested;
 - "<n> steps still need a person.", counted from the results file's `Steps left to you`, when there are any;
 - "The systems check did not finish.", when the results file is `in-progress`;
-- "Checked at `<short sha>`, <n> commits since.", when commits followed `checked_commit`. Count `git log --oneline <checked_commit>..HEAD --not origin/<base>` without those under this record's `Commits`; a `leftover` commit does count, because it holds work the check never saw. When `checked_commit` is no longer in the branch, write "Checked on an older version of this branch.";
+- "Checked at `<short sha>`, <n> commits since.", when commits followed `checked_commit`. Count `git log --oneline <checked_commit>..HEAD --not origin/<base>` without those under this record's `Commits`. When `checked_commit` is no longer in the branch, write "Checked on an older version of this branch.";
 - "This branch was not systems-checked.", when there is no results file.
 
 With none of them, the section is removed.
@@ -254,7 +252,7 @@ Follow [/systems-check's reviewer section](../systems-check/SKILL.md#the-reviewe
 
 ## Committing
 
-Follow steps 1 to 5 of [/systems-check's Committing](../systems-check/SKILL.md#committing), with the files you edited or sorted, by name, and the subject the step gives. Then add the commit to the record.
+Follow steps 1 to 5 of [/systems-check's Committing](../systems-check/SKILL.md#committing), with the files you edited or sorted, by name, and the subject the step gives. Then add the commit to the record, unless it holds leftovers.
 
 When a commit cannot be made, this replaces what that section says to do, and a hook that fails on a test left failing counts as such a case. Never leave this skill's own edits behind, because the next run would take them for the user's. Unstage them, delete any file you created, and undo your edits, but only yours: the user may have changed the same file meanwhile. When `git diff HEAD -- <path>` shows nothing but your edits, run `git restore <path>`; otherwise reverse them with Edit. When you cannot tell them apart, leave the file, list it under `Left uncommitted`, and report it. Then:
 
