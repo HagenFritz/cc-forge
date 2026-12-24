@@ -377,7 +377,7 @@ The user replies with a verb and a card ID
   `## Changes`, and moves the card's `Status:`.
 - **Before acting on any verb, `keep` included,** look for a review document
   (`docs/reviews/*.md`) whose `target:` is the branch. Read only its `status:` and the
-  finding whose `**Card:**` line names the card:
+  finding whose `**Card:**` line names the card and this work doc's file name:
   - **Its review is `in-progress`:** nothing is dispatched and no card changes, because the
     review reads and commits the same files. Say to finish `/deep-review` first.
   - **That finding is not `open`:** the review's verdict stands. Nothing is dispatched, and

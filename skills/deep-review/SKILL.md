@@ -134,7 +134,7 @@ Check each return as it comes in. It passes when it holds a `Findings: <n>` line
 
 **When all returns are in,** check that `git status --porcelain` prints nothing and that `HEAD` is still the sha in `round.md`. Otherwise something changed the branch during the review: stop, name each path and commit, and leave them as they are.
 
-**Deviation cards.** For each `open` D1 and D2 card in the work document that no finding covers yet, write a finding in the return format to `scope-observer.md` in the same folder, with a `Card:` line that holds its ID. Take the problem from its `Deviation`, not its `Reason`, and leave out `Confidence`.
+**Deviation cards.** For each `open` D1 and D2 card in the work document that no finding covers yet, write a finding in the return format to `scope-observer.md` in the same folder, with a `Card:` line that holds its ID and the work document's file name. A finding covers a card only when its `Card` line names both, because each plan's work document starts at D1-1. Take the problem from its `Deviation`, not its `Reason`, and leave out `Confidence`.
 
 ### Merging the findings
 

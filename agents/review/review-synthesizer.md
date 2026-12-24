@@ -48,7 +48,7 @@ A finding that looks wrong, too small, or about test code is not dropped. `/deep
 
 **Status:** `open`
 
-**Card:** [only for a finding that `scope-observer` raised: the card IDs it gives, e.g. D1-2]
+**Card:** [only for a finding that `scope-observer` raised: its `Card:` line as given, e.g. D1-2 in 2026-01-15-001-feat-12-label-filter-work.md]
 
 **Category:** [security | correctness | performance | architecture | duplication | maintainability | docs]
 

@@ -50,7 +50,7 @@ models:
 
 **Outcome:** <one line: what was changed, and what the covering tests showed>
 
-**Card:** D1-2
+**Card:** D1-2 in 2026-01-15-001-feat-12-label-filter-work.md
 
 <the synthesizer's fields: Category, Raised by, Confidence, and so on>
 
@@ -109,7 +109,7 @@ These go below `**Status:**`, in this order, each with a blank line before it:
 - **`Settled by`** says what decided the finding: `rule`, `quick fix`, `vote V3, 4-1` (the vote's number and its score), `test code only`, or `you`. Leave the line out while nothing has decided it, which includes a `needs-you` finding the user must decide. An `open` finding with this line is decided and not yet fixed.
 - **`Outcome`** is on every `done` and `needs-you` finding. For `done`, it says what was changed and what the covering tests showed, or names the fix that already solved it. For `needs-you`, it says what the user has to decide, or what was tried and what happened.
 - **`Skip reason`** is on every `wont-fix` finding: `<code> — <why>`.
-- **`Card`** is on a finding that came from the work document's deviation cards, and holds their IDs, with commas between.
+- **`Card`** is on a finding that came from the work document's deviation cards, and holds each one's ID and its work document's file name, with commas between.
 
 ### Skip reason codes
 
