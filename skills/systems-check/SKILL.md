@@ -209,7 +209,7 @@ Then fill in `Automated tests`, with `Judged at` as the new `HEAD`.
 Skip this phase when no behavior needs the UI: the address is `none`.
 
 1. Run `${CLAUDE_SKILL_DIR}/../stack/stack.sh check`.
-2. **It exits 0:** run `stack.sh up` with `run_in_background`, and wait for it to finish. It starts a stopped stack; on a running one it only resets the clock. When it says the stack was already running and the branch changes a dependency file or a migration, run `stack.sh restart` the same way. Then `stack.sh url` prints the address. Never fall back to a default local port, which may be another checkout.
+2. **It exits 0:** run `stack.sh up` with `run_in_background`, and wait for it to finish. It starts a stopped stack; on a running one it only resets the clock. When it says the stack was already running and the branch changes a dependency file or a migration, run `stack.sh restart` the same way. Wait at most 15 minutes for either one, because its installs and migrations have no limit of their own. After that, stop that background task by its ID, and the stack failed to start. Then `stack.sh url` prints the address. Never fall back to a default local port, which may be another checkout.
 3. **It exits non-zero:** use the address passed as an argument. Never use a production address. On one that is not this machine, agents only read, and what needs a write is a step for the user.
 4. **No address,** or the stack failed to start: every UI behavior is `not tested`, with the reason.
 
