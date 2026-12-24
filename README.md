@@ -1,6 +1,6 @@
 # cc-forge
 
-A personal reference collection of Claude Code skills and agents, built around a `/brainstorm → /blueprint → /work → /quick-review | /deep-review → [/review-sweep] → /review-walk → /systems-check → [/reflect] → /preflight → /land` loop with GitHub integration on top.
+A personal reference collection of Claude Code skills and agents, built around a `/brainstorm → /blueprint → /work → /deep-review → /systems-check → [/reflect] → /preflight → /land` loop with GitHub integration on top.
 
 This is a **personal showcase**, not a package. Browse, copy the folders or ideas you want into your own `~/.claude/`, and adapt them. The workflows are tuned to one person's setup.
 
@@ -14,11 +14,21 @@ ln -s /path/to/your/clone/cc-forge ~/.claude/skills/cc-forge
 
 Editing a file or pulling a commit is the deploy. `SKILL.md` edits are live immediately; agent, hook, and manifest changes need `/reload-plugins`.
 
+## Your rules
+
+`/work`, `/deep-review`, `/systems-check` and `/preflight` follow your own rules for how code is written and reviewed, and stop without them. Before you run any of the four, create `~/.claude/flight-rules/general.md` with at least one bullet. Each bullet is one rule that says what to do and when, for example:
+
+```markdown
+- When a script deletes files, print their names first.
+```
+
+You can add rules for one repo in `repos/<repo>.md` and for one agent in `agents/<agent-name>.md`, in the same folder. Both are optional, and the narrower rule wins. The [rule-files spec](skills/rule-files/SKILL.md) has the details.
+
 ## Skills
 
-Seven reference docs sit alongside the commands and are not invocable: [`skills/issue-log/SKILL.md`](skills/issue-log/SKILL.md), the spec for the "stamp" comments workflow skills post to the linked GitHub issue so its thread becomes a work log; [`skills/glossary/SKILL.md`](skills/glossary/SKILL.md), the format of the personal glossary the learning skills write; [`skills/walk-protocol/SKILL.md`](skills/walk-protocol/SKILL.md), the rules the three walks share; [`skills/review-protocol/SKILL.md`](skills/review-protocol/SKILL.md), the rules `/deep-review` and `/quick-review` share; [`skills/work-protocol/SKILL.md`](skills/work-protocol/SKILL.md), the work doc `/work` writes; [`skills/model-stamp/SKILL.md`](skills/model-stamp/SKILL.md), the `models:` field that records which model versions contributed to each workflow doc; and [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md), the scan for secrets that `/preflight` runs before it pushes.
+Eight reference docs sit alongside the commands and are not invocable: [`skills/issue-log/SKILL.md`](skills/issue-log/SKILL.md), the spec for the "stamp" comments workflow skills post to the linked GitHub issue so its thread becomes a work log; [`skills/glossary/SKILL.md`](skills/glossary/SKILL.md), the format of the personal glossary the learning skills write; [`skills/walk-protocol/SKILL.md`](skills/walk-protocol/SKILL.md), the rules the two walks share; [`skills/work-protocol/SKILL.md`](skills/work-protocol/SKILL.md), the work doc `/work` writes; [`skills/model-stamp/SKILL.md`](skills/model-stamp/SKILL.md), the `models:` field that records which model versions contributed to each workflow doc; [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md), the scan for secrets that `/preflight` runs before it pushes; [`skills/rule-files/SKILL.md`](skills/rule-files/SKILL.md), how [your rules](#your-rules) are read and which one wins; and [`skills/vote-protocol/SKILL.md`](skills/vote-protocol/SKILL.md), the five-agent vote that settles a question without asking you.
 
-Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`, `/quick-review`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/review-walk`, `/review-sweep`, and the two other walks). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
+Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/brainstorm-walk`, `/blueprint-walk`). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
 
 ### Core workflow
 
@@ -29,10 +39,7 @@ Skills are named by what they do to an artifact: producers take the name of what
 | `/blueprint` | Turns a description or requirements doc into an implementation plan grounded in repo patterns | Requirements are roughly defined and you need a technical approach in units |
 | `/blueprint-walk` | **Optional.** Walks a plan one unit at a time with a plain-English teach moment, then accept / modify / remove / add term / skip. `remove` tombstones without renumbering; `add term` captures to the glossary without losing your place. Writes `**Reviewed:**` inline so it's resumable | You want to understand or correct a plan before any code is written |
 | `/work` | Executes a plan unit by unit: one Opus subagent per unit, strictly serial, with the orchestrator reviewing each diff and committing. Posts one issue comment per run. Records a work doc in `docs/work/` — changes, decisions, and deviation cards from a blind scope observer that flags but never blocks. Writes no tests and runs no suite | You have a plan and want it implemented |
-| `/deep-review` | Exhaustive multi-agent code review; writes a review doc | Complex, risky, or large changes |
-| `/quick-review` | The lite sibling of `/deep-review`: a fixed roster of correctness + simplicity, plus at most one language reviewer picked by the diff's dominant extension (files changed, not lines). Same review doc, so the downstream skills consume it unchanged. Reviews what's checked out here — never creates a worktree or switches branches | A small diff where the full fleet is overkill |
-| `/review-walk` | Walks a review doc one finding at a time (P1 → P2 → P3 → P4) as compact cards with a plain-text implement / defer / wont-fix / term / explain line; reads the cited code at each card and recommends a reply, side by side with the sweep's Fable call when there is one (agree, split, or Fable needs you); won't-fix replies read `3 <n>`, and a bare `3` accepts a won't-fix recommendation on a card with one call; updates `Status:` inline; defer files a tracking issue on the spot; writes no tests; `/review-walk batch` lists the walk-and-Fable agreed calls first and applies them on one yes; commits each fix as its own local commit and stamps the branch's full review roll-up on the issue | You have a `docs/reviews/*.md` and want to act on it |
-| `/review-sweep` | **Optional.** Takes the quick wins from a review doc unattended: reads the cited code, implements only the cheap-and-certain findings (Small+high at any tier, Small+medium or non-architecture Medium+high at P1/P2) and every P4 nit it is sure of, closes reviewer misreads, already-fixed problems, ones tracked elsewhere, and ones whose only fix is test code `wont-fix`, recommends won't-fix on real findings it judges should not be fixed, and leaves the rest `open` with a `**Sweep:**` reason. The review policy (the required global `~/.claude/review-policy.md` plus an optional per-repo `review-policy.local.md`) closes never-fix matches at P3/P4 and unlocks always-fix ones; a read-only Fable `second-opinion` then adds a recommend-only `**Fable:**` line to each finding left open. Writes no tests. Zero prompts; commits its fixes as one local commit and never pushes | You want the cheap-and-certain fixes applied before walking the rest by hand |
+| `/deep-review` | Reviews the branch checked out here and settles everything it finds, with zero prompts. Up to 14 reviewers run; then your rules, a tiny safe fix, or a five-agent vote settles each finding. Makes the fixes, one local commit per finding so you can revert any of them, and has a reviewer read those that change behavior. What only you can decide is listed for you. Writes one document per branch to `docs/reviews/`; a later run reviews only what changed since. Never pushes | After `/work` and before `/systems-check`; again after more commits |
 | `/systems-check` | Tests what the branch was meant to do, with zero prompts. Applies the [test policy](skills/systems-check/test-policy.md) to the tests around the changes, starts the app through `/stack`, and has testing agents try every agreed behavior in your Chrome, through Claude in Chrome. Fixes what fails, at most two tries each, and has a reviewer read the fixes. The agents are signed in as you, but never send or post anything or type credentials, and only read mail and calendar; steps they may not do are listed for you. Writes a results file to `docs/tests/`; never runs the suite and never pushes | After review and before `/preflight` |
 | `/compound` | Documents a recently solved problem so the knowledge compounds | Right after solving something non-obvious |
 | `/compact-prep` | Writes a fresh-agent handoff doc to `docs/handoff/` and prints the `@`-reference to paste after `/compact` | Context is getting full and you want the next session to resume cleanly |
@@ -93,7 +100,7 @@ GitHub skills shell out to `gh`; have it installed and authenticated.
 | `/term-add` | Captures a term into `~/.claude/glossary.md`: normalizes it (typos fixed, glossary casing), drafts a two-sentence plain-English definition, an example, a near-miss, and a related term, and prints the entry back. Never asks you to define it | You hit a word you don't know |
 | `/term-quiz` | Quizzes you with Leitner spaced repetition (boxes at 1/3/7/14/30/90 days): overdue terms first, question type escalating with the box, Claude grades on meaning, state written back per item. Misses get a multiple-choice scaffold after grading and a re-ask at the close | `/term-quiz [n]` (default 8). Intervals are minimum waits, so sporadic use is fine |
 
-The glossary is one unversioned file outside every repo, yours to hand-edit. The `add term` action in `/brainstorm-walk`, `/blueprint-walk`, and `/review-walk` writes to it through `/term-add`.
+The glossary is one unversioned file outside every repo, yours to hand-edit. The `add term` action in `/brainstorm-walk` and `/blueprint-walk` writes to it through `/term-add`.
 
 ## Agents
 
@@ -102,21 +109,22 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 | Category | Agents | Purpose |
 |---|---|---|
 | `research/` | best-practices-researcher, framework-docs-researcher, git-history-analyzer, issue-intelligence-analyst, learnings-researcher, repo-research-analyst, stand-up-doc-reader, stand-up-email-reader | External docs, git archaeology, issue analysis, institutional learnings, repo conventions, and `/stand-up`'s cited-fact readers |
-| `review/` | adversarial-reviewer, architecture-strategist, code-simplicity-reviewer, correctness-auditor, data-integrity-guardian, pattern-recognition-specialist, performance-oracle-{python,typescript}, python-reviewer, reliability-engineer, review-synthesizer, second-opinion, security-sentinel-{python,typescript}, typescript-reviewer | Review specialists across correctness, security, performance, architecture, reliability, simplicity, and language idioms, the synthesizer that writes the review doc, and `/review-sweep`'s read-only Fable second opinion |
-| `workflow/` | lint, scope-observer, session-doc-reader, session-event-reader, session-reflector, spec-flow-analyzer | Linting, per-unit scope observation, spec/flow analysis, and `/reflect`'s session readers and reflector |
+| `review/` | adversarial-reviewer, architecture-strategist, code-simplicity-reviewer, consistency-reviewer, correctness-auditor, data-integrity-guardian, performance-oracle-{python,typescript}, python-reviewer, reliability-engineer, reuse-reviewer, review-synthesizer, security-sentinel-{python,typescript}, typescript-reviewer | Review specialists across correctness, security, performance, architecture, reliability, data safety, simplicity, reuse, consistency, and language idioms, and the synthesizer that merges their findings into the review doc |
+| `vote/` | generalist, maintainer, pragmatist, risk-officer, user-advocate | The five members of a vote, each judging one question from a different role |
+| `workflow/` | browser-tester, lint, scope-observer, session-doc-reader, session-event-reader, session-reflector, spec-flow-analyzer | `/systems-check`'s browser tester, linting, per-unit scope observation, spec/flow analysis, and `/reflect`'s session readers and reflector |
 
 ## Typical flows
 
 **Feature development** (bracketed steps optional; the primary checkout stays on `main`):
 ```
-/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-walk] → /tree <issue> → /work → /quick-review | /deep-review → [/review-sweep] → /review-walk → /systems-check → [/reflect] → /preflight → /land
+/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-walk] → /tree <issue> → /work → /deep-review → /systems-check → [/reflect] → /preflight → /land
 ```
 
 Each step that changes files commits its own work locally, so review runs on the branch with no PR and `/systems-check` tests reviewed code. Only `/preflight` pushes. CI first runs on the PR it opens, and again on each fix it pushes.
 
 **Multi-feature initiative:**
 ```
-/initiative → /blueprint <workstream> → /work → review → /systems-check → /preflight → /land → /initiative <path>   # repeat per workstream
+/initiative → /blueprint <workstream> → /work → /deep-review → /systems-check → /preflight → /land → /initiative <path>   # repeat per workstream
 ```
 
 `/tree` puts the issue's branch in its own worktree directory and moves the session into it; `/land` tears down its `/stack` and removes the worktree on merge.
@@ -125,7 +133,7 @@ Each step that changes files commits its own work locally, so review runs on the
 
 ```
 skills/          Slash commands (one SKILL.md per skill)
-agents/          Subagents grouped by category (research/review/workflow)
+agents/          Subagents grouped by category (research/review/vote/workflow)
 hooks/           Hook scripts + hooks.json (auto-wired when the plugin loads; declares attn's session emitter)
 .claude-plugin/  Plugin manifest (makes the symlinked clone load as forge@skills-dir)
 scripts/         sync-workflows.sh (run by the git pre-commit hook; regenerates .devin/workflows/); backfill-models.cjs (one-time backfill of the models: field; a dry run unless --write is given)

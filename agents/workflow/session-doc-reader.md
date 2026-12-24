@@ -20,7 +20,7 @@ You never receive the main session's own account of the work, and you never ask 
 Read each doc with `Read`, in parts with `offset` and `limit` if it is long. Take events only from these fields:
 
 - **work** docs: every `D` card under `## Deviations` (`### D<severity>-<n>: <title>`). One event per card, with its severity, `**Category:**` and `**Status:**` (`open | kept | reverted | fixed`) in `what`.
-- **review** docs: every finding (`### P<tier>-<n>: <title>`). One event per finding, with its tier and `**Status:**` (`open | done | wont-fix | needs-you`) in `what`, plus its `**Outcome:**` or `**Skip reason:**` when present. `needs-you` means it waits for the user. Older docs may also carry a `**Sweep:**` line; include it when present.
+- **review** docs: every finding (`### P<tier>-<n>: <title>`). One event per finding, with its tier and `**Status:**` (`open | done | wont-fix | needs-you`) in `what`, plus its `**Outcome:**` or `**Skip reason:**` when present. `needs-you` means it waits for the user. Older docs may also use the statuses `in-progress` and `deferred`, and carry a `**Sweep:**` line; include it when present.
 - **plan** and **brainstorm** docs: every unit or requirement whose `**Reviewed:**` is `modified` or `retired`.
 
 Nothing else in a doc is an event. Never describe a doc from its file name, path or date. A doc you could not read goes in `notRead`.
