@@ -234,7 +234,7 @@ A log you cannot read, such as an outside service's, is reported with its link, 
 For each fix:
 
 1. Make the smallest one. Update a test only when the branch changed the behavior on purpose, by the standard in [/systems-check's step 4](../systems-check/SKILL.md#step-4-resolve). Never change what was agreed.
-2. Run the failed step locally, when Phase 5 allows it. When the fix changes how the code behaves, also run the tests that cover it, under [/systems-check's rules for test runs](../systems-check/SKILL.md#phase-3-automated-tests). When no test covers it or none can run, say so in the note.
+2. When Phase 5 allows local runs, run the failed step. When the fix changes how the code behaves, also run the tests that cover it, under [/systems-check's rules for test runs](../systems-check/SKILL.md#phase-3-automated-tests). When local runs are not allowed, no test covers it, or none can run, say so in the note and let CI decide.
 3. When either fails, undo the edit. That try is used.
 4. [Commit](#committing) it as `fix: <what was fixed> (preflight)`, and list it under `Fixes`. Whenever you are unsure whether it changes behavior, it does.
 
