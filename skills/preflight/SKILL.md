@@ -127,7 +127,7 @@ None.
 
 ## Phase 3: Leftovers
 
-Skip this phase when the tree is clean. Otherwise sort the uncommitted paths:
+Skip this phase when the tree is clean. Otherwise run `git reset -q`, so that what the user had staged is sorted like the rest, then sort the uncommitted paths:
 
 - **Changed or deleted tracked files** are committed, except images.
 - **New files** are committed only when the plan, the work document or the results file accounts for them.

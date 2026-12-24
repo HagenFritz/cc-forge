@@ -294,7 +294,7 @@ One commit per fix. The files are the ones you edited for it, by name.
 1. Run `git status --porcelain`. Restore or remove, by name, only paths that are plainly test output, such as snapshots, caches, coverage, and reports, or that you saw a test run create or change. Leave any other path you did not edit, keep it out of the commit, and name it in the report.
 2. Write the message to a temp file outside the repo with the Write tool: the subject `fix: <what was fixed> (systems-check)`, or the one Phase 3 gives, then the session's attribution lines.
 3. Apply [the secret guard](../secret-guard/SKILL.md) to those files.
-4. Run `git add <file1> <file2> ...`, then `git commit -F <temp-file>`. One plain command per Bash call, no heredocs.
+4. Run `git add <file1> <file2> ...`, then `git commit -F <temp-file> -- <file1> <file2> ...`, so nothing else that is staged goes in. One plain command per Bash call, no heredocs.
 5. When the commit fails, fix what the hook names and commit once more. But when the hook fails on a test deliberately left failing, never fix and retry: stop the run at once with the edits in place, as [step 7](#step-7-commit) says.
 
 A guard hit, or a second failed commit, means it cannot be made. For a behavior's fix, unstage and undo it, and record the behavior as `still broken`, with the reason. For Phase 3's fixes and tests, stop as [step 7](#step-7-commit) says; after a guard hit, tell the user to leave the flagged file out.
