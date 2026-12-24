@@ -153,7 +153,7 @@ The caller's document holds one `## Votes` section. attn parses it, so keep ever
   | `needs you, no winner` | Nothing won |
 
 - **The table** has one row per member, always all five, in the order above. `Your call?` is the member's `User decides` answer. A member that never answered has `unknown`, `none`, `none` and `Did not answer.` in the last four columns.
-- **Write a record once all its members have returned,** in number order, before `### Skipped`. Never write a partial one. After an interrupted run, hold any vote that has no record again from the start. A run-off named in a `Result` line keeps that number.
+- **Write a record as soon as all its members have returned.** Keep the records sorted by number, before `### Skipped`. Never write a partial one. After an interrupted run, hold any vote that has no record again from the start. A run-off named in a `Result` line keeps that number.
 - **When several records share a `For`,** the one with the highest number stands.
 - With no votes, write `None.` under `## Votes`. With nothing skipped, write `None.` under `### Skipped`.
 - The caller stamps the members in its document's `models:` field, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp).
