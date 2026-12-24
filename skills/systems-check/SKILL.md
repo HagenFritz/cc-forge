@@ -103,7 +103,7 @@ models:
 <What went wrong, what was tried and did not work, and anything the user should know.>
 ```
 
-- `status` is `in-progress` or `complete`. `checked_commit` is the last commit whose behavior the run covered: `HEAD` when the file is created, each time a result is written, and at the end. Reopening the file for a rerun does not move it. On a rerun, when a code file changed since `checked_commit`, by a commit this skill did not make, belongs to no behavior's `Files`, nobody retests it: keep `checked_commit` where it was for the whole run, the end included, and name the file in the note.
+- `status` is `in-progress` or `complete`. `checked_commit` is the last commit whose behavior the run covered: `HEAD` when the file is created, each time a result is written, and at the end. Reopening the file for a rerun does not move it. On a rerun, a code file that someone else's commit changed since `checked_commit`, and that no behavior lists under `Files`, is retested by nobody. Then keep `checked_commit` where it was for the whole run, the end included, and name the file in the note.
 - `Result` is exactly one of:
 
   | Result | Meaning |
