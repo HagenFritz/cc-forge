@@ -70,6 +70,8 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **Strictly serial:** one worker at a time. Dispatch is asynchronous, so serialization is the orchestrator's job: wait for the worker's completion notification, finish reviewing its diff, and wait for the observer to return before dispatching the next unit. Commit-per-unit in a shared tree makes concurrent workers a race; unit N+1's brief needs unit N's digest anyway.
 
+   **The user's rules:** read the general and repo rule files now, before any agent starts, per [the rule-files spec](../rule-files/SKILL.md#reading-them), which says when to stop. A later session that dispatches a worker reads them again first.
+
    For genuinely large plans needing persistent inter-agent communication (agents challenging each other's approaches, shared coordination across 10+ tasks), see Swarm Mode below which uses Agent Teams.
 
 5. **Create the Work Doc**
@@ -103,7 +105,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - The instruction to ignore any `Test scenarios` field left by an older plan; this run writes no tests.
    - Any resolved `Deferred to Implementation` questions bearing on this unit, plus the plan's `Scope Boundaries` as explicit non-goals.
    - The instruction to follow the repo's `CLAUDE.md` conventions.
-   - The instruction to write comments and docstrings per the review policy's line in `~/.claude/review-policy.md`, quoted verbatim: "comments and docstrings, trimmed to what an agent needs: a non-obvious why the code cannot show, still true next month".
+   - **The `rules` value**, per [the rule-files spec](../rule-files/SKILL.md#who-gets-them), in every worker dispatch, like the model-stamp line below.
    - In a worktree, the instruction to change files only with `Edit` or `Write` and to run one plain command per `Bash` call — no heredocs, no chained commands, no `git` inside `$(…)` — since the worktree isolation check refuses those forms.
    - The instruction never to edit the plan file; the orchestrator owns it.
    - The instruction to run the System-Wide Check (below) before returning.
@@ -245,7 +247,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 5. **Display Work Summary**
 
-   The run's output ends here. Print the work doc's `## Changes` table and its total line — the terminal copy may truncate a long table; the doc never does. Every **File** cell is the full absolute filesystem path shown verbatim in backticks, never a repo-relative path and never a markdown link whose visible text is relative: the terminal renders only a link's visible text, so a relative path there is neither clickable nor resolvable in the user's editor. The columns and their sources are [the spec's](../work-protocol/SKILL.md#changes).
+   The run's output ends here. Name the rule files read on one line, then print the work doc's `## Changes` table and its total line — the terminal copy may truncate a long table; the doc never does. Every **File** cell is the full absolute filesystem path shown verbatim in backticks, never a repo-relative path and never a markdown link whose visible text is relative: the terminal renders only a link's visible text, so a relative path there is neither clickable nor resolvable in the user's editor. The columns and their sources are [the spec's](../work-protocol/SKILL.md#changes).
 
    Close with [the spec's `/work` one-liner](../work-protocol/SKILL.md#terminal-one-liners) as the final line.
 
