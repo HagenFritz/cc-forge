@@ -225,7 +225,7 @@ One passing check proves nothing: others can register first. When no workflow is
 Wait until every check has finished, so one push can carry every fix. For each red check, read the failed steps: `gh run view <run-id> --log-failed`, with the run ID from the check's link, saved to a temp file outside the repo that you delete afterwards. Then find its cause:
 
 - **Already known:** every failure in it is a test under `Left failing`, or a behavior already listed as `still broken`. Leave it red. When it also holds others, handle only those.
-- **Not the branch:** the diff does not explain it, or it fails the same way on `<base>` (`gh run list --branch <base> --workflow <name>`), or it was cancelled or timed out. Rerun it once: `gh run rerun <run-id> --failed`, then wait until `gh run view <run-id> --json attempt,status` shows the new attempt. One rerun per check name, ever. When it fails again, or cannot be rerun, report it and leave the unrelated code alone.
+- **Not the branch:** the diff does not explain it, or it fails the same way on `<base>` (`gh run list --branch <base> --workflow <name>`), or it was cancelled or timed out. Rerun it once: `gh run rerun <run-id> --failed`, then wait at most 5 minutes for `gh run view <run-id> --json attempt,status` to show the new attempt; one that never shows cannot be rerun. One rerun per check name, ever. When it fails again, or cannot be rerun, report it and leave the unrelated code alone.
 - **The branch:** it gets two different fixes per check name, ever, even when its error changes.
 
 A log you cannot read, such as an outside service's, is reported with its link, not guessed at.
