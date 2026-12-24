@@ -235,9 +235,9 @@ Follow [the review-protocol spec](../review-protocol/SKILL.md#verifying-the-revi
 **Stamp the linked issue:** follow [the review-protocol spec](../review-protocol/SKILL.md#the-review-written-stamp) — it owns when the `review-written` stamp fires (and the clean-review and fallback cases that post none), the shared body below the marker heading, and the posting command. This review's filled template:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"deep-review","event":"review-written","paths":["docs/reviews/<filename>"]} -->
+<!-- cc-forge-log v1: {"skill":"deep-review","event":"review-written","docs":["<filename>"]} -->
 
-### 🔍 /deep-review — review written
+### 🔍 Deep review
 ```
 
 #### Step 3: Summary Report

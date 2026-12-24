@@ -184,8 +184,8 @@ gated the same way in every walk.
 
 **Withdrawal tombstones in place.** An item that should not be built keeps its
 identifier, its position, and its body; only its state line and a strikethrough mark it
-retired. Never delete the block and never renumber — other items cite identifiers, and
-issue stamps compose keys from them. **The strikethrough must not touch the identifier
+retired. Never delete the block and never renumber — other items and other docs cite
+identifiers. **The strikethrough must not touch the identifier
 the anchor depends on**: open it after the ID, never around the whole line, or the walk
 can no longer find its own tombstone.
 
@@ -272,9 +272,8 @@ posts nothing; a walk the user deliberately ends early does reach it and does st
 with the unwalked items counted in the unreviewed line. Counts come from the summary,
 so they describe the whole doc rather than this session's slice.
 
-Every walk's marker carries `paths` naming the walked doc. **No walk carries a
-`**Doc:**` field** — that field belongs to skills that produce a document, and a walk
-produces none; the walked path rides in `paths` instead.
+Every walk's marker carries `docs` holding the walked doc's file name. The body never
+names the doc.
 
 Issue-number resolution (including the silent skip when none resolves), posting
 mechanics, marker encoding, and failure posture are defined in

@@ -362,9 +362,9 @@ not treat it as the lighter action.
 1. Ask the user why the requirement should not be built.
 2. Claim the requirement `pending` (6c).
 3. **Tombstone in place — never delete the bullet, never renumber.** Requirements
-   cross-reference each other by ID, plans cite them in `**Requirements:**` fields, and
-   issue stamps carry those citations. Deleting the bullet or shifting IDs invalidates
-   all three. The requirement keeps its position, its `R`-ID, and its full text.
+   cross-reference each other by ID, and plans cite them in `**Requirements:**` fields.
+   Deleting the bullet or shifting IDs invalidates both. The requirement keeps
+   its position, its `R`-ID, and its full text.
 
    The tombstone is a strikethrough of the requirement's **descriptive text only**, plus
    the state block:
@@ -491,23 +491,25 @@ failure handling are defined in [the issue-log spec](../issue-log/SKILL.md).
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"brainstorm-walk","event":"brainstorm-walk-complete","paths":["docs/brainstorms/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"brainstorm-walk","event":"brainstorm-walk-complete","docs":["<file>.md"]} -->
 
-### 🚶 /brainstorm-walk — walk complete
+### 🚶 Brainstorm walk
 
-**Summary:** <n> requirements walked — <n> accepted, <n> modified, <n> retired, <n> skipped
-**Unreviewed:** <n> skipped, <n> never reached, <n> left pending
-**Retired still cited:** <n> — <R4, R7> named elsewhere in the doc
-**Terms added:** <n> — <term, term, term>
+The requirements for <what is being built> have been read through, and <n> of the <n> changed. <The change that matters most, in one sentence.>
+
+<n> accepted as written, <n> modified, <n> retired, <n> not reviewed yet.
+
+Glossary terms added: <term, term, term>
 ```
 
 ```bash
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-Omit `**Retired still cited:**` when nothing was retired or nothing cites what was, and
-omit `**Terms added:**` when no term was captured. There is no `**Doc:**` field — the
-walk produces no document of its own, and the walked doc's path rides in `paths`.
+Changed means modified or retired; not reviewed means skipped, never reached, or left
+pending. When nothing changed, say so and drop the sentence about the change. Leave out a
+zero count, and the glossary line when no term was captured. Never say every requirement
+was read when some are not reviewed yet.
 
 ## Rules
 
@@ -523,8 +525,8 @@ walk produces no document of its own, and the walked doc's path rides in `paths`
   faster. The walk exists so each requirement is actually looked at; a shortcut that skips
   presentation defeats the point of running it.
 - **Never renumber, reorder, or delete a requirement**, and never add one. `R`-IDs are
-  load-bearing: other requirements cite them, plans cite them in `**Requirements:**`
-  fields, and issue stamps carry those citations forward.
+  load-bearing: other requirements cite them, and plans cite them in `**Requirements:**`
+  fields.
 - **Never normalize an `R`-ID prefix.** Both `- R7.` and `- **R7.**` are legal; a doc
   keeps whichever it uses, and anchors are built from the doc's own text (6a).
 - **Never edit a non-`R` section**, even when a verdict makes one stale. Retiring a

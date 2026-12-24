@@ -460,6 +460,12 @@ function groupDocs(group, roots, number, allowText) {
     .map(({ doc, linkedBy }) => ({ path: doc.path, kind: doc.kind, mtime: localIso(new Date(doc.mtimeMs)), linkedBy }))
 }
 
+// Keeps two plans on one issue from hiding each other. Retired per-unit stamps carry `paths`, not `docs`.
+function stampScope(event, fields) {
+  if (event === 'work-complete' || event === 'work-blocked') return [...(fields.docs || [])].sort().join('\0')
+  return fields.unit ? (fields.paths || []).find((p) => p.includes('docs/plans/')) || '' : ''
+}
+
 // `since` filters on updated_at, so created_at is re-checked per comment.
 function fetchStamps(repo, login, win) {
   const since = new Date(win.startMs).toISOString()
@@ -477,8 +483,7 @@ function fetchStamps(repo, login, win) {
     const { skill, event: rawEvent, ...fields } = marker
     const event = skill === 'review-walk' && rawEvent === 'walk-complete' ? 'review-walk-complete' : rawEvent
     const issue = Number(/\/issues\/(\d+)$/.exec(c.issue_url)?.[1])
-    const plan = fields.unit ? (fields.paths || []).find((p) => p.includes('docs/plans/')) || '' : ''
-    const key = [issue, skill, event, fields.unit ?? '', plan].join('\0')
+    const key = [issue, skill, event, fields.unit ?? '', stampScope(event, fields)].join('\0')
     const ms = Date.parse(c.created_at)
     if (!latest.has(key) || ms >= latest.get(key).ms) {
       latest.set(key, { issue, ms, stamp: { skill, event, createdAt: localIso(new Date(ms)), url: c.html_url, fields } })

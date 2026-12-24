@@ -62,7 +62,7 @@ path (`.md`), or empty (the current branch).
 - [ ] If on a different branch than the review target → hand off to the invoking skill's
       working-tree policy; do not proceed until the target's code is the code on disk
 - [ ] Check for a PR on the target with `gh pr view --json number`; no PR is the normal
-      case before `/push`, never a stop
+      case before `/preflight`, never a stop
 - [ ] When a PR exists, fetch its metadata with `gh pr view --json` for title, body,
       files, and linked issues
 - [ ] When none exists, build branch metadata instead: the changed-files list from
@@ -324,16 +324,20 @@ that spec's writer-fills-its-own-template convention.
 The body below the marker heading is the same in both, and nothing else belongs in it:
 
 ```markdown
-**Doc:** `docs/reviews/<filename>`
-**Findings:** <n> P1 / <n> P2 / <n> P3 / <n> P4
-**Dropped:** <n> by policy / <n> as preference
+The code has been reviewed and <n> problems were found; none are fixed yet. The most serious one <what it does to someone using the feature>.
 
-| Tier | Count | Issue | Category | Effort |
-|------|-------|-------|----------|--------|
-| P1   | <n>   | **P1-1: <short title>** — <one-line description> | <category> | <effort> |
-| P2   | <n>   | **P2-1: <short title>** — <one-line description> | <category> | <effort> |
-| P3   | <n>   | _<n> nice-to-haves: <one-line roll-up of themes> (full detail in the review doc)_ | — | — |
-| P4   | <n>   | _<n> nits: <one-line roll-up of themes> (full detail in the review doc)_ | — | — |
+<details><summary>What was found (<n>)</summary>
+
+| Severity | Count | Problem | Category | Effort to fix |
+|----------|-------|---------|----------|---------------|
+| Critical | <n> | **<short title>:** <one-line description> | <category> | <effort> |
+| Important | <n> | **<short title>:** <one-line description> | <category> | <effort> |
+| Minor | <n> | <one-line roll-up of themes> | — | — |
+| Nit | <n> | <one-line roll-up of themes> | — | — |
+
+Left out of the count: <n> ruled out by the review policy, <n> that were only a preference.
+
+</details>
 ```
 
 Compose the body, write it to a temp file with the Write tool, and post:
@@ -342,9 +346,10 @@ Compose the body, write it to a temp file with the Write tool, and post:
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-The table is the same one the completion report builds: every P1 and P2 gets its own row
-(copy them from the review doc's Summary), and P3s and P4s each collapse into one roll-up
-row.
+The rows are the ones the completion report builds, without finding IDs: every P1 (Critical)
+and P2 (Important) gets its own row, from the review doc's Summary, and P3s (Minor) and P4s
+(Nit) each collapse into one roll-up row. Leave out a tier with no findings, and the
+"Left out" line when both its counts are zero.
 
 ## The completion report
 
@@ -405,7 +410,7 @@ On a clean review there is no document to sweep or walk, so the block is one lin
 ````markdown
 ### Next Steps
 
-Run `/check`.
+Run `/systems-check`.
 ````
 
 ## Important: P1 Findings Block Merge

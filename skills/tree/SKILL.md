@@ -83,12 +83,11 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
 
 10. **Post an issue-log stamp on the GitHub issue.** Compose the body below, write it to a temp file with the Write tool, and post per [the issue-log spec](../issue-log/SKILL.md)'s posting rules:
     ```markdown
-    <!-- cc-forge-log v1: {"skill":"tree","event":"worktree-created","paths":["{absolute-worktree-path}"]} -->
+    <!-- cc-forge-log v1: {"skill":"tree","event":"worktree-created"} -->
 
-    ### 🌳 /tree — worktree created
+    ### 🌳 Tree
 
-    **Branch:** `{branch-name}`
-    **Worktree:** `{absolute-worktree-path}`
+    Work has started on {what the issue asks for, in a few plain words}, on branch `{branch-name}`.
     ```
     ```bash
     gh issue comment $ARGUMENTS --repo <owner>/<repo> --body-file <temp-file>
@@ -131,5 +130,5 @@ Before starting, use `TaskList` to find any lingering tasks and delete them all 
 - Always branch from the up-to-date default branch, never from arbitrary HEAD
 - The short description must be 2–4 words, kebab-case
 - One worktree per branch — never reuse an existing worktree for a new branch
-- Do NOT push the branch (that's what /push is for)
+- Do NOT push the branch (that's what /preflight is for)
 - Do NOT remove worktrees (that's what /land does on merge)

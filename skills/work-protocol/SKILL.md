@@ -13,7 +13,8 @@ disable-model-invocation: true
 
 # Work Protocol Specification (v1)
 
-`/work` writes one work document while it builds; no other skill reads it.
+`/work` writes one work document while it builds. `/preflight` reads it to see which
+uncommitted files the run accounts for, and `/reflect` reads it for friction.
 
 | Caller | Does | With the doc |
 |---|---|---|
@@ -33,12 +34,12 @@ every command; **the observer** means
 
 - **Deviations never leave the doc.** They never enter a PR body, are never stamped on the
   issue, and add no event to [the issue-log registry](../issue-log/SKILL.md). The work doc
-  is a local artifact; the stamps `/work` already posts are unchanged.
+  is a local artifact, and the one comment `/work` posts per run never mentions them.
 - **The observer flags and never blocks.** It never gates a commit, reverts, edits, or
   re-dispatches. Acting on a card is a human reply in `/work`.
 - **No "Unverified" section and no unchecked-line count.** A `Verification` line the
-  observer cannot check statically is skipped silently — `/check` covers behavior,
-  not this doc.
+  observer cannot check statically is skipped silently — `/systems-check` covers
+  behavior, not this doc.
 - **No interactive deviation walk.** Cards are resolved by a one-line reply, never walked.
 
 ## Prerequisites
@@ -402,4 +403,4 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **Deviations stay in the doc.** Never a PR body, never a stamp, never a new issue-log
   event.
 - **Only a user reply moves a card off `open`.**
-- **No other skill reads the doc.**
+- **Other skills only read the doc.**

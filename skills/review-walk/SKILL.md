@@ -448,23 +448,21 @@ finding.
 ### Commit the fix
 
 Each verdict that changed code is committed on its own, right after its `Status:` write, because
-`/check` stops on a dirty tree. Per finding rather than once at the summary: a walk resumes
+`/systems-check` stops on a dirty tree. Per finding rather than once at the summary: a walk resumes
 across sessions, and a summary-time commit could not tell an earlier session's edits from the
 user's hand edits. The commit is recorded nowhere in the doc.
 
 1. The finding's files are the paths you edited for this verdict, less any path in the session's
    dirty baseline (Step 2). None left → no commit; say the edited baseline files stay uncommitted.
-2. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to those
-   files. On any hit, commit nothing and name each file.
-3. Write the message to a temp file outside the repository with the Write tool: the subject
+2. Write the message to a temp file outside the repository with the Write tool: the subject
    `fix: <finding ID> <title> (review-walk)`, a blank line, then the session's attribution lines.
-4. Run `git add <file1> <file2> ...` with every one of the finding's files by name, deletions
+3. Run `git add <file1> <file2> ...` with every one of the finding's files by name, deletions
    included, then `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain
    command per Bash call, never a heredoc, never `--no-verify`.
-5. **When the commit fails**, report the error.
+4. **When the commit fails**, report the error.
 
-The receipt is `committed <sha>`. A guard hit, a failed commit, or a baseline file left out
-leaves those edits uncommitted, and `/check` stops until they are committed; say so in the
+The receipt is `committed <sha>`. A failed commit, or a baseline file left out,
+leaves those edits uncommitted, and `/systems-check` stops until they are committed; say so in the
 finding's one-line message.
 
 ### Skip reason format
@@ -553,13 +551,13 @@ After all findings are terminal:
 - Deferred findings with their issue URLs, one per line, derived by re-reading the doc's
   `Tracking:` lines — never from session memory.
 - **Uncommitted** — each finding whose code this session left uncommitted
-  ([Commit the fix](#commit-the-fix)), with its files: `/check` stops until they are committed.
+  ([Commit the fix](#commit-the-fix)), with its files: `/systems-check` stops until they are committed.
   Session-scoped, like Terms added. Omit when none.
 - **Terms added** — how many terms this session captured to `~/.claude/glossary.md`. This
   one *is* session-scoped: count the confirmation lines from Add term. A capture that
   reported the term was already present counts too. Omit the line when none.
 - Stamp the walk outcome (§6a).
-- Next step, one line: `/check`.
+- Next step, one line: `/systems-check`.
 
 ### 6a. Stamp the Walk Outcome
 
@@ -570,15 +568,12 @@ Issue-number resolution (including the skip when none resolves), posting mechani
 encoding, and failure handling are defined in [the issue-log spec](../issue-log/SKILL.md).
 
 Read [review-comment.md](review-comment.md) and compose the body from it — its buckets,
-layout, omissions, and the `by-design — per local review policy` redaction — then write it to
-a temp file with the Write tool and post:
+layout, omissions, and redaction of review-policy text — then write it to a temp file with
+the Write tool and post:
 
 ```bash
 gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 ```
-
-There is no `**Doc:**` field — the walk produces no document of its own, and the walked
-review doc's path rides in `paths`.
 
 ## Rules
 

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Issue-Log Stamp Specification (v1)
 
-The issue-log convention makes a GitHub issue's comment thread a reconstructable work log. Participating skills post **one comment per event** — a "stamp" — with a hidden machine-readable marker on line 1 and a human-readable body below. A reader (the `/stand-up` skill) parses the markers to rebuild what happened without inference.
+The issue-log convention makes a GitHub issue's comment thread a reconstructable work log. Participating skills post **one comment per stage run** — a "stamp" — with a hidden machine-readable marker on line 1 and a plain-language body below, written for someone who has only GitHub access. A reader (the `/stand-up` skill) parses the markers to rebuild what happened without inference.
 
 This file is the single source of truth for every rule that applies to more than one skill. Writer skills embed only their own filled-in stamp template inline and reference this spec for everything else. Never restate a shared rule in a writer skill — not even paraphrased.
 
@@ -16,14 +16,13 @@ This file is the single source of truth for every rule that applies to more than
 ```
 <!-- cc-forge-log v1: {"skill":"<skill>","event":"<event>"[, optional keys]} -->
 
-### <glyph> /<skill> — <short outcome>
+### <glyph> <plain name>
 
-**<Field>:** <one-liner>
-**<Field>:** <one-liner>
+<One plain sentence: what is different now. One or two more when the reader needs them.>
 
-<details><summary>Long content (optional)</summary>
+<details><summary>What the list holds (count)</summary>
 
-…anything long: lists, excerpts…
+- …
 
 </details>
 ```
@@ -31,7 +30,11 @@ This file is the single source of truth for every rule that applies to more than
 Rules:
 - The marker is **line 1** of the comment body, a **single line**, followed by a blank line. Never inside a code fence or blockquote.
 - The marker is an index, not the content: counts and keys in the JSON; lists and prose in the human section.
-- Long content goes in `<details>` (blank line required after `<summary>` for inner markdown to render).
+- The heading is the glyph and plain name from the [registry](#event-registry) and nothing else: no slash command, no outcome.
+- The first line under the heading is a plain sentence about what is different now, never a field label or a count alone.
+- **No local paths in the body**: no worktree path, no path to a workflow doc under `docs/`, no path outside the repo. Code files are named by their repo-relative path. A workflow doc's file name goes in the marker's `docs` only.
+- Name each unit, finding or requirement by what it is, never by its ID alone; the IDs point into a doc the reader cannot open.
+- A list longer than a few lines goes in `<details>` (blank line required after `<summary>` for inner markdown to render).
 - Comment bodies cap at 65,536 characters; truncate the human section if ever near it, never the marker.
 
 ## Marker schema (v1)
@@ -47,35 +50,41 @@ Optional keys:
 
 | Key | Type | Meaning |
 |---|---|---|
-| `unit` | string | Dedupe key for per-unit events: ordinal + title read from the plan's checkbox heading at stamp time, e.g. `"3: Retrofit /blueprint and /brainstorm stamps"`. Never the in-session task title. |
+| `docs` | array | File names of the workflow docs this event produced or relies on, with no folder, e.g. `["2026-07-21-001-feat-issue-log-standard-plan.md"]`. On `work-complete` and `work-blocked`, exactly one name: the plan the run built, or the spec or todo file when there is no plan (see [Dedupe semantics](#dedupe-semantics)). |
 | `followup` | bool | Marks the stamp as follow-up material for the daily reviewer |
-| `blocked_by` | array | Refs gating a follow-up, each `owner/repo#N` |
-| `paths` | array | Local doc/worktree paths this event produced or relies on. `unit-complete`/`unit-blocked` stamps always include the plan path (scopes `unit` dedupe across plans). |
+| `blocked_by` | array | Refs gating a follow-up or a blocked run, each `owner/repo#N` |
 | `pr` | number | PR number for pr events |
 | `tracking` | string | `owner/repo#N` of a tracking issue this event created |
+
+**Retired keys.** Writers no longer emit these; readers still accept them on stamps already
+posted, which are never rewritten. `paths` (array) held local doc and worktree paths; `docs`
+replaces it. `unit` (string) held a plan unit's ordinal and title on the retired per-unit
+`work` events.
 
 **Versioning:** additive-only within v1 — new optional keys, new event names, and new skills never bump the version. A **v2** is required only when an existing key's meaning or read type changes (e.g. `tracking` string → array). Readers skip unknown versions with a warning.
 
 ## Event registry
 
-| Skill | Event | Glyph | Payload fields (human section) |
+"Folded" means inside `<details>`; keys in parentheses go in the marker. A row that gives only the opening leaves the layout to the writer's own template.
+
+| Skill | Event | Glyph and plain name | Human section, opening sentence first |
 |---|---|---|---|
-| brainstorm | `requirements-written` | 🧠 | Doc path, full requirements list (direct port from the doc) |
-| brainstorm-walk | `brainstorm-walk-complete` | 🚶 | Summary line + counts of requirements accepted, modified, retired, skipped; terms added to the glossary |
-| blueprint | `plan-written` | 📋 | Plan path, unit count, every unit enumerated with a one-sentence summary |
-| blueprint-deepen | `plan-deepened` | 🔬 | Plan path, sections-deepened count, short summary, questions resolved, major restructures |
-| blueprint-walk | `blueprint-walk-complete` | 🚶 | Summary line + counts of units accepted, modified, retired, skipped; terms added to the glossary |
-| tree | `worktree-created` | 🌳 | Branch, worktree path (also in `paths`) |
-| work | `unit-complete` | 🔨 | **Did** (always), **Solved** (only when a problem was solved) |
-| work | `unit-blocked` | ⚠️ | **Blocked:** reason; optional `blocked_by` |
-| deep-review | `review-written` | 🔍 | Severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 and P4 roll-up rows) + the dropped-count line |
-| quick-review | `review-written` | ⚡ | Same shape as deep-review's row: severity counts + the findings table from the terminal summary (per-P1/P2 rows, P3 and P4 roll-up rows) + the dropped-count line |
-| review-walk | `review-walk-complete` | 🚶 | The review roll-up over every finding in the doc, sweep- and walk-decided: summary counts, still-open count, Fixed / Deferred / Skipped buckets with each finding's status detail, P4s collapsed per bucket, local review-policy text redacted; tracking refs for deferred items filed as issues; terms added to the glossary |
-| review-sweep | `sweep-complete` | 🧹 | Counts implemented (code landed only) / skipped / surfaced (marker keys); doc path; a **P4:** tally line when the run decided any P4; surfaced findings listed as "id: title — reason" in the body, local review-policy text redacted |
-| side-quest | `side-quest-filed` | 🧭 | What was found, tracking-issue link (`tracking`, `followup:true`) |
-| push | `pr-created` | 🚀 | PR link (`pr`), one-line summary |
-| land | `pr-merged` | ✅ | 2-3 sentence summary of what landed + follow-ups (`pr`) |
-| reflect | `reflection-written` | 🪞 | Doc path, friction count, files the C items propose to change |
+| tree | `worktree-created` | 🌳 Tree | Work has started, and the branch it is on |
+| brainstorm | `requirements-written` | 🧠 Brainstorm | What was agreed to build; every requirement, folded (`docs`) |
+| brainstorm-walk | `brainstorm-walk-complete` | 🚶 Brainstorm walk | How the requirements changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
+| blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts; each part in one sentence, folded (`docs`) |
+| blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
+| work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
+| work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
+| deep-review | `review-written` | 🔍 Deep review | How many problems were found and what the most serious one does; the findings table and the dropped counts, folded (`docs`) |
+| quick-review | `review-written` | ⚡ Quick review | Same as deep-review's row (`docs`) |
+| review-sweep | `sweep-complete` | 🧹 Review sweep | How many problems were fixed and how many still need a person (`docs`, and the counts `implemented` (code landed only), `skipped`, `surfaced`) |
+| review-walk | `review-walk-complete` | 🚶 Review walk | How many of the problems found are fixed and how many are still open (`docs`, `followup:true` when any is deferred) |
+| systems-check | `systems-check-complete` | 🧪 Systems check | What was tested, and whether it works (`docs`) |
+| preflight | `preflight-complete` | 🚀 Preflight | What is still broken, if anything, then the PR and how CI ended (`docs`, `pr` when one exists) |
+| land | `pr-merged` | ✅ Land | What shipped, in 2-3 sentences; follow-ups (`pr`) |
+| side-quest | `side-quest-filed` | 🧭 Side quest | What was found, and a link to its tracking issue (`docs`, `tracking`, `followup:true`) |
+| reflect | `reflection-written` | 🪞 Reflect | How many things got in the way this session, and the files it proposes to change (`docs`) |
 
 **Renamed events.** `review-walk`'s event was `walk-complete` before it was renamed to
 `review-walk-complete` for consistency with its two sibling walks. Stamps already posted
@@ -86,16 +95,16 @@ names through the skill renames precisely so history stays readable.
 
 **Retired events.** `test-plan-written` (`test-plan`), `test-plan-walk-complete`
 (`test-plan-walk`), and `tests-run` (`test-plan-run`, with a `scope` key of `auto` or
-`browser`) are no longer written. Stamps already posted to GitHub keep those events and
-that key and are never rewritten.
+`browser`) are no longer written. Neither are `unit-complete` and `unit-blocked` (`work`,
+one per plan unit), `pr-created` (`push`, and before its renames `open-pr`, `pr` and
+`ship`), or `plan-deepened` (`blueprint-deepen`, earlier `deepen-blueprint`). Stamps already
+posted to GitHub keep their events and keys and are never rewritten.
 
 Event names are these exact strings. New events join this table before any skill emits them.
 
-Document-producing skills (brainstorm, blueprint, blueprint-deepen, deep-review, side-quest, review-sweep, and reflect) start the human body with a `**Doc:**` field holding the repo-relative doc path, and carry the same path in the marker's `paths`.
-
 ## Encoding rules
 
-- The marker line must never contain `--` outside its own delimiters — it can terminate the HTML comment early and expose the marker. When serializing string values (including `unit` titles), replace **every** occurrence, including runs: `---` → `- - -`, `Add --verbose flag` → `Add - -verbose flag`. This applies to the marker line only; the body below it may contain `--` freely.
+- The marker line must never contain `--` outside its own delimiters — it can terminate the HTML comment early and expose the marker. When serializing string values (including `docs` file names), replace **every** occurrence, including runs: `---` → `- - -`, `Add --verbose flag` → `Add - -verbose flag`. This applies to the marker line only; the body below it may contain `--` freely.
 - Marker string values are JSON: escape embedded double quotes and backslashes so the payload parses under a strict JSON parser — the reader skips unparseable stamps.
 
 ## Issue-number resolution
@@ -104,7 +113,7 @@ Precedence, evaluated top-down; first hit wins:
 
 1. Explicit argument to the skill
 2. Branch name: split on `/`, second segment if a positive integer (`feat/57/issue-log-stamps` → 57)
-3. PR body: any GitHub closing-keyword reference (`close`/`fix`/`resolve` and their variants, followed by `#N`), or a `Related to #N` line. **Read-only** — skills parse these, never write a closing keyword into a body (see [push's pr-template.md](../push/pr-template.md): `Related to #N` is the only issue line a skill writes).
+3. PR body: any GitHub closing-keyword reference (`close`/`fix`/`resolve` and their variants, followed by `#N`), or a `Related to #N` line. **Read-only** — skills parse these, never write a closing keyword into a body (see [preflight's pr-template.md](../preflight/pr-template.md): `Related to #N` is the only issue line a skill writes).
 4. Doc frontmatter (`issue:` in side-quest docs)
 5. Issue established in session context (e.g. via `/triage-issue`) — last resort: a number derived from the branch or PR always outranks a remembered one, so a stale earlier issue never wins over the branch you're on.
 
@@ -114,13 +123,24 @@ If nothing resolves, **skip the stamp silently** — no error, no prompt. Skills
 
 ## Posting
 
+- **What may leave the machine.** This covers everything a skill posts: comments, PR titles and bodies, issue text, and images. It never contains raw log or error output (describe the error in your own words), tokens or other credentials, local or internal addresses, personal data, or text from the user's private rules, such as the review policy. Put any `@name` or tag in backticks, since a bare one notifies whoever owns that account, and never put a closing keyword before an issue number.
 - Compose the full body as text, write it to a temp file with the Write tool, and post with `gh issue comment <n> --repo <owner>/<repo> --body-file <temp-file>`. **Never inline the body in shell** — no `--body "…"`, no heredocs: ported free text (requirements, findings, defer reasons) can contain quotes, backticks, or a line that is literally `EOF`, and none of it may ever be shell-parsed.
 - All stamps post **unconfirmed** — composed, written to the temp file, and posted without a preview step.
 - **Failure is never fatal and never silent**: if the comment fails after the skill's real work succeeded, report one line — `couldn't stamp #<n>: <reason>` — plus the manual command, and continue. Closed issues accept comments; locked ones don't.
 
+### Screenshots
+
+- The main session opens every image before posting it. Images show seeded data only, never the user's real mail, calendar or files; one that shows them, or breaks the rule on what may leave the machine, is not posted.
+- **None goes to a public repo.** Attach only when `gh repo view <owner>/<repo> --json visibility -q .visibility` prints `PRIVATE` or `INTERNAL`; on any other output, or an error, post without images.
+- Add one `--attach '<file>#<alt text>'` per image to the posting command, which needs push access. Alt text is a few plain words you write yourself, letters, digits and spaces only, because the shell parses it. For the same reason the file name holds only letters, digits and hyphens before its extension; rename one that does not fit. Do not reference the images in the body; `gh` appends them.
+- If posting with images fails, post the same comment once more without them, adding a sentence that the screenshots could not be attached. If that fails too, the failure rule above applies.
+
 ## Dedupe semantics
 
-Writers never dedupe; re-runs may emit duplicate events (re-running `/push` after a PR close, worktree recreate, resumed `/work` re-stamping a unit). Concurrent sessions are safe by construction — comments are append-only. The **reader** applies latest-wins per `(skill, event, unit)`, scoping `unit` by the plan path carried in `paths`.
+Writers never dedupe; re-runs may emit duplicate events (re-running `/preflight`, worktree recreate, a resumed `/work`). Concurrent sessions are safe by construction — comments are append-only. The **reader** applies latest-wins per issue and `(skill, event)`, narrowed for `/work` so that two plans on one issue do not hide each other:
+
+- `work-complete` and `work-blocked`: also by the file names in `docs`.
+- The retired `unit-complete` and `unit-blocked`: also by `unit` and the plan path in `paths`.
 
 ## Reader contract
 
@@ -130,19 +150,25 @@ Consumers (the `/stand-up` skill) must:
 2. Keep only comments whose author is the authenticated login **and** whose first line matches `^<!-- cc-forge-log v(\d+): (\{.*\}) -->$` — both checks, always (quote-replies copy raw markers into human comments).
 3. Dispatch on the version capture; skip unknown versions and unparseable JSON with a one-line warning, never fail the run.
 4. Apply latest-wins dedupe as above.
-5. Treat `paths` values as machine-scoped: check existence before presenting; label dead paths ("worktree removed" / "not on this machine").
+5. Accept both `docs` and the retired `paths`. Both are machine-scoped: a `docs` name is looked up under the repo's `docs/` folders, a `paths` value is used as written. Check existence before presenting; label dead ones ("worktree removed" / "not on this machine").
 
 ## Worked example
 
-A `/work` stamp for unit 3 of a plan, posted to issue #57:
+A `/work` stamp at the end of a run, posted to the plan's issue:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"work","event":"unit-complete","unit":"3: Retrofit /blueprint and /brainstorm stamps","paths":["docs/plans/2026-07-21-001-feat-issue-log-standard-plan.md"]} -->
+<!-- cc-forge-log v1: {"skill":"work","event":"work-complete","docs":["2026-07-21-001-feat-board-label-filter-plan.md"]} -->
 
-### 🔨 /work — unit 3: Retrofit /blueprint and /brainstorm stamps
+### 🔨 Work
 
-**Did:** Added plan-written stamp after issue creation; brainstorm stamps only when an issue is known in session.
-**Solved:** Plan stamps fired before the issue existed — moved the stamp after the optional issue-creation step.
+The board can now be filtered by label, and the filter stays on after a refresh. It has not been reviewed or tested yet.
+
+<details><summary>What was built in each part (2)</summary>
+
+- **Label filter:** a menu above the board shows only the tasks with the chosen labels.
+- **Remembering the filter:** the chosen labels are kept in the page address, so a refresh or a shared link keeps them.
+
+</details>
 ```
 
 Round-trip check: the REST API returns this body byte-identical; the reader regex captures version `1` and valid JSON.

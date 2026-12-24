@@ -1,6 +1,6 @@
 ---
 name: work
-description: Execute work plans unit-by-unit through orchestrated dispatch — the main session briefs one Opus subagent per implementation unit (strictly serial), reviews each diff, has the scope observer flag deviations from the plan, commits, stamps the issue, and records every unit in a work doc under docs/work/ carrying a rolling digest of prior units into every next brief; the orchestrator never writes code itself
+description: Execute work plans unit-by-unit through orchestrated dispatch — the main session briefs one Opus subagent per implementation unit (strictly serial), reviews each diff, has the scope observer flag deviations from the plan, commits, and records every unit in a work doc under docs/work/ carrying a rolling digest of prior units into every next brief, then posts one issue comment for the run; the orchestrator never writes code itself
 argument-hint: "[plan file, specification, or todo file path]"
 ---
 
@@ -62,9 +62,9 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    `/work` has one execution mode: **orchestrated dispatch**. The main session is the orchestrator; every implementation unit — including in a single-unit plan — is built by a dispatched subagent. There is no inline mode and no parallel mode.
 
-   **The orchestrator** (this session) briefs workers, reviews their diffs, dispatches the scope observer, commits, stamps, updates plan checkboxes, maintains the digest, and is the sole writer of the work doc. It **never writes code** — no exceptions: a typo or drive-by fix spotted while reviewing a diff rides the next worker's brief as an addendum, or gets a micro-dispatch of its own when no units remain. One absolute rule is followable; "except trivial" invites drift.
+   **The orchestrator** (this session) briefs workers, reviews their diffs, dispatches the scope observer, commits, updates plan checkboxes, maintains the digest, posts the run's issue comment, and is the sole writer of the work doc. It **never writes code** — no exceptions: a typo or drive-by fix spotted while reviewing a diff rides the next worker's brief as an addendum, or gets a micro-dispatch of its own when no units remain. One absolute rule is followable; "except trivial" invites drift.
 
-   **The worker** — `Agent` with `model: "opus"` and `subagent_type: "general-purpose"` — implements exactly one unit in the shared working tree, runs the System-Wide Check (see Phase 2), and returns its report. It writes no tests — `/check` handles them after review. Workers never touch git and never post stamps.
+   **The worker** — `Agent` with `model: "opus"` and `subagent_type: "general-purpose"` — implements exactly one unit in the shared working tree, runs the System-Wide Check (see Phase 2), and returns its report. It writes no tests — `/systems-check` handles them after review. Workers never touch git and never post stamps.
 
    **The observer** — `Agent` with `subagent_type: "forge:workflow:scope-observer"` — audits each unit's diff against its plan fields and returns deviation cards. It flags and never blocks. Its dispatch contract, what it may and may not see, and its failure handling are [the work-protocol spec's](../work-protocol/SKILL.md#the-scope-observer).
 
@@ -95,7 +95,6 @@ This command takes a work document (plan, specification, or todo file) and execu
      - Mark task completed; check the plan checkbox
      - Append to the digest (see below)
      - Update the work doc and write the unit's observed marker (see below)
-     - Stamp the unit on the issue (see below)
    ```
 
    **The worker brief** must contain, and nothing may be left implicit:
@@ -126,7 +125,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **The digest** — after each review, record 1–3 bullets: decisions made, patterns established, gotchas hit. Cap ~4 lines per unit; when the run grows long, consolidate rather than append. The digest states *constraints on future work* ("auth helpers live in lib/auth, not per-route", "the fixtures assume UTC"), not a change log.
 
-   **Blocked units:** the worker reports; the orchestrator posts the `unit-blocked` stamp (below) and decides — continue with later units that don't depend on it, or stop and surface it.
+   **Blocked units:** the worker reports; the orchestrator decides — continue with later units that don't depend on it, or stop, post [the run's issue comment](#the-issue-comment), and surface it. Nothing is posted while the run goes on.
 
    **System-Wide Check** — run by the **worker** before it returns (the brief points here). Pause and ask:
 
@@ -141,37 +140,6 @@ This command takes a work document (plan, specification, or todo file) and execu
    **When to skip:** Leaf-node changes with no callbacks, no state persistence, no parallel interfaces. If the change is purely additive (new helper method, new view partial), the check takes 10 seconds and the answer is "nothing fires, skip."
 
    **When this matters most:** Any change that touches models with callbacks, error handling with fallback/retry, or functionality exposed through multiple interfaces.
-
-   **Issue-Log Stamps** — When a completed task finishes a plan implementation unit, post a `unit-complete` stamp to the tracked issue. Resolve the issue number and post per [the issue-log spec](../issue-log/SKILL.md) (in a worktree the branch-name segment is the common case; when nothing resolves, the spec's skip applies). A skipped or failed stamp never blocks marking the unit complete or continuing the loop.
-
-   Stamps are per plan unit, not per task or per commit: tasks split and merge relative to units, and small related units may land in one commit — post one stamp for each plan unit that reached completion. Compose the `unit` key by re-reading that unit's checkbox heading from the plan file at stamp time (ordinal + title) — never the in-session task title. `paths` carries the plan file path. Keep the body terse: the commit carries the diff; the stamp carries the recall value. Include **Solved:** only when a real problem was solved during the unit; omit the line otherwise.
-
-   Compose the body below, write it to a temp file with the Write tool, and post:
-
-   ```markdown
-   <!-- cc-forge-log v1: {"skill":"work","event":"unit-complete","unit":"<ordinal>: <title from plan checkbox heading>","paths":["<plan file path>"]} -->
-
-   ### 🔨 /work — unit <ordinal>: <title>
-
-   **Did:** <one-liner: what the unit delivered>
-   **Solved:** <one-liner: the problem solved — omit this line when none>
-   ```
-   ```bash
-   gh issue comment <n> --repo <owner>/<repo> --body-file <temp-file>
-   ```
-
-   When a unit stalls and work moves on or stops, post a `unit-blocked` stamp instead — a blocked unit never receives `unit-complete`. Include `blocked_by` in the marker only when concrete refs gate the unit; drop the key otherwise:
-
-   ```markdown
-   <!-- cc-forge-log v1: {"skill":"work","event":"unit-blocked","unit":"<ordinal>: <title from plan checkbox heading>","paths":["<plan file path>"],"blocked_by":["<owner>/<repo>#<n>"]} -->
-
-   ### ⚠️ /work — unit <ordinal> blocked: <title>
-
-   **Blocked:** <one-liner: what gates the unit and why work moved on>
-   ```
-   ```bash
-   gh issue comment <n> --repo <owner>/<repo> --body-file <temp-file>
-   ```
 
 2. **Incremental Commits**
 
@@ -216,9 +184,9 @@ This command takes a work document (plan, specification, or todo file) and execu
 
 4. **Write No Tests, Run No Tests**
 
-   - `/work` writes zero tests and runs no suite. `/check` handles the branch's tests after review, and the suite runs once in CI, on the PR `/push` opens after review and `/check`.
+   - `/work` writes zero tests and runs no suite. `/systems-check` handles the branch's tests after review, and the suite runs in CI, on the PR `/preflight` opens after review and `/systems-check`.
    - Each unit leaves the working tree buildable and lint-clean. That is the bar the worker owns.
-   - A change that breaks an existing test is caught by `/check` or in CI, not here.
+   - A change that breaks an existing test is caught by `/systems-check` or in CI, not here.
 
 5. **Track Progress**
    - Keep the task list updated as you complete tasks
@@ -237,7 +205,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    # Use linting-agent before pushing to origin
    ```
 
-   Do not run the test suite here. It runs once in CI, on the PR `/push` opens after review and `/check`.
+   Do not run the test suite here. It runs in CI, on the PR `/preflight` opens after review and `/systems-check`.
 
 2. **Consider Reviewer Agents** (Optional)
 
@@ -266,21 +234,72 @@ This command takes a work document (plan, specification, or todo file) and execu
    status: active  →  status: completed
    ```
 
-3. **Suggest Next Steps**
-   - Optionally run [`/doc-trim`](../doc-trim/SKILL.md) to trim the branch's comments and docs
-   - Review the committed branch: `/quick-review`, or `/deep-review` if the change is large or risky
-   - After review: [`/check`](../check/SKILL.md) to apply the test policy to the tests around the changes and go through the critical browser flows
-   - After `/check`: `/push` to push and open the PR — the suite runs once in CI, on that PR
+3. **Post the Issue Comment**
 
-4. **Display Work Summary**
+   Post it per [The Issue Comment](#the-issue-comment) below, unless this run already posted one when it stopped blocked.
+
+4. **Suggest Next Steps**
+   - Review the committed branch: `/quick-review`, or `/deep-review` if the change is large or risky
+   - After review: [`/systems-check`](../systems-check/SKILL.md) to apply the test policy to the tests around the changes and have agents test every agreed behavior
+   - After `/systems-check`: [`/preflight`](../preflight/SKILL.md) to trim the comments and docs, open the PR and see CI through, where the suite runs
+
+5. **Display Work Summary**
 
    The run's output ends here. Print the work doc's `## Changes` table and its total line — the terminal copy may truncate a long table; the doc never does. Every **File** cell is the full absolute filesystem path shown verbatim in backticks, never a repo-relative path and never a markdown link whose visible text is relative: the terminal renders only a link's visible text, so a relative path there is neither clickable nor resolvable in the user's editor. The columns and their sources are [the spec's](../work-protocol/SKILL.md#changes).
 
    Close with [the spec's `/work` one-liner](../work-protocol/SKILL.md#terminal-one-liners) as the final line.
 
-5. **Act on Replies**
+6. **Act on Replies**
 
    The user acts on a card by replying with a verb and its card ID. Which verbs a card takes, what each does, the pre-dispatch warning, and the revert brief's hunk rule are all [the spec's reply verbs](../work-protocol/SKILL.md#reply-verbs). What `/work` adds is the mechanics: a `fix` or `revert` dispatches an Opus worker like any unit, then review → commit → work-doc update, with no observer pass; the card's `Status:` moves once that commit lands, followed by [the `models:` stamp](../work-protocol/SKILL.md#the-model-stamp). It gets no issue stamp.
+
+### The Issue Comment
+
+One comment per run, posted when the run ends. How it ended picks the event:
+
+| How the run ended | Event | When it posts |
+|---|---|---|
+| Every unit is built | `work-complete` | Phase 4, step 3 |
+| It finished, but one or more units are still blocked | `work-blocked` | Phase 4, step 3 |
+| It stopped at a blocked unit that gates the rest | `work-blocked` | When it stops |
+
+Resolve the issue number and post per [the issue-log spec](../issue-log/SKILL.md). `docs` holds the file name of the input document. List every unit built so far, those an earlier run built included, each described by what it now does; with no plan units, list the tasks instead. Units the plan marks `retired` are not listed and do not count as blocked.
+
+Compose the matching body, write it to a temp file with the Write tool, and post:
+
+```markdown
+<!-- cc-forge-log v1: {"skill":"work","event":"work-complete","docs":["<input document file name>"]} -->
+
+### 🔨 Work
+
+<What the feature now does, in one or two plain sentences.> It has not been reviewed or tested yet.
+
+<details><summary>What was built in each part (<n>)</summary>
+
+- **<the part, in plain words>:** <one sentence on what it does>
+
+</details>
+```
+
+Include `blocked_by` only when an issue or PR is what blocks the run, and drop the last sentence and the folded list when nothing was built:
+
+```markdown
+<!-- cc-forge-log v1: {"skill":"work","event":"work-blocked","docs":["<input document file name>"],"blocked_by":["<owner>/<repo>#<n>"]} -->
+
+### ⚠️ Work
+
+<What is not built, and what blocked it, in one plain sentence.> <What is needed to go on.> What was built has not been reviewed or tested yet.
+
+<details><summary>What was built before that (<n>)</summary>
+
+- **<the part, in plain words>:** <one sentence on what it does>
+
+</details>
+```
+
+```bash
+gh issue comment <n> --repo <owner>/<repo> --body-file <temp-file>
+```
 
 ---
 
@@ -328,8 +347,8 @@ Most plans should use subagent dispatch from standard mode. Agent teams consume 
 ### Tests Come After the Code
 
 - `/work` writes no tests and runs no suite
-- `/check` deletes, updates, and writes tests once the units have landed and been reviewed
-- The suite runs once in CI, on the PR `/push` opens after review and `/check`
+- `/systems-check` deletes, updates, and writes tests once the units have landed and been reviewed
+- The suite runs in CI, on the PR `/preflight` opens after review and `/systems-check`
 
 ### Quality is Built In
 
@@ -353,7 +372,7 @@ Before creating PR, verify:
 - [ ] Linting passes (use linting-agent)
 - [ ] Code follows existing patterns
 - [ ] Commit messages follow conventional format
-- [ ] Run `/doc-trim` (optional), then review, then `/check`; `/push` opens the PR last
+- [ ] Review, then `/systems-check`; `/preflight` opens the PR last
 
 ## When to Use Reviewer Agents
 
@@ -372,7 +391,7 @@ For most features: linting + following patterns is sufficient.
 - **Analysis paralysis** - Don't overthink, read the plan and execute
 - **Skipping clarifying questions** - Ask now, not after building wrong thing
 - **Ignoring plan references** - The plan has links for a reason
-- **Writing tests here** - That is `/check`'s job, after review
+- **Writing tests here** - That is `/systems-check`'s job, after review
 - **Forgetting to track progress** - Update task status as you go or lose track of what's done
 - **80% done syndrome** - Finish the feature, don't move on early
 - **Over-reviewing simple changes** - Save reviewer agents for complex work

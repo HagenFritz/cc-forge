@@ -25,10 +25,10 @@ This skill does not implement code. It explores, clarifies, and documents decisi
 
 ## Interaction Rules
 
-1. **Ask one question at a time** - Do not batch several unrelated questions into one message.
+1. **Ask in rounds** - A round is about four related questions asked together. Unrelated questions go in separate rounds. Wait for the answers before composing the next round, and never ask what the code already answers.
 2. **Prefer single-select multiple choice** - Use single-select when choosing one direction, one priority, or one next step.
 3. **Use multi-select rarely and intentionally** - Use it only for compatible sets such as goals, constraints, non-goals, or success criteria that can all coexist. If prioritization matters, follow up by asking which selected item is primary.
-4. **Use the platform's question tool when available** - When asking the user a question, prefer the platform's blocking question tool if one exists (`AskUserQuestion` in Claude Code, `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
+4. **Use the platform's question tool when available** - Prefer the platform's blocking question tool if one exists (`AskUserQuestion` in Claude Code, which takes at most four questions, so one round is one call; `request_user_input` in Codex, `ask_user` in Gemini). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
 5. **Never self-certify readiness** - Before writing a requirements document, always ask at least one confirming question and receive a reply. Self-assessed clarity — no matter how detailed the description — is not sufficient to conclude intent is understood.
 
 ## Output Guidance
@@ -54,6 +54,7 @@ If the user references an existing brainstorm topic or document, or there is a m
 - Read the document
 - Confirm with the user before resuming: "Found an existing requirements doc for [topic]. Should I continue from this, or start fresh?"
 - If resuming, summarize the current state briefly, continue from its existing decisions and outstanding questions, and update the existing document instead of creating a duplicate
+- If the document has no sentence saying whose decisions its requirements are, confirm the existing ones in a round, then add the sentence and mark any the user did not confirm, per Phase 3
 
 #### 0.2 Assess Whether Brainstorming Is Needed
 
@@ -64,32 +65,31 @@ If the user references an existing brainstorm topic or document, or there is a m
 - Constrained, well-defined scope
 
 **If requirements are already clear:**
-Keep the interaction brief. Confirm understanding and present concise next-step options rather than forcing a long brainstorm. Only write a short requirements document when a durable handoff to planning or later review would be valuable. Skip Phase 1.1 and 1.2 entirely — go straight to Phase 1.3. Do not skip Phase 1.3; a confirming question is always required before writing the requirements doc (see Interaction Rule 5).
+Keep the interaction brief. Confirm understanding rather than forcing a long brainstorm. Only write a short requirements document when a durable handoff to planning or later review would be valuable. Read the code (Phase 1.1), skip Phase 1.2, and keep Phase 1.3 to one round. Do not skip Phase 1.3; a confirming question is always required before writing the requirements doc (see Interaction Rule 5).
 
 #### 0.3 Assess Scope
 
-Use the feature description plus a light repo scan to classify the work:
+Classify the work from the feature description, and correct the class once the code has been read:
 - **Lightweight** - small, well-bounded, low ambiguity
 - **Standard** - normal feature or bounded refactor with some decisions to make
 - **Deep** - cross-cutting, strategic, or highly ambiguous
 
-If the scope is unclear, ask one targeted question to disambiguate and then proceed.
+If the scope is still unclear after reading, settle it in the first round.
 
 ### Phase 1: Understand the Idea
 
-#### 1.1 Existing Context Scan
+#### 1.1 Read the Code
 
-Scan the repo before substantive brainstorming. Match depth to scope:
+Always do this before the first round, at every scope. How far to read follows the size of the work.
 
-**Lightweight** — Search for the topic, check if something similar already exists, and move on.
+- **Constraints:** the project instruction files (`CLAUDE.md`, `AGENTS.md`) that cover the area.
+- **Prior documents:** any brainstorm, plan, spec or issue on the topic.
+- **The behavior today:** read in full the files that implement it, and follow it to where it starts and to what depends on it.
+- **Something similar:** search for code that already does this or part of it, and read how it behaves.
 
-**Standard and Deep** — Two passes:
+Check each claim about what the code does or lacks before stating it or building a question on it. For a claim that something is missing, search under more than one name. Say what could not be confirmed.
 
-*Constraint Check* — Check project instruction files (`CLAUDE.md`) for workflow, product, or scope constraints that affect the brainstorm. If these add nothing, move on.
-
-*Topic Scan* — Search for relevant terms. Read the most relevant existing artifact if one exists (brainstorm, plan, spec, skill, feature doc). Skim adjacent examples covering similar behavior.
-
-If nothing obvious appears after a short scan, say so and continue. Do not drift into technical planning — avoid inspecting tests, migrations, deployment, or low-level architecture unless the brainstorm is itself about a technical decision.
+Read to learn how the product behaves, not to design the change. If the topic has no code yet, say so and continue.
 
 #### 1.2 Product Pressure Test
 
@@ -115,21 +115,19 @@ Before generating approaches, challenge the request to catch misframing. Match d
 
 #### 1.3 Collaborative Dialogue
 
-Use the platform's blocking question tool when available (see Interaction Rules). Otherwise, present numbered options in chat and wait for the user's reply before proceeding.
+Ask in rounds, per the Interaction Rules. The number of rounds follows the size of the work: one is often enough for Lightweight, a few for Standard, and as many as it takes for Deep.
 
 **Guidelines:**
-- Ask questions **one at a time**
+- Open the first round with what the code does today, in a few plain sentences
 - Prefer multiple choice when natural options exist
-- Prefer **single-select** when choosing one direction, one priority, or one next step
-- Use **multi-select** only for compatible sets that can all coexist; if prioritization matters, ask which selected item is primary
-- Start broad (problem, users, value) then narrow (constraints, exclusions, edge cases)
+- Start broad (problem, users, value) then narrow (constraints, exclusions)
+- Go into edge cases: empty, failed, repeated and simultaneous use, who may do it, and what happens to what already exists. Ask about the ones that apply here
 - Clarify the problem frame, validate assumptions, and ask about success criteria
-- Make requirements concrete enough that planning will not need to invent behavior
 - Surface dependencies or prerequisites only when they materially affect scope
 - Resolve product decisions here; leave technical implementation choices for planning
 - Bring ideas, alternatives, and challenges instead of only interviewing
 
-**Exit condition:** Continue until the user has confirmed their understanding of the intent OR explicitly indicates they want to proceed. The skill must not exit based on its own assessment that the idea is clear — a user reply confirming intent is required.
+**Exit condition:** ask another round while planning would have to invent behavior, scope or success criteria; end only on the user's confirming reply (Rule 5) or their say to proceed.
 
 ### Phase 2: Explore Approaches
 
@@ -190,9 +188,11 @@ models:
 ## Problem Frame
 [Who is affected, what is changing, and why it matters]
 
+All requirements are the user's decisions unless marked *(assumed)*.
+
 ## Requirements
 - R1. [Concrete user-facing behavior or requirement]
-- R2. [Concrete user-facing behavior or requirement]
+- R2. *(assumed)* [Concrete user-facing behavior or requirement the user did not decide]
 
 ## Success Criteria
 - [How we will know this solved the right problem]
@@ -220,6 +220,8 @@ models:
 [If `Resolve Before Planning` is not empty: `→ Resume /brainstorm` to resolve blocking questions before planning]
 ```
 
+**Decided or assumed.** Always keep the "All requirements are" sentence. A requirement is decided when the user asked for it, chose it, or confirmed it in a reply. Anything you filled in is assumed, however sensible. The mark goes right after the ID, or first in the bullet when there is no ID. When the user later confirms an assumed requirement, remove its mark.
+
 For **Standard** and **Deep** brainstorms, a requirements document is usually warranted.
 
 For **Lightweight** brainstorms, keep the document compact. Skip document creation when the user only needs brief alignment and no durable decisions need to be preserved.
@@ -243,8 +245,9 @@ Whether writing a new document or updating a resumed one, stamp `main` in `model
 
 If a document contains outstanding questions:
 - Use `Resolve Before Planning` only for questions that truly block planning
-- If `Resolve Before Planning` is non-empty, keep working those questions during the brainstorm by default
-- If the user explicitly wants to proceed anyway, convert each remaining item into an explicit decision, assumption, or `Deferred to Planning` question before proceeding
+- If `Resolve Before Planning` is non-empty, ask those questions now, in rounds, and update the document with the answers
+- If the user explicitly wants to proceed anyway, convert each remaining item into an explicit decision, an *(assumed)* requirement, or a `Deferred to Planning` question
+- If the user chooses to pause, leave the remaining items there and end as paused
 - Do not force resolution of technical questions during brainstorming just to remove uncertainty
 - Put technical questions, or questions that require validation or research, under `Deferred to Planning` when they are better answered there
 - Use tags like `[Needs research]` when the planner should likely investigate the question rather than answer it from repo context alone
@@ -252,77 +255,64 @@ If a document contains outstanding questions:
 
 ### Phase 4: Handoff
 
-#### 4.1 Present Next-Step Options
+Every run ends here, complete or paused: post the comment, print the closing summary, and stop. Never start `/blueprint`; it runs in a fresh session.
 
-Present next steps using the platform's blocking question tool when available (see Interaction Rules). Otherwise present numbered options in chat and end the turn.
+#### 4.1 Comment on the Issue
 
-If `Resolve Before Planning` contains any items:
-- Ask the blocking questions now, one at a time, by default
-- If the user explicitly wants to proceed anyway, first convert each remaining item into an explicit decision, assumption, or `Deferred to Planning` question
-- If the user chooses to pause instead, present the handoff as paused or blocked rather than complete
-- Do not offer `Proceed to planning` while `Resolve Before Planning` remains non-empty
+When a requirements document was written or updated and an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md), post the stamp once; otherwise skip it. Compose the body below, write it to a temp file with the Write tool, and post:
 
-**Question when no blocking questions remain:** "Brainstorm complete. What would you like to do next?"
+```markdown
+<!-- cc-forge-log v1: {"skill":"brainstorm","event":"requirements-written","docs":["<requirements-filename>"]} -->
 
-**Question when blocking questions remain and user wants to pause:** "Brainstorm paused. Planning is blocked until the remaining questions are resolved. What would you like to do next?"
+### 🧠 Brainstorm
 
-Present only the options that apply:
-- **Proceed to planning (Recommended)** - Run `/blueprint` for structured implementation planning
-- **Ask more questions** - Continue clarifying scope, preferences, or edge cases
-- **Done for now** - Return later
+We've agreed what <the feature> should do: <the behavior, in one plain sentence>.
 
-#### 4.2 Handle the Selected Option
+<details><summary>All <N> requirements</summary>
 
-**If user selects "Proceed to planning (Recommended)":**
+- **<What it covers, in plain words>:** <the requirement, in one sentence>
+- **<What it covers, in plain words>** (assumed): <the requirement, in one sentence>
 
-Immediately run `/blueprint` in the current session. Pass the requirements document path when one exists; otherwise pass a concise summary of the finalized brainstorm decisions. Do not print the closing summary first.
+</details>
+```
+```bash
+gh issue comment <issue-number> --repo <owner>/<repo> --body-file <temp-file>
+```
 
-**If user selects "Ask more questions":** Return to Phase 1.3 (Collaborative Dialogue) and continue asking the user questions one at a time to further refine the design. Probe deeper into edge cases, constraints, preferences, or areas not yet explored. Continue until the user is satisfied, then return to Phase 4. Do not show the closing summary yet.
+List every live requirement, in document order, leaving out any marked `retired`. When the run is paused, open instead with what is agreed so far and which questions still need an answer before planning.
 
-#### 4.3 Closing Summary
+#### 4.2 Closing Summary
 
-Use the closing summary only when this run of the workflow is ending or handing off, not when returning to the Phase 4 options.
-
-When complete and ready for planning, display:
+When ready for planning, print:
 
 ```text
-Brainstorm complete!
+Brainstorm complete.
 
-Requirements doc: docs/brainstorms/YYYY-MM-DD-NNN-<topic>-requirements.md  # if one was created
+Requirements doc: <absolute path> | not written
 
 Key decisions:
 - [Decision 1]
 - [Decision 2]
 
-Recommended next step: `/blueprint`
+Assumed, not decided by you:
+- [Assumed requirement; leave this block out when there are none]
+
+Next step, in a fresh session: /blueprint <absolute path, or with no document the decisions in a sentence or two>
 ```
 
-If the user pauses with `Resolve Before Planning` still populated, display:
+When paused, print:
 
 ```text
 Brainstorm paused.
 
-Requirements doc: docs/brainstorms/YYYY-MM-DD-NNN-<topic>-requirements.md  # if one was created
+Requirements doc: <absolute path> | not written
+
+Decided so far:
+- [Decision; leave this block out when a document was written]
 
 Planning is blocked by:
 - [Blocking question 1]
 - [Blocking question 2]
 
-Resume with `/brainstorm` when ready to resolve these before planning.
-```
-
-After displaying either summary, if a requirements document was written and an issue is resolvable per [the issue-log spec](../issue-log/SKILL.md)'s resolution precedence, post an issue-log stamp on it — envelope, posting, and skip/failure rules are the spec's; otherwise skip silently (the common case, since brainstorms usually precede the issue). Compose the body below, write it to a temp file with the Write tool, and post:
-
-```markdown
-<!-- cc-forge-log v1: {"skill":"brainstorm","event":"requirements-written","paths":["docs/brainstorms/<requirements-filename>"]} -->
-
-### 🧠 /brainstorm — <topic title>
-
-**Doc:** `docs/brainstorms/<requirements-filename>`
-**Requirements:**
-- R1. <requirement — port every requirement from the doc's Requirements section verbatim, not a selection>
-- R2. <…>
-```
-```bash
-gh issue comment <issue-number> --repo <owner>/<repo> --body-file <temp-file>
+To resume: /brainstorm <absolute path, or with no document the topic and the decisions so far>
 ```

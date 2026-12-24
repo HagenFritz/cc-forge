@@ -43,7 +43,7 @@ Every plan should contain:
 - Exact file paths for the work being proposed
 - Decisions with rationale, not just tasks
 - Existing patterns or code references to follow
-- Conformance checks under `Verification` that a read-only pass can confirm — files, symbols, greps, config — leaving behavior to `/check`
+- Conformance checks under `Verification` that a read-only pass can confirm — files, symbols, greps, config — leaving behavior to `/systems-check`
 - Clear dependencies and sequencing
 
 A plan is ready when an implementer can start confidently without needing the plan to write the code for them.
@@ -87,6 +87,8 @@ If a relevant requirements document exists:
 6. Do not silently omit source content — if the origin document discussed it, the plan must address it even if briefly. Before finalizing, scan each section of the origin document to verify nothing was dropped.
 
 **Walked requirements docs.** A doc that has been through `/brainstorm-walk` carries `**Reviewed:**` and `**Review note:**` lines indented inside its `R`-bullets. These are walk metadata, not requirement text — never carry them into the plan. A requirement marked `**Reviewed:** retired` (its text struck through, its `R`-ID kept) has been **deliberately withdrawn**: exclude it from the Requirements Trace and plan nothing for it. This is the one exception to rule 6 above — a retired requirement is not "silently omitted", it was explicitly removed by a human, and re-planning it would undo their decision. Note the exclusion in one line so the omission is visible. Every other `**Reviewed:**` value (`accepted`, `modified`, `skipped`, `pending`, or no line at all) means the requirement is live and planned as normal.
+
+**Assumed requirements.** When the document says its requirements are the user's decisions unless marked *(assumed)*, copy that sentence into the Requirements Trace and keep each mark right after its `R`-ID. Never add or drop a mark yourself. A document without that sentence is unmarked: carry no marks and leave the sentence out.
 
 If no relevant requirements document exists, planning may proceed from the user's request directly.
 
@@ -310,7 +312,7 @@ For each unit, include:
 - **Approach** - key decisions, data flow, component boundaries, or integration notes
 - **Technical design** - optional pseudo-code or diagram when the unit's approach is non-obvious and prose alone would leave it ambiguous. Frame explicitly as directional guidance, not implementation specification
 - **Patterns to follow** - existing code or conventions to mirror
-- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each symbol grep on whole words (`grep -w`), and limit every grep to the unit's own Files. A grep names only symbols or strings the plan already pins: existing names, or new names other code depends on. Check created or removed files with `ls` or `git`. When the unit deletes or moves a file, check that it is gone with a grep over the callers listed in Files instead. No test path appears in Files or Verification; callers that are tests are not listed, since [`/check`](../check/SKILL.md) finds and handles them. Behavioral outcomes do not belong here; `/check` covers them
+- **Verification** - checks that the change was made correctly: files exist, symbols or strings are present or gone, config is set. Write each line so it can be confirmed with read-only commands (`grep`, `ls`, `git`, file reads); the [scope observer](../work-protocol/SKILL.md#wrap-up-mode) checks them once at wrap-up and silently skips any line that would need project code run. Anchor each symbol grep on whole words (`grep -w`), and limit every grep to the unit's own Files. A grep names only symbols or strings the plan already pins: existing names, or new names other code depends on. Check created or removed files with `ls` or `git`. When the unit deletes or moves a file, check that it is gone with a grep over the callers listed in Files instead. No test path appears in Files or Verification; callers that are tests are not listed, since [`/systems-check`](../systems-check/SKILL.md) finds and handles them. Behavioral outcomes do not belong here; `/systems-check` covers them
 
 #### 3.6 Keep Planning-Time and Implementation-Time Unknowns Separate
 
@@ -367,7 +369,6 @@ type: [feat|fix|refactor]
 status: active
 date: YYYY-MM-DD
 origin: docs/brainstorms/YYYY-MM-DD-<topic>-requirements.md  # include when planning from a requirements doc
-deepened: YYYY-MM-DD  # optional, set later by blueprint-deepen when the plan is substantively strengthened
 models:
   - {skill: blueprint, role: main, model: <exact model ID>, effort: <number>}
 ---
@@ -384,8 +385,10 @@ models:
 
 ## Requirements Trace
 
+[Only when the origin doc says so, per 0.3: All requirements are the user's decisions unless marked *(assumed)*.]
+
 - R1. [Requirement or success criterion this plan must satisfy. With an origin doc, keep its R-IDs unchanged, gaps included]
-- R2. [Requirement or success criterion this plan must satisfy]
+- R2. *(assumed)* [Requirement or success criterion this plan must satisfy. The mark only where the origin doc has it]
 
 ## Scope Boundaries
 
@@ -559,20 +562,24 @@ Whether writing a new plan or updating an existing one, stamp `main` and each Ph
 Post the plan-written stamp once, immediately after writing the plan file, when an issue number is resolvable per [the issue-log spec](../issue-log/SKILL.md); skip it when none resolves. Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"blueprint","event":"plan-written","paths":["docs/plans/<plan-filename>"]} -->
+<!-- cc-forge-log v1: {"skill":"blueprint","event":"plan-written","docs":["<plan-filename>"]} -->
 
-### 📋 /blueprint — <plan title>
+### 📋 Blueprint
 
-**Doc:** `docs/plans/<plan-filename>` — <N> implementation units
-**Units:**
-1. <Unit name> — <one-sentence summary of what it will do>
-2. <Unit name> — <one-sentence summary of what it will do>
+There is now a plan to <what will be built, in plain words> in <N> parts. No code has been written yet.
+
+<details><summary>The <N> parts</summary>
+
+- **<Unit name, in plain words>:** <one sentence on what it will do>
+- **<Unit name, in plain words>:** <one sentence on what it will do>
+
+</details>
 ```
 ```bash
 gh issue comment <issue-number> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-Enumerate every implementation unit, in plan order.
+List every implementation unit, in plan order. When an updated plan is already partly built, replace the "No code" sentence with what is already built.
 
 #### 5.3 Report and Next Step
 
@@ -593,12 +600,10 @@ Then ask, using the platform's blocking question tool when available (see Intera
 
 **Options:**
 1. **Walk the plan with `/blueprint-walk`** - Step through each unit and accept, modify, or remove it before building
-2. **Run `/blueprint-deepen`** - Stress-test weak sections with targeted research
-3. **Start `/work`** - Begin implementing this plan in this session
+2. **Start `/work`** - Begin implementing this plan in this session
 
 Based on selection:
 - **`/blueprint-walk`** → Call `/blueprint-walk` with the plan path
-- **`/blueprint-deepen`** → Call `/blueprint-deepen` with the plan path
 - **`/work`** → Call `/work` with the plan path
 - **Other** → Treat the reply as revision notes, update the plan, then print the block again and ask again
 

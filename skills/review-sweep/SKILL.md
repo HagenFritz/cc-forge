@@ -34,8 +34,8 @@ unattended sibling of `/review-walk` — same doc, same `Status:` vocabulary, no
 ([3g](#3g-p4-nits)) and where the review policy decides (stage 1 row 4, [3d](#3d-the-implement-rule)).
 
 It produces no findings, re-reviews nothing, and writes and runs no tests. Its edits land as one
-local commit at the end of the run ([3i](#3i-commit)), because `/check` stops on a dirty tree.
-Verifying them is the user's next step, not the sweep's.
+local commit at the end of the run ([3i](#3i-commit)), because `/systems-check` stops on a
+dirty tree. Verifying them is the user's next step, not the sweep's.
 
 Typical flow: `/deep-review` → `/review-sweep` → `/review-walk` over what the sweep surfaced.
 
@@ -529,17 +529,15 @@ deleting a stale line is the user's job. Any line `/review-walk` later writes go
 After the second opinion, the touched set is committed as one commit. It runs last so every
 patch-based revert above still works on uncommitted edits. An empty touched set commits nothing.
 
-1. **Secret guard.** Apply [`/push`'s secret guard](../push/SKILL.md#phase-1-preflight) to the
-   touched set. On any hit, commit nothing and name each file in the report.
-2. Write the message to a temp file outside the repository with the Write tool: the subject
+1. Write the message to a temp file outside the repository with the Write tool: the subject
    `fix: apply review-sweep fixes (review-sweep)`, a blank line, then the session's attribution lines.
-3. Run `git add <file1> <file2> ...` with every touched-set path by name, then
+2. Run `git add <file1> <file2> ...` with every touched-set path by name, then
    `git commit -F <temp-file>`, then `git rev-parse HEAD` for `<sha>`. One plain command per Bash
    call, never a heredoc, never `--no-verify`. The touched set never holds a baseline-dirty path,
    so the commit carries the sweep's edits and nothing of the user's.
-4. **When the commit fails**, report the error.
+3. **When the commit fails**, report the error.
 
-A guard hit or a failed commit leaves the fixes uncommitted, and `/check` stops until they are
+A failed commit leaves the fixes uncommitted, and `/systems-check` stops until they are
 committed — the report says so plainly.
 
 ## Step 4: Status Update Protocol
@@ -703,14 +701,14 @@ members.
    that recovers it.
 
 10. **Commit receipt.** `Committed <sha>` plus the touched set listed as the files the sweep
-   edited, or `Nothing committed — no fixes landed`. On a secret-guard hit or a failed commit, the
-   hit files or the error, and one line that the fixes are uncommitted and `/check` stops until
+   edited, or `Nothing committed — no fixes landed`. On a failed commit, the
+   error, and one line that the fixes are uncommitted and `/systems-check` stops until
    they are committed.
 
 11. **Next steps.**
     - `/review-walk <absolute doc path>` — with the count it will walk (the recommended and surfaced
       findings together; the terminal ones are already decided).
-    - Then `/check`.
+    - Then `/systems-check`.
 
 **Zero implemented is a successful terminal state.** The report prints in full, the closes,
 recommendations, and surfaced findings carry the run's value, and nothing about the wording treats
@@ -726,22 +724,16 @@ mechanics, marker encoding, and failure handling are defined in
 Compose the body below, write it to a temp file with the Write tool, and post:
 
 ```markdown
-<!-- cc-forge-log v1: {"skill":"review-sweep","event":"sweep-complete","implemented":<n>,"skipped":<n>,"surfaced":<n>,"paths":["docs/reviews/<file>.md"]} -->
+<!-- cc-forge-log v1: {"skill":"review-sweep","event":"sweep-complete","implemented":<n>,"skipped":<n>,"surfaced":<n>,"docs":["<file>.md"]} -->
 
-### 🧹 /review-sweep — <n> implemented, <n> surfaced
+### 🧹 Review sweep
 
-**Doc:** docs/reviews/<file>.md
-**Implemented:** <n> — <P1-2, P3-1>
-**Won't fix:** <n> — <n> misread, <n> already-fixed, <n> tracked-elsewhere, <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
-**Recommended won't-fix:** <n> — <n> not-worth-it, <n> accepted-risk, <n> pre-existing, <n> by-design
-**Surfaced:** <n> — left open for a human
-**P4:** <n> — <n> implemented, <n> won't fix, <n> surfaced
+<n> of the <n> review problems looked at are now fixed, and <n> still need a person to decide. <n> were closed without a change.
 
-<details><summary>Surfaced findings</summary>
+<details><summary>Still open, with reasons (<n>)</summary>
 
-- **P2-1 <title>** — <Sweep: reason>
-- **P2-3 <title>** — recommend wont-fix: not-worth-it — <why>
-- **P3-4 <title>** — <Sweep: reason>
+- **<title>:** <why it was left open, in plain words>
+- **<title>:** suggested to leave as is, because <why>
 
 </details>
 ```
@@ -752,16 +744,16 @@ gh issue comment <issue> --repo <owner>/<repo> --body-file <temp-file>
 
 - The marker carries **counts only**: `implemented` is the `done` count, `skipped`
   is the `wont-fix` count, `surfaced` is the `open`-plus-`Sweep:` count, recommendations included.
-  Titles and reasons are free text that can carry `--`, so they live in the body. Prior-decision and
-  already-swept counts are body-only too — they are not this run's outcomes.
-- `**Won't fix:**` counts its codes from each close's `Skip reason:` line. It and
-  `**Recommended won't-fix:**` list only the codes with a non-zero count, and each line is omitted
-  when its count is zero. `**P4:**` is a tally of P4s already counted in the lines above, and is
-  omitted when this run decided none. The `<details>` list holds every finding left `open`, recommendations
-  included; drop the block when there are none.
-- A reason that quotes the local review policy (`by-design — review policy: …`) renders as
-  `by-design — per local review policy`, so the private rule text never reaches the issue.
-- With zero implemented the stamp still posts, reading `0 implemented, <n> surfaced`.
+  Titles and reasons are free text that can carry `--`, so they live in the body.
+- The opening sentence uses the same three counts, and "looked at" is their sum. Drop the
+  closed-without-a-change sentence when it is zero. With zero implemented the stamp still posts,
+  opening "None of the <n> review problems looked at were fixed".
+- The `<details>` list holds every finding this run left `open`, recommendations included; drop the
+  block when there are none. Turn each `Sweep:` token and code into plain words, and name another
+  finding by its title, not its ID.
+- Private rule text never reaches the issue, whether it comes from a `Sweep:` or a `Skip reason:`
+  line: anything drawn from the review policy (`review policy: …`, `policy — …`,
+  `per always-fix rule: …`) renders only as `per local review policy`.
 
 ## Rules
 
