@@ -50,8 +50,10 @@ every command; **the observer** means
 - A git repository. `git rev-parse --show-toplevel` resolves the repo root; `docs/work/`
   is always `<repo root>/docs/work/`. Inside a `/tree` worktree that is the worktree's own
   `docs/`.
-- `docs/work/` is gitignored, scratch under `docs/work/.raw/` included. Work docs are
-  local working artifacts, never committed.
+- `docs/work/` is kept out of git, scratch under `docs/work/.raw/` included. Work docs are
+  local working artifacts, never committed. Before creating one, run
+  `git check-ignore -q docs/work/x.md`; when it exits 1, add the line `docs/work/` to the
+  file `git rev-parse --path-format=absolute --git-path info/exclude` prints.
 
 ## The document
 
@@ -373,14 +375,17 @@ The user replies with a verb and a card ID
 - **A fix or revert commit is never observed.** The user ordered it, so the observer
   could only flag the correction itself. The orchestrator commits it, rewrites
   `## Changes`, and moves the card's `Status:`.
-- **Before dispatching a `fix` or `revert`,** look for a review document
+- **Before acting on any verb, `keep` included,** look for a review document
   (`docs/reviews/*.md`) whose `target:` is the branch. Read only its `status:` and the
   finding whose `**Card:**` line names the card:
-  - **That finding is not `open`:** the review's verdict stands, and nothing is dispatched.
+  - **Its review is `in-progress`:** nothing is dispatched and no card changes, because the
+    review reads and commits the same files. Say to finish `/deep-review` first.
+  - **That finding is not `open`:** the review's verdict stands. Nothing is dispatched, and
+    the card stays as it is.
     The reply names the finding, its `Status`, and its `Outcome` or `Skip reason`, and says
     that `/deep-review` is where to change it.
-  - **Otherwise** warn that the document describes the tree this is about to change, and
-    say so when its review is still `in-progress`. Then dispatch.
+  - **Otherwise** go on. Before a `fix` or `revert`, warn that the document describes the
+    tree this is about to change.
 - A verb that does not apply to the card is not acted on; the reply names the verbs that
   do.
 - **Silence leaves `open`.** No reply is ever inferred.

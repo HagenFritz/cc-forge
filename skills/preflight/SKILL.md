@@ -163,17 +163,14 @@ It holds these lines, each only when true:
 - one bullet per behavior the results file lists as `still broken`, and per test under `Left failing`: what does not work, and what was tried;
 - "<n> behaviors were not tested, and <n> are not built yet.", which counts `pending` ones as not tested;
 - "This branch was not systems-checked.", when there is no results file;
-- one bullet per finding the review document marks `needs-you`, or marks `done` by a fix [this skill's reviewer](#the-reviewer) had undone and nothing has fixed since. It starts "Needs a decision:", then says in plain words what is wrong and what the user has to decide. Leave out one that a bullet above already covers. Never give the finding's ID, and never mention a vote, a rule or a deviation from the plan.
+- "This branch was not reviewed.", when there is no review document. With one, "<n> commits were made after the review.", which counts the commits `git log --no-merges <reviewed_commit>..HEAD` lists, less those whose subject ends `(deep-review)`, `(systems-check)` or `(preflight)` and the reverts of those. When `reviewed_commit` is no longer in the branch, the line is "This branch changed after its review.";
+- one bullet per finding the review document marks `needs-you`, or marks `done` by a fix [this skill's reviewer](#the-reviewer) had undone and nothing has fixed since. It starts "Needs a decision:", then says in plain words what is wrong and what the user has to decide. Leave out one that a bullet above already covers. [The posting rules](../issue-log/SKILL.md#posting) say what is private, and when a security problem is only counted. Never give the finding's ID. A finding with a `Card` is written as [/deep-review writes it](../deep-review/SKILL.md#limits-on-every-step).
 
 With none of them, the section is removed.
 
 The section is everything from `<!-- still-broken -->` to `<!-- /still-broken -->`, laid out as in [pr-template.md](pr-template.md), directly under the `Related to` line, or at the top when there is none. To change it in an open PR, save the body with `gh pr view <pr> --json body --jq .body > <temp-file>` right before the change, replace, add or remove only that section in the file with Edit, and run `gh pr edit <pr> --body-file <temp-file>`. Every other character stays, ticked boxes included. Skip the edit when nothing changed.
 
-A section that is already there may come from another checkout, which holds a document this one lacks:
-
-- **No results file and no review document:** leave the section alone.
-- **Only the review document:** rewrite the "Needs a decision:" bullets, and leave every other line as it is.
-- **Only the results file:** rewrite every other line, and leave the "Needs a decision:" bullets as they are.
+A section that is already there may come from another checkout, which holds a document this one lacks. Rewrite only the lines whose document is here: the "Needs a decision:" bullets and the line about the review need the review document, every other line needs the results file.
 
 When the edit fails, say so in the report and go on.
 

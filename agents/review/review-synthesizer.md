@@ -29,7 +29,7 @@ Every return numbers its findings `F1`, `F2`, and so on. A closing `Model:` line
 
 Only these two kinds are dropped. Each gets a line under `## Dropped`.
 
-- **`protected path`**: the finding asks to delete, remove, move, archive, prune, clean up or gitignore a requirements document (`docs/brainstorms/*-requirements.md`) or anything under `docs/plans/` or `docs/solutions/`, whatever words it uses and whichever file it cites.
+- **`protected path`**: the finding asks to delete, remove, move, archive, prune, clean up or gitignore a requirements document (`docs/brainstorms/*-requirements.md`) or anything under `docs/plans/` or `docs/solutions/`, whatever words it uses and whichever file it cites. A finding about a secret or personal data in one of these files is never dropped.
 - **`preference`**: the finding is only a preference, with no harm, no measurable gain and no rule named behind it.
 
 A finding that looks wrong, too small, or about test code is not dropped. `/deep-review` settles those.
@@ -112,7 +112,8 @@ Change only `## Summary`, `## Issues` and `## Dropped`, with Edit. Replace a sec
 
 The document already holds findings from earlier rounds. Never change, renumber or remove any of them, or a `## Dropped` line, except as the next line says.
 
-- A finding that repeats one already there is merged into it: add the reviewer to its `Raised by` and change nothing else. When the diff shows that the code it is about has changed, it is a new finding instead, whose `Problem` names the old one.
+- A finding that repeats a `wont-fix` or `needs-you` one is merged into it: add the reviewer to its `Raised by` and change nothing else. When the diff shows that the code it is about has changed, it is a new finding instead, whose `Problem` names the old one.
+- A finding that repeats a `done` one is always a new finding, whose `Problem` names the old one: it says that the fix did not work.
 - New findings continue each tier's numbers and go after the last one of their tier.
 - Bring the `## Summary` table up to date with all findings, old and new.
 
@@ -120,12 +121,11 @@ The document already holds findings from earlier rounds. Never change, renumber 
 
 Do not return the document's text. Return:
 
-1. **Document**: the absolute path.
-2. **Accounted for**: one line for every numbered finding in every return, in this form. Every finding must be there exactly once.
+1. **Accounted for**: one line for every numbered finding in every return, in this form. Every finding must be there exactly once.
 
    ```
    correctness-auditor F1: P2-1
    reuse-reviewer F2: merged into P2-1
    python-reviewer F4: dropped, preference
    ```
-3. **Counts**: findings read, new in the document, merged, and dropped. The last three must add up to the first.
+2. **Counts**: findings read, new in the document, merged, and dropped. The last three must add up to the first.

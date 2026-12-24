@@ -143,7 +143,7 @@ A correction to a fix gets its own line, under the same finding. So does a commi
 One row per reviewer in the roster, in the roster's order.
 
 - **`Model`** is from the reviewer's latest entry in `models:`, or `-` when it never ran.
-- **`Fixed`, `Left alone` and `Waiting`** count the `done`, `wont-fix` and `needs-you` findings whose `Raised by:` names it. **`Dropped`** counts its lines under `## Dropped`. **`Raised`** is the four added up.
+- **`Fixed`, `Left alone` and `Waiting`** count the `done`, `wont-fix` and `needs-you` findings whose `Raised by:` names it. **`Dropped`** counts its lines under `## Dropped`. **`Raised`** is the four added up. Counts are filled in when the run ends; until then a new row has `-` in all five.
 - **A reviewer with nothing to count** has one of these under `Raised`, and `-` in the columns after it:
 
   | Value | Meaning |

@@ -46,7 +46,11 @@ All five vote on every question. Start new ones for each vote, and never continu
 
 Start the five members in one message. Run at most three votes at once. Change no code while a vote is running, because the members read the working tree.
 
-When agents fail to start because too many are running, start them again with fewer votes at once. When one vote alone still cannot start a member, count that member as a missing return.
+When agents fail to start because too many are running, start them again with fewer votes at once, at most three times. When one vote alone still cannot start a member, count that member as a missing return.
+
+### The time limit
+
+An agent gets 30 minutes. Nothing wakes you when one hangs, so start `sleep 1800` as a background command together with the agents. When it ends first, stop each agent still running with `TaskStop`, by its task ID, and count it as a missing return. When the agents finish first, stop the `sleep`.
 
 ### The brief
 
@@ -90,25 +94,18 @@ The brief never says who raised the question, how it was rated, what you think, 
 
 Replace a missing or invalid return once, with a fresh member of the same role and the same brief. When that one fails too, the vote goes on without the role. Never fill in or correct a vote yourself.
 
+**With fewer than three valid returns the vote has failed.** It has no result: write no record, and do not send the question to the user. The caller says what happens then.
+
 ## Reading the result
 
-Wait for every member, replacements included. Then take the first line that fits:
+Wait for every member, replacements included. When the vote has not [failed](#checking-a-return), take the first line that fits:
 
 1. **Three or more members say the user decides:** it goes to him, whatever the split.
 2. **An option has three or more votes:** it wins, however many members answered.
 3. **Two options lead:** each has at least one vote, and each has more than every option outside the two. Hold a run-off between them.
-4. **Anything else:** no winner, and it goes to him.
+4. **Anything else,** such as 2-1-1-1 or 2-1-1: no winner, and it goes to him.
 
-One or two members saying the user decides change nothing. The table shows them.
-
-| Votes | Outcome |
-|---|---|
-| 5-0, 4-1, 3-2, 3-1-1 | the leading option wins |
-| 2-2-1 | run-off |
-| 2-1-1-1, 1-1-1-1-1 | goes to him, no winner |
-| four answers: 4-0, 3-1 | the leading option wins |
-| four answers: 2-2 | run-off |
-| four answers: 2-1-1 | goes to him, no winner |
+One or two members saying the user decides change nothing. The record shows them.
 
 ### The run-off
 

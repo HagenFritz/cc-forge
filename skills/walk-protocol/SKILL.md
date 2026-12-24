@@ -64,8 +64,7 @@ never when the last item is reached.
 
 ## The action question
 
-A requirement or a unit is a **thing to build** and is accepted, modified, or removed.
-Each walk words its own actions. What is shared is the shape:
+What the walks share is the shape:
 
 - Every walk offers **add term**, and it behaves identically in both.
 - Actions are either **advancing** (they record a verdict and move to the next item) or
@@ -76,8 +75,6 @@ Each walk words its own actions. What is shared is the shape:
   self-loop; so is any "explain more" action a walk offers.
 
 That is the entire point of the side buffer: learning must not cost the review thread.
-
-*Skip* means "no verdict yet, reported as unreviewed", never a decision to drop the item.
 
 ## Write protocol
 

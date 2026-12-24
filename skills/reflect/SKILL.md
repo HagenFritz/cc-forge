@@ -203,7 +203,7 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 **F items** (`1` fix here · `2` file an issue · `3` explain · `4` it was me · `5` decline):
 
 - **`-1` fix here.** First print the item's `**Fix:**` text and the exact paths it will touch. Then make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), and print the paths touched. → `fixed`.
-- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. Leave out anything about a vote, the user's rules or a deviation from the plan, which are private. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
+- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. Leave out what [the posting rules](../issue-log/SKILL.md#posting) call private. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
 - **`-4` it was me.** `**Fix in:**` becomes `you`, and the note, when given, is saved as `**Note:**`. → `reassigned`.
 - **`-5` decline.** The note, when given, is saved as `**Note:**`, the reason. → `declined`.
