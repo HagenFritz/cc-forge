@@ -207,7 +207,7 @@ Fix every `open` finding with a `Settled by`, in document order, but first any f
    - otherwise the try has failed.
 5. **After a failed try,** undo it, confirm with `git status --porcelain` that nothing of it is left, and make the chosen fix in a different way. After the second failed try, undo it too: the finding is `needs-you`, and its `Outcome` says what was tried and what happened.
 6. **Commit** per [/systems-check's Committing](../systems-check/SKILL.md#committing): one commit per finding, with the subject `fix: <what was fixed> (deep-review)`. The subject describes the change in the code. When the commit cannot be made, unstage and undo the fix: the finding is `needs-you`, with the reason.
-7. **Record it:** `done`, its `Outcome`, and its line under [`## Fixes`](review-document.md#fixes). When no test covers the change, the `Outcome` says so. Stamp `main`.
+7. **Record it:** `done`, its `Outcome`, and its line under [`## Fixes`](review-document.md#fixes). When no test covers the change, the `Outcome` says so. When the finding held two problems, it says what became of each, and why one that remains was left. Stamp `main`.
 
 ### The reviewer of the fixes
 

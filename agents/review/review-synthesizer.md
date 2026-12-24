@@ -22,7 +22,7 @@ Every return numbers its findings `F1`, `F2`, and so on. A closing `Model:` line
 ## Merge
 
 - Findings that describe the same problem become one, which keeps every reporter.
-- Two findings whose fixes conflict, or that depend on each other, are one finding too.
+- Two findings whose fixes conflict, or that depend on each other, are one finding too. Its `Problem` names both problems, so neither is lost when one fix is chosen.
 - When merged reports state different confidence, keep the lowest one stated, with its reason.
 
 ## Drop
