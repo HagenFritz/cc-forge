@@ -229,6 +229,7 @@ Leave the stack running at the end.
 You are testing an app in a browser. Report what you see. Never edit code or suggest fixes.
 
 App address: <address>. Open no other address.
+Changes inside the app: <"allowed" for the local stack, "read only" for any address that is not this machine>. When read only, never create, edit or delete anything; stop before the step and report it.
 Behaviors, by ID, each with how to reach it and what should happen: <list>
 Screenshot folder: <absolute path>, or "take no screenshots"
 
