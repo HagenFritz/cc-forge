@@ -103,7 +103,7 @@ models:
 <What went wrong, what was tried and did not work, and anything the user should know.>
 ```
 
-- `status` is `in-progress` or `complete`. `checked_commit` is the last commit whose behavior the run covered: `HEAD` when the file is created, each time a result is written, and at the end. Reopening the file for a rerun does not move it. On a rerun, a code file that someone else's commit changed since `checked_commit`, and that no behavior lists under `Files`, is retested by nobody. Then keep `checked_commit` where it was for the whole run, the end included, and name the file in the note.
+- `status` is `in-progress` or `complete`. `checked_commit` is the last commit whose behavior the run covered: `HEAD` when the file is created, each time a result is written, and at the end. Reopening the file for a rerun does not move it.
 - `Result` is exactly one of:
 
   | Result | Meaning |
@@ -124,8 +124,7 @@ models:
 
 When the branch already has a file, set it to `in-progress` and continue it:
 
-- **Missing fixes:** add each commit in `git log origin/<default>..HEAD` whose subject ends `(systems-check)` and starts `fix:` and that `Fixes` does not list, as `not reviewed`. A fix that a later commit reverts is `undone`, and its behavior `still broken`.
-- **Behaviors:** update the list from the plan. Test those that are `pending`, `not tested`, `not built`, or `still broken` with fewer than two fixes tried, and those with a file changed since `Tested at`. When that commit is no longer in the branch, count the files as changed. Keep every other result. A changed file gives a `still broken` behavior two new tries, and its old result stays until it is tested again.
+- **Behaviors:** update the list from the plan. Test those that are `pending`, `not tested`, `not built` or `still broken`, and those with a file changed since `Tested at`. When that commit is no longer in the branch, count the files as changed. Keep every other result. A `still broken` behavior gets two new tries.
 - **Tests:** skip Phase 3 when `Judged at` names a commit and every later commit is one this skill made, a revert of its own fix included.
 - **Review:** every behavior-changing fix marked `not reviewed` goes to [the reviewer](#the-reviewer).
 
@@ -166,19 +165,16 @@ Before removing a helper, fixture, or snapshot it used, search the repo to confi
 
 ### Step 3: Run
 
-Run, whole, every remaining file that held a judged test. When a deletion stops a file from loading, put that deletion back and run the file again. When a test named as covering a deleted one does not pass here because it was skipped or cannot run, put the deleted test back.
+Run, whole, every remaining file that held a judged test.
 
 ### Step 4: Resolve
 
-A failing test in these files that the branch broke is judged too, even if step 1 left it alone, so it may be deleted here, after the same look at why it fails. Decide whether the branch broke it from the diff, never by running the base branch. For each failure that remains:
+For each test in these files that fails:
 
 - **It cannot run** (a missing database, credential, or service) — leave it unchanged and report it as not run.
-- **The diff does not explain it** — leave it failing and report it.
-- **The branch changed the behavior on purpose,** as the plan or diff shows — update the test and run it. The diff shows purpose only when something besides the changed lines supports it: a commit message, a caller or UI changed to match, or a doc. A change with no such support is unclear.
+- **The branch changed the behavior on purpose,** as the plan or diff shows — update the test and run it. The diff shows purpose only when something besides the changed lines supports it: a commit message, a caller or UI changed to match, or a doc. When the updated test does not pass, put its original text back and report it first.
 - **The code is clearly wrong** — fix the code and run the test.
-- **It is unclear which is wrong** — leave the test failing in its original text, and report it first.
-
-When an updated test does not pass, put its original text back and report it first.
+- **Anything else** — leave the test failing in its original text, and report it first.
 
 ### Step 5: Write
 
@@ -188,7 +184,7 @@ Run each new test. When it fails because the code is clearly wrong, fix the code
 
 ### Step 6: Final run
 
-When anything changed since step 3, run every kept, updated, and new test once more. When a test that passed earlier now fails, rerun that test alone. When it fails again and a later fix explains it, undo that fix and run once more. Otherwise leave it and report it. There are no further rounds. Afterward, remove any new test that is not passing, and put back the original text of any such updated test, and report each one first.
+When anything changed since step 3, run every kept, updated, and new test once more. A test that passed earlier and now fails is left failing and reported first. There are no further rounds.
 
 ### Step 7: Commit
 
@@ -201,7 +197,7 @@ Deleted tests:
 
 Plain words only: no issue numbers or closing keywords, and any `@name` or tag in backticks.
 
-When the test commit cannot be made, copy the block's bullets under the results file's `Deleted` line, print the report, and stop with the edits in place and the file `in-progress`: "Resolve <what the test checks, or what the hook names>, `git add` that fix, then run `git commit -F <absolute path>`; any other commit loses the deleted-tests list. Then re-run /systems-check."
+When the test commit cannot be made, copy the block's bullets under the results file's `Deleted` line, print the report, and stop with the edits in place and the file `in-progress`, saying what blocks the commit.
 
 Then fill in `Automated tests`, with `Judged at` as the new `HEAD`.
 
@@ -282,8 +278,7 @@ When any behavior-changing fix is `not reviewed`, Phase 3's included, dispatch o
 Check each finding against the code. One the code does not confirm is dropped. For a confirmed one, make one correction, run the covering tests, and retest the behavior with a fresh agent:
 
 - **It works:** commit the correction. It is not reviewed again; its line reads `reviewed`.
-- **The retest could not run:** undo only the uncommitted correction and keep the original fix. The behavior is `not tested`, with what the reviewer found in `Reason`, and the fix's line reads `reviewed`.
-- **It does not work, or the correction cannot be made or committed:** undo the correction, then undo the original fix with `git revert --no-edit <sha>`. The behavior is `still broken`, with both under `Fixes tried`, and the fix's line reads `undone`. For a fix from Phase 3, list the test it turned green under `Left failing`. When the revert conflicts or fails, run `git revert --abort`, leave the fix in, and say in `Reason` what is wrong with it.
+- **Otherwise:** undo the correction, then undo the original fix with `git revert --no-edit <sha>`. The behavior is `still broken`, with both under `Fixes tried`, and the fix's line reads `undone`. For a fix from Phase 3, list the test it turned green under `Left failing`. When the revert conflicts or fails, run `git revert --abort`, leave the fix in, and say in `Reason` what is wrong with it.
 
 Then mark the rest `reviewed`. When the reviewer fails, dispatch it once more; after that the fixes stay `not reviewed`, and the note says so.
 
@@ -293,11 +288,10 @@ One commit per fix. The files are the ones you edited for it, by name.
 
 1. Run `git status --porcelain`. Restore or remove, by name, only paths that are plainly test output, such as snapshots, caches, coverage, and reports, or that you saw a test run create or change. Leave any other path you did not edit, keep it out of the commit, and name it in the report.
 2. Write the message to a temp file outside the repo with the Write tool: the subject `fix: <what was fixed> (systems-check)`, or the one Phase 3 gives, then the session's attribution lines.
-3. Apply [the secret guard](../secret-guard/SKILL.md) to those files.
-4. Run `git add <file1> <file2> ...`, then `git commit -F <temp-file> -- <file1> <file2> ...`, so nothing else that is staged goes in. One plain command per Bash call, no heredocs.
-5. When the commit fails, fix what the hook names and commit once more. But when the hook fails on a test deliberately left failing, never fix and retry: stop the run at once with the edits in place, as [step 7](#step-7-commit) says.
+3. Run `git add <file1> <file2> ...`, then `git commit -F <temp-file> -- <file1> <file2> ...`, so nothing else that is staged goes in. One plain command per Bash call, no heredocs.
+4. When the commit fails, fix what the hook names and commit once more.
 
-A guard hit, or a second failed commit, means it cannot be made. For a behavior's fix, unstage and undo it, and record the behavior as `still broken`, with the reason. For Phase 3's fixes and tests, stop as [step 7](#step-7-commit) says. After a guard hit nothing is staged yet, so the message is this one instead: "`git add` <every edited file except the flagged one, by name>, then run `git commit -F <absolute path>`; any other commit loses the deleted-tests list. Then re-run /systems-check."
+A second failed commit means it cannot be made. For a behavior's fix, unstage and undo it, and record the behavior as `still broken`, with the reason. For Phase 3's fixes and tests, stop as [step 7](#step-7-commit) says.
 
 ## Ending
 

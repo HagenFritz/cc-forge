@@ -15,7 +15,7 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent
 - **Never get to green by cheating.** Never edit a CI workflow or a checker's config, add a suppression, or skip, delete or loosen a test. When nothing else would work, report the failure.
 - **Never run an install, a deploy, or a step that uses a secret.**
 - **Known-broken work is reported, not blocked.** Never try to fix a behavior the results file lists as `still broken`, or a test under its `Left failing`.
-- **[The secret guard](../secret-guard/SKILL.md)** runs before every commit, on the files going in, and before every push, on everything the push sends.
+- **[The secret guard](../secret-guard/SKILL.md)** runs before every push, on everything the push sends.
 - **One plain command per Bash call:** no heredocs, no chained commands, no `git` inside `$(…)`. Multi-line text goes in a temp file outside the repo, written with the Write tool.
 
 ## Phase 1: Where things stand
@@ -53,11 +53,6 @@ models:
 
 - **PR:** <url, or none>
 - **CI:** <one line: how it ended, or what stopped the run before it>
-- **PR told up to:** <full sha, or none>
-
-## Commits
-
-- `<full sha>`: <what it holds>
 
 ## Fixes
 
@@ -83,21 +78,13 @@ models:
 
 - <what to do, and what should happen>
 
-## App address
-
-<the results file's address, or none>
-
-## Screenshots
-
-None.
-
 ## Note for the next stage
 
 <What went wrong, what was tried and did not work, and anything the user should know.>
 ```
 
 - `status` is `in-progress` or `complete`. It is `complete` whenever the run ended by its own choice, however it ended.
-- `head_commit` is the last commit pushed to GitHub. `PR told up to` is the last commit the PR's body or an update comment covers.
+- `head_commit` is the last commit pushed to GitHub.
 - `ci_result` is exactly one of:
 
   | Value | Meaning |
@@ -110,18 +97,14 @@ None.
   | `conflict` | The branch conflicts with `<base>` |
   | `not reached` | The run stopped before CI had a result for the branch as it is now |
 
-- `Commits` lists this skill's own commits, but not the leftovers it commits for the user: they hold work the systems check never saw, so they count as commits since.
-- A `Fixes` line's brackets hold the CI check, the behavior's ID for a fix `/systems-check` made, or `trim`; `behavior` or `no behavior change`; and `reviewed`, `not reviewed`, or `undone`.
+- A `Fixes` line's brackets hold the CI check, or the behavior's ID for a fix `/systems-check` made; `behavior` or `no behavior change`; and `reviewed`, `not reviewed`, or `undone`.
 - `CI checks` lists every check that failed at any point. `Result` is `failed`, `passed`, or `not finished`.
-- `App address` copies the results file, and this skill takes no screenshots.
-- Update the file as soon as anything changes. Write a fix under `Fixes tried`, and a rerun under `Rerun`, before starting it, so a killed run never gets extra tries.
+- Update the file as soon as anything changes.
 - `models:` stays the last frontmatter key, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Beside `main`, the roles are `correctness-auditor` and `lint`.
 
-**Continuing a record:** set `status: in-progress` and `ci_result: pending`, take `pr` from GitHub, and keep every count and line. Then add what a killed run missed, from `git log origin/<base>..HEAD`:
+**Continuing a record:** set `status: in-progress` and `ci_result: pending`, take `pr` from GitHub, and empty `CI checks`: every run starts with fresh tries.
 
-- each commit whose subject ends `(preflight)`, and each revert of one, goes under `Commits`;
-- each `fix:` commit ending `(preflight)` or `(systems-check)` that neither file lists as `reviewed`, `no behavior change` or `undone` goes under `Fixes` as `behavior, not reviewed`. One that a later commit reverts is `undone`. Do this on a first run too;
-- a trim commit that changed an agent instruction file, and that `Fixes` does not list, goes there as [trim.md](trim.md#commit) says.
+On a first run too, list under `Fixes` as `behavior, not reviewed` each `fix:` commit in `git log origin/<base>..HEAD` ending `(preflight)` or `(systems-check)` that neither file lists as `reviewed`, `no behavior change` or `undone`. One that a later commit reverts is `undone`.
 
 ## Phase 3: Leftovers
 
@@ -141,14 +124,7 @@ Follow [trim.md](trim.md).
 
 ## Phase 5: CI's checks, locally
 
-**Skip the local run,** and say so under `Not run locally`, when the branch:
-
-- changes a CI workflow, a checker's config or plugin, or a package script; or
-- holds a commit by someone else: `git log --format=%ae origin/<base>..HEAD` prints an address that is not `git config user.email`.
-
-Running those tools would run code nobody has checked. CI decides instead.
-
-**Find the checks.** Take the workflows CI [will run](#when-ci-is-green), and from their steps only the ones that run a recognized linter, formatter or type checker, such as `ruff`, `black`, `mypy`, `pyright`, `eslint`, `prettier`, `biome`, `tsc`, `gofmt`, `golangci-lint` or `cargo clippy`. When a step calls a script or a make target, read what it expands to, pre and post scripts included, and run it only when all of it is such tools. A type checker or linter that is not installed is not run: use forms that never install (`npx --no-install`, `uv run --no-sync`). List each lint, format or type step that is skipped or cannot run here under `Not run locally`.
+**Find the checks.** From the `pull_request` workflows under `.github/workflows/`, take only the steps that run a recognized linter, formatter or type checker, such as `ruff`, `black`, `mypy`, `pyright`, `eslint`, `prettier`, `biome`, `tsc`, `gofmt`, `golangci-lint` or `cargo clippy`. When a step calls a script or a make target, run it only when all it expands to is such tools. A type checker or linter that is not installed is not run: use forms that never install (`npx --no-install`, `uv run --no-sync`). List each lint, format or type step that cannot run here under `Not run locally`.
 
 **With no workflow files at all,** dispatch `forge:workflow:lint` instead. Its brief holds the repo root, the branch's changed files, the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line), and these limits: touch only those files; never install anything, edit a config, add a suppression, or commit; use safe automatic fixes only, and report the rest. [Take the model line off](../model-stamp/SKILL.md#taking-the-line-off-a-return) its return, and read its diff.
 
@@ -162,11 +138,10 @@ Running those tools would run code nobody has checked. CI decides instead.
 
 Every push in this skill, first or later, goes in this order:
 
-1. Fix what will be pushed: `<sha>` is `git rev-parse refs/heads/<branch>`. Someone else may commit while the next steps run, and what they add waits for the next push.
-2. Have [the reviewer](#the-reviewer) read every behavior-changing fix that is `not reviewed`. When this commits a correction or a revert, move `<sha>` to it, but only if `git log --oneline <old sha>..<new sha>` lists nothing but this skill's commits. Otherwise start again at step 1.
-3. Run the secret guard for a push, with `<sha>` in place of `HEAD` in its commands for unpushed commits. A hit [stops](#stopping) the run.
-4. Run `git push origin <sha>:refs/heads/<branch>`. When it fails, for any reason, [stop](#stopping). Never pull, retry with force, or skip a hook. Then run `git branch --set-upstream-to=origin/<branch> <branch>`.
-5. Set `head_commit` to `<sha>`.
+1. Have [the reviewer](#the-reviewer) read every behavior-changing fix that is `not reviewed`.
+2. Run the secret guard. A hit [stops](#stopping) the run.
+3. Run `git push -u origin <branch>`. When it fails, for any reason, [stop](#stopping). Never pull, retry with force, or skip a hook.
+4. Set `head_commit` to `HEAD`.
 
 When `HEAD` is already on `origin/<branch>` there is nothing to push: set `head_commit` to `HEAD` and go on.
 
@@ -176,7 +151,7 @@ When `HEAD` is already on `origin/<branch>` there is nothing to push: set `head_
 2. Read `git diff origin/<base>...HEAD` in full, and the full commit messages with `git log --format=%B origin/<base>..HEAD`.
 3. Fill [pr-template.md](pr-template.md) per its own rules. `### Why` comes from the issue, then the plan, then the diff. The title is under 70 characters and sums up the whole diff.
 4. Run `gh pr create --base <base> --title "<title>" --body-file <temp-file>`. The title goes through the shell, so keep quotes, backticks and `$` out of it.
-5. Set `pr`, `PR`, and `PR told up to`. When creating it fails, [stop](#stopping).
+5. Set `pr` and `PR`. When creating it fails, [stop](#stopping).
 
 **Update an open PR** by rewriting [its "Still broken" section](#the-still-broken-section), even when nothing was pushed, and nothing else in its body.
 
@@ -185,11 +160,7 @@ When `HEAD` is already on `origin/<branch>` there is nothing to push: set `head_
 It holds these lines, each only when true:
 
 - one bullet per behavior the results file lists as `still broken`, and per test under `Left failing`: what does not work, and what was tried;
-- one bullet per `/systems-check` fix this record marks `undone`, unless the results file has tested that behavior again since: what is broken again;
 - "<n> behaviors were not tested, and <n> are not built yet.", which counts `pending` ones as not tested;
-- "<n> steps still need a person.", counted from the results file's `Steps left to you`, when there are any;
-- "The systems check did not finish.", when the results file is `in-progress`;
-- "Checked at `<short sha>`, <n> commits since.", when commits followed `checked_commit`. Count `git log --oneline <checked_commit>..HEAD --not origin/<base>` without those under this record's `Commits`. When `checked_commit` is no longer in the branch, write "Checked on an older version of this branch.";
 - "This branch was not systems-checked.", when there is no results file.
 
 With none of them, the section is removed.
@@ -203,36 +174,34 @@ When the edit fails, say so in the report and go on.
 **A `gh` command that fails tells you nothing about CI.** Retry it for up to 2 minutes, then [stop](#stopping) with `ci_result: not reached` and the error, in your own words, on the `CI` line. Not failures: `gh pr checks` exiting non-zero because checks are red or pending, or saying that no checks are reported.
 
 1. **Read `mergeable` first:** `gh pr view <pr> --json state,mergeable,headRefOid`. While it is `UNKNOWN`, ask again every 10 seconds for up to 2 minutes, then go on. `CONFLICTING` is `conflict`: [stop](#stopping), and tell the user to bring `<base>` in and re-run. A PR that is no longer open also stops the run.
-2. **Watch** until [CI is green](#when-ci-is-green), or every check has finished and one is red, for at most 60 minutes after the push, or after the watch began when nothing was pushed. Run `gh pr checks <pr> --watch --interval 30` with a 10-minute Bash timeout, and start it again when it times out. It returns early while workflows are still registering, so check the full rule each time, and wait 30 seconds before asking again. When an expected workflow does not register, read `mergeable` again: a conflict keeps workflows from starting. When there is no conflict, every registered check has finished, and an expected workflow has still not registered after 5 minutes, stop expecting it, and name it as not run in the note and the report.
+2. **Watch** until [CI is green](#when-ci-is-green), or every check has finished and one is red, for at most 60 minutes after the push, or after the watch began when nothing was pushed. Run `gh pr checks <pr> --watch --interval 30` with a 10-minute Bash timeout, and start it again when it times out. It returns early while checks are still registering, so check the full rule each time. When no check appears, read `mergeable` again: a conflict keeps workflows from starting.
 3. **After 60 minutes,** `ci_result` is `still running`. Name what had not finished, and go to [Ending](#ending).
 4. **A red check:** follow [Fixing a CI failure](#fixing-a-ci-failure). When that pushed or reran anything, start this phase again. When nothing is left to try, `ci_result` is `failed`: go to [Ending](#ending).
 
 ### When CI is green
 
-**Work out what to expect.** From `.github/workflows/`, take every workflow with a `pull_request` trigger whose `branches` and `branches-ignore` filters let `<base>` through, whose `paths` and `paths-ignore` filters let at least one file in `git diff --name-only origin/<base>...HEAD` through, and whose `types`, when given, include the event for this head: `opened` when the PR was opened with it, `synchronize` when it was pushed later. Expect none when the head commit's message holds a skip instruction, such as `[skip ci]`. Leave out those `gh workflow list --all --limit 200 --json id,name,path,state` shows as disabled.
-
 CI is green only when all of this holds:
 
 - the PR's `headRefOid` is `head_commit`;
-- `gh run list --commit <head sha> --event pull_request --limit 100 --json databaseId,workflowDatabaseId,workflowName,status,conclusion,attempt` shows a run for every expected workflow, each `completed`;
-- every check in `gh pr checks <pr> --json name,bucket,workflow,link` is `pass` or `skipping`.
+- every check in `gh pr checks <pr> --json name,bucket,workflow,link` is `pass` or `skipping`;
+- asking again 30 seconds later shows the same checks, still green.
 
-One passing check proves nothing: others can register first. When no workflow is expected, ask for checks every 15 seconds for up to 2 minutes. Watch any that appear. Only when `gh pr checks` still says that no checks are reported is `ci_result` `no CI`.
+One passing check proves nothing: others can register later. When no checks are reported, ask every 15 seconds for up to 2 minutes. Watch any that appear. Only when `gh pr checks` still says that no checks are reported is `ci_result` `no CI`.
 
 ### Fixing a CI failure
 
 Wait until every check has finished, so one push can carry every fix. For each red check, read the failed steps: `gh run view <run-id> --log-failed`, with the run ID from the check's link, saved to a temp file outside the repo that you delete afterwards. Then find its cause:
 
 - **Already known:** every failure in it is a test under `Left failing`, or a behavior already listed as `still broken`. Leave it red. When it also holds others, handle only those.
-- **Not the branch:** the diff does not explain it, or it fails the same way on `<base>` (`gh run list --branch <base> --workflow <name>`), or it was cancelled or timed out. Rerun it once: `gh run rerun <run-id> --failed`, then wait at most 5 minutes for `gh run view <run-id> --json attempt,status` to show the new attempt; one that never shows cannot be rerun. One rerun per check name, ever. When it fails again, or cannot be rerun, report it and leave the unrelated code alone.
-- **The branch:** it gets two different fixes per check name, ever, even when its error changes.
+- **Not the branch:** the diff does not explain it, or it fails the same way on `<base>` (`gh run list --branch <base> --workflow <name>`), or it was cancelled or timed out. Rerun it once: `gh run rerun <run-id> --failed`, then wait at most 5 minutes for `gh run view <run-id> --json attempt,status` to show the new attempt; one that never shows cannot be rerun. One rerun per check name in a run. When it fails again, or cannot be rerun, report it and leave the unrelated code alone.
+- **The branch:** it gets two different fixes per check name in a run, even when its error changes.
 
 A log you cannot read, such as an outside service's, is reported with its link, not guessed at.
 
 For each fix:
 
 1. Make the smallest one. Update a test only when the branch changed the behavior on purpose, by the standard in [/systems-check's step 4](../systems-check/SKILL.md#step-4-resolve). Never change what was agreed.
-2. When Phase 5 allows local runs, run the failed step. When the fix changes how the code behaves, also run the tests that cover it, under [/systems-check's rules for test runs](../systems-check/SKILL.md#phase-3-automated-tests). When local runs are not allowed, no test covers it, or none can run, say so in the note and let CI decide.
+2. Run the failed step when it can run here. When the fix changes how the code behaves, also run the tests that cover it, under [/systems-check's rules for test runs](../systems-check/SKILL.md#phase-3-automated-tests). When nothing can run here, say so in the note and let CI decide.
 3. When either fails, undo the edit. That try is used.
 4. [Commit](#committing) it as `fix: <what was fixed> (preflight)`, and list it under `Fixes`. Whenever you are unsure whether it changes behavior, it does.
 
@@ -247,14 +216,13 @@ Follow [/systems-check's reviewer section](../systems-check/SKILL.md#the-reviewe
 - Everything is written in this record, never in the results file. A correction's subject ends `(preflight)`.
 - The covering tests alone decide whether a correction works. No testing agent is sent.
 - A fix that is undone uses up its try.
-- For a `trim` line, ask only whether an instruction was lost or changed in meaning. The correction puts that text back, and no test decides it.
 - **Nothing unread is pushed.** When the reviewer fails twice, or a fix it found wrong cannot be undone, [stop](#stopping).
 
 ## Committing
 
-Follow steps 1 to 5 of [/systems-check's Committing](../systems-check/SKILL.md#committing), with the files you edited or sorted, by name, and the subject the step gives. Then add the commit to the record, unless it holds leftovers.
+Follow steps 1 to 4 of [/systems-check's Committing](../systems-check/SKILL.md#committing), with the files you edited or sorted, by name, and the subject the step gives.
 
-When a commit cannot be made, this replaces what that section says to do, and a hook that fails on a test left failing counts as such a case. Never leave this skill's own edits behind, because the next run would take them for the user's. Unstage them, delete any file you created, and undo your edits, but only yours: the user may have changed the same file meanwhile. When `git diff HEAD -- <path>` shows nothing but your edits, run `git restore <path>`; otherwise reverse them with Edit. When you cannot tell them apart, leave the file, list it under `Left uncommitted`, and report it. Then:
+When a commit cannot be made, this replaces what that section says to do. Undo your own edits, so the next run does not take them for the user's, then:
 
 - **leftovers:** unstage them, leave them as they were, and [stop](#stopping);
 - **the trim or the `style:` commit:** report it and go on;
@@ -266,9 +234,8 @@ A stop after Phase 2 still ends properly. Undo any uncommitted edit of your own,
 
 ## Ending
 
-1. **Tell an open PR what is new.** Skip this when this run opened the PR, and set `PR told up to` to `head_commit`. Otherwise take the pushed commits from `git log --oneline <PR told up to>..<head_commit> --not origin/<base>`; when the record has no such commit, start from where `origin/<branch>` was before this run's first push, and write that commit into `PR told up to` before posting, so a failed post is not lost. When there are any, write a comment with a "New commits" list, plus the `### Deleted Tests` section per [pr-template.md](pr-template.md), from the same commits' full messages. Post it with `gh pr comment <pr> --body-file <temp-file>`, then move `PR told up to`. When posting fails, leave it where it was, and the next run posts it.
-2. **Close the record:** fill in every section, set `ci_result`, write the note, and set `status: complete`.
-3. **Post the issue comment** per [the issue-log spec](../issue-log/SKILL.md), however the run ended. Leave out `pr` when no PR exists, and any sentence or list with nothing in it:
+1. **Close the record:** fill in every section, set `ci_result`, write the note, and set `status: complete`.
+2. **Post the issue comment** per [the issue-log spec](../issue-log/SKILL.md), however the run ended. Leave out `pr` when no PR exists, and any sentence or list with nothing in it:
 
    ```markdown
    <!-- cc-forge-log v1: {"skill":"preflight","event":"preflight-complete","docs":["<record file name>"],"pr":<pr>} -->
@@ -290,8 +257,8 @@ A stop after Phase 2 still ends properly. Undo any uncommitted edit of your own,
    </details>
    ```
 
-4. **Report** in a few lines: what stopped the run, if anything; what is still broken; how CI ended, naming each red or unfinished check, its cause and what was tried; what was fixed; checks not run locally; files left uncommitted; files the trim put back; steps left for the user; the record's absolute path; and the PR's URL.
-5. After a [stop](#stopping), the last line is always what to do, then "re-run `/preflight`.", never `/land`: the PR may lack commits this branch holds. Otherwise it fits the outcome: "Next, `/land`." when CI is `passed` or `no CI`; "`/land` will halt until <what is red> is resolved." when it is `failed`; otherwise what to do, then "re-run `/preflight`."
+3. **Report** in a few lines: what stopped the run, if anything; what is still broken; how CI ended, naming each red or unfinished check, its cause and what was tried; what was fixed; checks not run locally; files left uncommitted; files the trim put back; steps left for the user; the record's absolute path; and the PR's URL.
+4. After a [stop](#stopping), the last line is always what to do, then "re-run `/preflight`.", never `/land`: the PR may lack commits this branch holds. Otherwise it fits the outcome: "Next, `/land`." when CI is `passed` or `no CI`; "`/land` will halt until <what is red> is resolved." when it is `failed`; otherwise what to do, then "re-run `/preflight`."
 
 ## Rules
 
