@@ -132,6 +132,8 @@ Check each return as it comes in. It passes when it holds a `Findings: <n>` line
 - **When the correctness-auditor, or more than half of the reviewers this round needs, did not run,** stop. The document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it picks up the missing reviewers."
 - **Any other gap** is named in the document, the report and the comment.
 
+**When all returns are in,** check that `git status --porcelain` prints nothing and that `HEAD` is still the sha in `round.md`. Otherwise something changed the branch during the review: stop, name each path and commit, and leave them as they are.
+
 **Deviation cards.** For each `open` D1 and D2 card in the work document that no finding covers yet, write a finding in the return format to `scope-observer.md` in the same folder, with a `Card:` line that holds its ID. Take the problem from its `Deviation`, not its `Reason`, and leave out `Confidence`.
 
 ### Merging the findings

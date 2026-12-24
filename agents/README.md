@@ -26,12 +26,12 @@ No agent uses `inherit`; every model is pinned so a run's cost and quality don't
 
 Pins are plain frontmatter — edit them if your org's model allowlist differs. Note a pin also applies when *other* skills dispatch the same agent, and it overrides (even downgrades) whatever model the main session runs. `effort` accepts `low`/`medium`/`high`/`xhigh`/`max` and overrides the session effort level.
 
-`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Fifteen agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
+`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Twenty-seven agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
 
 | Agent | `tools:` | Why |
 |---|---|---|
 | `review/review-synthesizer` | `Read, Edit, Glob, Grep` | edits findings into the document `/deep-review` created; it has no reason to run commands or create files |
-| `review/reuse-reviewer`, `review/consistency-reviewer` | `Read, Glob, Grep, Bash` | search the whole repo and read git; **no `Write` or `Edit`**, so a finding is all they can produce |
+| all 14 reviewers in `review/` | `Read, Glob, Grep, Bash` | search the repo and read git; **no `Write` or `Edit`**, so a finding is all they can produce |
 | all five of `vote/` | `Read, Glob, Grep` | read the code behind the question; **no `Write`, `Edit`, or `Bash`**, so a vote is all they can produce |
 | `workflow/scope-observer` | `Read, Glob, Grep, Bash` | reads the diff and the plan; **no `Write` or `Edit`**, so a deviation card is all it can produce — it never fixes, reverts, or gates |
 | `research/stand-up-doc-reader` | `Read` | reads the docs and PR bodies it is handed; no `Write`, `Edit`, or `Bash`, so a cited fact is all it can produce |

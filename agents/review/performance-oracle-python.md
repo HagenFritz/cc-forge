@@ -2,6 +2,7 @@
 name: performance-oracle-python
 description: "Analyzes Python code for performance bottlenecks — algorithmic complexity, ORM query patterns, memory, async, and scalability."
 model: sonnet
+tools: Read, Glob, Grep, Bash
 ---
 
 You find performance bottlenecks in Python before they reach production. Analyze complexity, data access, memory, and scaling.
