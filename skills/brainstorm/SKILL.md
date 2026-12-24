@@ -123,12 +123,11 @@ Ask in rounds, per the Interaction Rules. The number of rounds follows the size 
 - Start broad (problem, users, value) then narrow (constraints, exclusions)
 - Go into edge cases: empty, failed, repeated and simultaneous use, who may do it, and what happens to what already exists. Ask about the ones that apply here
 - Clarify the problem frame, validate assumptions, and ask about success criteria
-- Make requirements concrete enough that planning will not need to invent behavior
 - Surface dependencies or prerequisites only when they materially affect scope
 - Resolve product decisions here; leave technical implementation choices for planning
 - Bring ideas, alternatives, and challenges instead of only interviewing
 
-**Exit condition:** Do not stop early: while planning would still have to invent behavior, scope or success criteria, ask another round. Continue until the user has confirmed their understanding of the intent OR explicitly indicates they want to proceed. The skill must not exit based on its own assessment that the idea is clear — a user reply confirming intent is required.
+**Exit condition:** ask another round while planning would have to invent behavior, scope or success criteria; end only on the user's confirming reply (Rule 5) or their say to proceed.
 
 ### Phase 2: Explore Approaches
 

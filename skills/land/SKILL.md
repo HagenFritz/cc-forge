@@ -51,7 +51,9 @@ Typical flow: `/quick-review` or `/deep-review` → `/review-sweep` → `/review
 
 ### Phase 3: Merge
 
-8. `gh pr merge <N> --squash` — no `--delete-branch`: with it, `gh` also tries to check out `main` locally, which fails whenever another worktree holds `main` and aborts before the remote branch is deleted.
+8. **Halt on unpushed commits first.** For a same-repo PR whose `<headRefName>` exists locally, run `git fetch origin <headRefName>`, then `git log --oneline origin/<headRefName>..<headRefName>`. When it prints anything, or the fetch fails, halt before the merge and list the commits: step 10 would delete the only branch that holds them. Say to run `/preflight` first.
+
+   Then `gh pr merge <N> --squash` — no `--delete-branch`: with it, `gh` also tries to check out `main` locally, which fails whenever another worktree holds `main` and aborts before the remote branch is deleted.
 9. **Verify the merge actually happened** — `gh pr view <N> --json state,mergedAt`. On failure (branch protection, required reviews, conflicts): report the exact reason and stop; the PR stays open. Never claim "merged" on faith. Once merged, **delete the remote branch** — only for a same-repo PR (`isCrossRepository` false, from step 5) whose `headRefName` is not the repo's default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`): `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<headRefName>`. A fork PR's `headRefName` names a branch in the fork, so the call would hit a same-named branch in this repo — skip it and report "fork branch not deleted". A failure here (including "Reference does not exist" from repo auto-delete) is a report line, never a halt.
 
 ### Phase 4: Clean up and sync

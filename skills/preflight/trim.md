@@ -6,12 +6,7 @@ It edits only text the branch added or edited, never a whole file.
 
 ## Style rules
 
-The rules are [doc-style.md](doc-style.md), read on every run. Each bullet under its four headings is one rule:
-
-- `## Agent-facing` — comments and docstrings in code.
-- `## Agent instructions` — agent instruction files.
-- `## Human-facing` — human-facing docs.
-- `## Never touch` — both passes.
+The rules are [doc-style.md](doc-style.md), read on every run; each bullet is one rule.
 
 **Repo style guide.** Find the repo's own writing style guides by file name: `git ls-files` filtered case-insensitively for names containing `style_guide`, `style-guide`, `styleguide`, or `writing_style`, or named `STYLE.md`. Read every guide found; finding none is normal. A guide applies to the human pass only, and **wins over `## Human-facing`** where the two conflict.
 
@@ -52,3 +47,4 @@ A mechanical check, not a judgment. Leftovers are committed before the trim, so 
 ## Commit
 
 14. When a file is still changed, [commit](SKILL.md#committing) them all as one commit with the subject `docs: trim comments and docs (preflight)`. A commit that cannot be made is a report line, and the run goes on without the trim.
+15. **When the commit changed an agent instruction file,** also list it under the record's `Fixes` as `(trim, behavior, not reviewed)`, so [the reviewer](SKILL.md#the-reviewer) reads it before the push. The self-check cannot tell whether a rule was lost.
