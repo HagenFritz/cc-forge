@@ -27,9 +27,8 @@ never writes code, never adds requirements, and never renumbers them.
 It slots between `/brainstorm` and `/blueprint` and is entirely optional: a
 requirements doc that is never walked behaves exactly as it does today.
 
-`/brainstorm-walk` is to a requirements doc what `/blueprint-walk` is to a plan and
-`/review-walk` is to a review doc. The three share a shape deliberately; where this one
-diverges, the divergence is called out in place.
+`/brainstorm-walk` is to a requirements doc what `/blueprint-walk` is to a plan. The two
+share a shape deliberately; where this one diverges, the divergence is called out in place.
 
 ## Step 1: Resolve the Requirements Path
 
@@ -185,10 +184,9 @@ own list item**, after the requirement's last line — sub-bullets included:
   **Reviewed:** `accepted`
 ```
 
-This is not cosmetic and it is not the shape the other two walks use. `/blueprint-walk`
-anchors state under a `- [ ] **Unit N:` heading and `/review-walk` under a `### P1-3:`
-heading; both of those have a body beneath them, so an unindented state line sits
-naturally in it. An `- Rn.` bullet has **no body** — it is a single list item, and an
+This is not cosmetic and it is not the shape `/blueprint-walk` uses. That walk
+anchors state under a `- [ ] **Unit N:` heading, which has a body beneath it, so an
+unindented state line sits naturally in it. An `- Rn.` bullet has **no body** — it is a single list item, and an
 unindented line placed after it terminates the list, splitting `## Requirements` into
 two lists and orphaning every requirement below the insertion point. The indent is what
 keeps the state line part of its own bullet.
@@ -311,13 +309,13 @@ exactly what Step 4 resumes on.
 Append it as an indented continuation line after the requirement's **last** line:
 
 ```
-- R7. **Status writes.** Use `/review-walk`'s vocabulary:
-  - `in-progress` before an edit, `done` after.
+- R7. **Status writes.** Use `/deep-review`'s vocabulary:
+  - `open` before a fix, `done` after.
 ```
 →
 ```
-- R7. **Status writes.** Use `/review-walk`'s vocabulary:
-  - `in-progress` before an edit, `done` after.
+- R7. **Status writes.** Use `/deep-review`'s vocabulary:
+  - `open` before a fix, `done` after.
   **Reviewed:** `pending`
 ```
 
@@ -370,7 +368,7 @@ not treat it as the lighter action.
    the state block:
 
    ```
-   - R7. ~~**Status writes.** Use `/review-walk`'s vocabulary so downstream skills work unchanged.~~
+   - R7. ~~**Status writes.** Use `/deep-review`'s vocabulary so downstream skills work unchanged.~~
      **Reviewed:** `retired`
      **Review note:** retired — folded into R3; cited by R11 and by Success Criteria, neither updated
    ```
