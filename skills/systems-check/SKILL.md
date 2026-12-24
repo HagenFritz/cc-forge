@@ -300,7 +300,7 @@ One commit per fix. The files are the ones you edited for it, by name.
 4. Run `git add <file1> <file2> ...`, then `git commit -F <temp-file> -- <file1> <file2> ...`, so nothing else that is staged goes in. One plain command per Bash call, no heredocs.
 5. When the commit fails, fix what the hook names and commit once more. But when the hook fails on a test deliberately left failing, never fix and retry: stop the run at once with the edits in place, as [step 7](#step-7-commit) says.
 
-A guard hit, or a second failed commit, means it cannot be made. For a behavior's fix, unstage and undo it, and record the behavior as `still broken`, with the reason. For Phase 3's fixes and tests, stop as [step 7](#step-7-commit) says; after a guard hit, tell the user to leave the flagged file out.
+A guard hit, or a second failed commit, means it cannot be made. For a behavior's fix, unstage and undo it, and record the behavior as `still broken`, with the reason. For Phase 3's fixes and tests, stop as [step 7](#step-7-commit) says. After a guard hit nothing is staged yet, so the message is this one instead: "`git add` <every edited file except the flagged one, by name>, then run `git commit -F <absolute path>`; any other commit loses the deleted-tests list. Then re-run /systems-check."
 
 ## Ending
 
