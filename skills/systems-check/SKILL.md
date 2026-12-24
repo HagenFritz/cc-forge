@@ -254,7 +254,11 @@ On each return:
 3. Delete `.playwright-mcp/` in the repo when this run created it; it holds page contents. Any other path the agent left in `git status --porcelain` is removed too, by name.
 4. Write each result. When the step the agent stopped before is the behavior itself, it is `not tested`; when the behavior was seen and only a last step remains, it is `worked`. Either way the step goes under `Steps left to you`.
 
-**Signed out:** every behavior that needs a sign-in is `not tested`, and no more agents are sent for them. The first item under `Steps left to you` is: "Sign in at <address> in the testing agents' browser profile: ask Claude to open it with the Playwright browser tools, sign in yourself in the window that opens, then re-run /systems-check."
+**Signed out:** every behavior that needs a sign-in is `not tested`, and no more agents are sent for them. The first item under `Steps left to you` is: "Sign in at <address> in the testing agents' browser profile: ask Claude to open it with the Playwright browser tools, sign in yourself in the window that opens, then have Claude close the browser and re-run /systems-check."
+
+**One sign-in for every worktree.** By default the browser server keeps a separate profile, and so a separate sign-in, for each project folder. Setting `PLAYWRIGHT_MCP_USER_DATA_DIR` to one folder outside every repo gives them all the same one. It goes under `env` in `~/.claude/settings.json`, or in the shell profile when the server does not pick it up from there, and takes effect in the next session. When a run is signed out and `printenv PLAYWRIGHT_MCP_USER_DATA_DIR` prints nothing, add that setup under `Steps left to you`, before the sign-in. Never change the setting yourself.
+
+**Browser already in use:** one profile serves one browser at a time. When the agent reports this, its behaviors are `not tested`, with that reason.
 
 **No browser tools, or no `browser-tester` agent:** UI behaviors are `not tested`, with that reason. Never swap in another agent.
 
