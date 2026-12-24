@@ -129,7 +129,7 @@ Skip this phase when the tree is clean. Otherwise run `git reset -q`, so that wh
 
 - **Changed or deleted tracked files** are committed, except images.
 - **New files** are committed only when the plan, the work document or the results file accounts for them.
-- **Everything else stays uncommitted:** other new files, every image, and browser output such as `.playwright-mcp/`. List each under `Left uncommitted`.
+- **Everything else stays uncommitted:** other new files, and every image. List each under `Left uncommitted`.
 
 Read what will be committed. Group it by logical change, avoiding both one commit per file and one for everything. Put a test with the change it covers. [Commit](#committing) each group in dependency order, with a message in the repo's style.
 

@@ -34,7 +34,7 @@ Pins are plain frontmatter — edit them if your org's model allowlist differs. 
 | `workflow/scope-observer` | `Read, Glob, Grep, Bash` | reads the diff and the plan; **no `Write` or `Edit`**, so a deviation card is all it can produce — it never fixes, reverts, or gates |
 | `research/stand-up-doc-reader` | `Read` | reads the docs and PR bodies it is handed; no `Write`, `Edit`, or `Bash`, so a cited fact is all it can produce |
 | `research/stand-up-email-reader` | `mcp__compass-devtools-dev__Outlook_List_Emails, mcp__compass-devtools-dev__Outlook_Get_Email_Details` | lists and opens sent mail; **no draft tools**, so it can never draft, send, or change a message |
-| `workflow/browser-tester` | the Playwright browser tools, without the ones that run scripts, upload files, or read network or console output | reads untrusted pages while signed in as the user; **no shell, file, or mail tool**, so a page can never talk it into acting outside the browser |
+| `workflow/browser-tester` | the Claude in Chrome tools, without the ones that run scripts, upload files, or read network or console output | reads untrusted pages in the user's own Chrome; **no shell, file, or mail tool**, so a page can never talk it into acting outside the browser |
 | `workflow/session-event-reader`, `workflow/session-doc-reader` | `Read` | read the digest file or docs they are handed; no `Write`, `Edit`, or `Bash`, so a cited event is all they can produce |
 | `workflow/session-reflector` | `Read, Glob, Grep` | reads events and the context files it proposes to change; **no `Write` or `Edit`**, so `/reflect` applies an edit only on a reply |
 
