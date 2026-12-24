@@ -22,11 +22,11 @@ A caller that commits again after its first scan scans the new edits too, and on
 
 ## File names
 
-List the files, deletions excluded:
+List the files about to be committed, deletions excluded. Name them, so an unrelated file elsewhere in the tree never blocks the commit. Skip these two when nothing is about to be committed:
 
 ```bash
-git -c core.quotePath=false diff --name-only --diff-filter=d HEAD
-git -c core.quotePath=false ls-files --others --exclude-standard
+git -c core.quotePath=false diff --name-only --diff-filter=d HEAD -- <file1> <file2> ...
+git -c core.quotePath=false ls-files --others --exclude-standard -- <file1> <file2> ...
 ```
 
 When pushing, also:
