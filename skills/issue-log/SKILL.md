@@ -132,7 +132,7 @@ If nothing resolves, **skip the stamp silently** — no error, no prompt. Skills
 
 - The main session opens every image before posting it. Images show seeded data only, never the user's real mail, calendar or files; one that shows them, or breaks the rule on what may leave the machine, is not posted.
 - **None goes to a public repo.** Attach only when `gh repo view <owner>/<repo> --json visibility -q .visibility` prints `PRIVATE` or `INTERNAL`; on any other output, or an error, post without images.
-- Add one `--attach '<file>#<alt text>'` per image to the posting command, which needs push access. Alt text is a few plain words you write yourself, letters, digits and spaces only, because the shell parses it. Do not reference the images in the body; `gh` appends them.
+- Add one `--attach '<file>#<alt text>'` per image to the posting command, which needs push access. Alt text is a few plain words you write yourself, letters, digits and spaces only, because the shell parses it. For the same reason the file name holds only letters, digits and hyphens before its extension; rename one that does not fit. Do not reference the images in the body; `gh` appends them.
 - If posting with images fails, post the same comment once more without them, adding a sentence that the screenshots could not be attached. If that fails too, the failure rule above applies.
 
 ## Dedupe semantics
