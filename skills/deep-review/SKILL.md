@@ -179,6 +179,7 @@ Record each finding settled by lines 1 to 4 under [`### Skipped`](../vote-protoc
 
 Hold one vote per finding, per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question), with the finding's ID as `For`. Hold them all before making any fix, so every vote reads the same commit.
 
+- **The facts** start with the finding's `Problem` and `Fix`, word for word.
 - **The options** are the finding's fix, any other real way to fix it, and "Change nothing". Never offer one that breaks a [limit](#limits-on-every-step), or that only changes tests.
 - **The result** decides the finding, and the majority always goes ahead:
 

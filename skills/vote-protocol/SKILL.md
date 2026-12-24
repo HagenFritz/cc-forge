@@ -63,7 +63,7 @@ Question: <the question>
 Options:
 - A: <option>
 - B: Change nothing
-Facts: <what the code does now and what each option would change, with file paths>
+Facts: <the problem and any fix proposed for it, word for word as they reached you; then what you add: what the code does now and what each option would change, with file paths>
 Requirements: <each one that bears on the question, word for word, marked "decided by the user" or "assumed"; or "none">
 Repo root: <absolute path>
 Commit: <full sha>, checked out at the repo root
