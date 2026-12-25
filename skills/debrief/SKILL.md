@@ -105,7 +105,7 @@ One item for each, the worst for a user first:
 1. **The address** the results file gives. When `${CLAUDE_SKILL_DIR}/../stack/stack.sh check` exits 0, add: "The app stops by itself after 12 hours. To start it again, run `/stack up` in `<absolute path of this checkout>`; it prints the address." With no address, say why there is none.
 2. **What to try:** one item for each main thing a user would notice, taken from the behaviors marked `worked` or `fixed`. A few are enough. Say what to do and what should happen.
 3. **What nobody could try:** one item for each behavior marked `not tested` or `pending` that no step left to him covers, with the reason.
-4. **What was left to him:** one item for each entry under `Steps left to you` in the results file and the preflight record.
+4. **What was left to him:** one item for each entry under `Steps left to you` in the results file and the preflight record. When a general step, such as signing in, covers behaviors marked `not tested` or `pending`, its item names each of them.
 
 In a later round, what his comments changed comes first.
 
