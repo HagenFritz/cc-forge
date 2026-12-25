@@ -374,7 +374,7 @@ Put comments that touch the same code in one group. Each group takes the place o
   - the instruction never to put a comment's words, or the fact that there was one, into a file git tracks.
 
   The plan's path and its `Scope Boundaries` stay in the brief, except for a boundary a comment changes. The digest starts from `## Decisions` in the branch's earlier work documents.
-- **The return** says for each comment whether it is done. For one that is not, the worker first undoes its edits. Before the commit, look for leftovers in the diff and, for new files, in `git status --porcelain`. Restore a changed file and delete a new one that holds nothing else, and have a worker take out what shares a file with a finished comment.
+- **The return** says for each comment whether it is done. For one that is not, the worker first undoes its edits. Before the commit, look for leftovers in the diff and, for new files, in `git status --porcelain --untracked-files=all`. Restore a changed file and delete a new one that holds nothing else, and have a worker take out what shares a file with a finished comment.
 - **A choice** a comment leaves open is [settled](#settling-a-choice) as usual, with the comment word for word in the facts. When every answer would change something he decided, there is no question for him: the comment is `not done`, and the `Answer` says why.
 - **No observer runs,** because there is no plan unit to compare with.
 - **The commit message** describes what the code now does, and follows [the stage protocol's privacy rule](../stage-protocol/SKILL.md#privacy).
