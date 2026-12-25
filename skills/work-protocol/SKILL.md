@@ -165,6 +165,14 @@ Later stages read it, so keep the opening words exactly. A unit that failed, and
 
 `Committed:` holds the full sha of a commit that holds part of the unit, or `none`.
 
+#### The line for a comment's source
+
+A round's document has one for each comment about an item of the report. It holds the item's `**Source:**` as it was when the round began, because `/debrief` can give the item a new one later, and `/deep-review` follows this line:
+
+```markdown
+- C1 is about <the item's Source, word for word>
+```
+
 ## Changes
 
 The complete per-file table for the plan or round, **never truncated in the doc** — a terminal copy

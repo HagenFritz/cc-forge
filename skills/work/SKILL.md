@@ -339,7 +339,7 @@ Do this before the check for uncommitted changes, so that no comment is lost whe
 3. **Split typed text** into one comment for each thing he asks, in his words. `About` is the item he names or plainly means, else `general`. An ID the report does not have is `general` too: name it in the run's output.
 4. **Check that git does not track** the round file, the report and the documents read below, as [the stage protocol](../stage-protocol/SKILL.md#keeping-documents-out-of-git) says.
 
-Then finish Phase 1. Read the report, the document each commented item's `**Source:**` names, the plan and the requirements. The round's work document is the one whose `plan:` is the round file. Step 5 creates it when there is none. When there is one, set it to `in-progress` if any comment is `open`, and continue it.
+Then finish Phase 1. Read the report, the document each commented item's `**Source:**` names, the plan and the requirements. The round's work document is the one whose `plan:` is the round file. Step 5 creates it when there is none. When there is one, set it to `in-progress` if any comment is `open`, and continue it. Before building anything, write [the line for its source](../work-protocol/SKILL.md#the-line-for-a-comments-source) in that document's note for each comment about an item that has none yet, those added later included.
 
 #### Continuing a Round
 

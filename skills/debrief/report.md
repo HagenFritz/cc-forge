@@ -169,7 +169,7 @@ The heading is `### I<n>: <title>`. The labels follow directly below it, one per
 
 - **`I<n>`** counts through the whole report. A new item gets the number after the highest one in it. Never renumber, reuse or delete one, and never move an item to another section. The order within a section does not follow the numbers.
 - **`Changed in round`** is the round in which a run of `/debrief` last wrote the item new or changed what it says. A [reply](SKILL.md#when-he-replies) does not change it.
-- **`Source`** is a document's file name, a comma, and the ID in it: `P2-4`, `V3`, `Q2`, `R12`, `D1-2`, `Unit 3`. In a round file it is `C1`. For something with no ID, use the heading it stands under, or `note` for the note. Put `; ` between several, and repeat the file name for each. For a vote about a finding, name both. `/work send-back` and `/deep-review` follow this line, so it has to lead to the exact place.
+- **`Source`** is a document's file name, a comma, and the ID in it: `P2-4`, `V3`, `Q2`, `R12`, `D1-2`, `Unit 3`. In a round file it is `C1`. For something with no ID, use the heading it stands under, or `note` for the note. Put `; ` between several, and repeat the file name for each. For a vote about a finding, name both. `/work send-back` follows this line and hands it on to `/deep-review`, so it has to lead to the exact place.
 - **`Commits`** is the full sha of each commit the item describes and that he may want undone, with commas between. Leave the line out when there is none, or when you cannot tell which it is. When a commit holds more than this item, the text says what else.
 - **`File`, `Before` and `After`** are on every item of the last three of these sections, and on no other. They are [an exact edit](#an-exact-edit).
 

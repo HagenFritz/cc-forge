@@ -305,7 +305,7 @@ His comments on the report stand in the branch's [round files](../stage-protocol
 
 Go through every round file in order, lowest `round` first. Take each comment that is `built` or `answered` and concerns a finding:
 
-- the round file's `round` is higher than the report's `round`, and the report item its `**About:**` names has a `**Source:**` that leads to this document, and to a finding there or to a vote held `For` one. The report has answered an earlier round, and may have given the item a new source since; or
+- [the line for its source](../work-protocol/SKILL.md#the-line-for-a-comments-source), in the note of the work document whose `plan:` is the round file, leads to this document, and to a finding there or to a vote held `For` one. Never follow the report's own `**Source:**`, which can have changed since; or
 - a commit under its `**Commits:**` takes out a fix listed under `## Fixes`.
 
 Skip a comment when the finding already names it or a later one. Otherwise write the result into the finding in one edit, with `Settled by: you`. The new `Outcome` or `Skip reason` takes the place of the old one, and names the comment, such as "round 2, C1", so a later run knows it is dealt with.
@@ -317,7 +317,7 @@ Skip a comment when the finding already names it or a later one. Otherwise write
 | `answered`, and he chose to leave the problem as it is | `wont-fix` |
 | `answered`, and it only asks something | No change |
 
-When a comment took a fix out, each other finding whose `Outcome` names that fix as what solved it is `needs-you`, because its problem is back. Write that before the comment's own finding. When you cannot trace an item to its source, change nothing for it and say so at the end of the run.
+When a comment took a fix out, each other finding whose `Outcome` names that fix as what solved it is `needs-you`, because its problem is back. Write that before the comment's own finding. When a comment about an item has no such line, change nothing for it and say so at the end of the run.
 
 ### A later round
 
