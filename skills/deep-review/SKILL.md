@@ -305,7 +305,7 @@ His comments on the report stand in the branch's [round files](../stage-protocol
 
 Go through every round file in order, lowest `round` first. Take each comment that is `built` or `answered` and concerns a finding:
 
-- the report item its `**About:**` names has a `**Source:**` that leads to this document, and to a finding there or to a vote held `For` one; or
+- the round file's `round` is higher than the report's `round`, and the report item its `**About:**` names has a `**Source:**` that leads to this document, and to a finding there or to a vote held `For` one. The report has answered an earlier round, and may have given the item a new source since; or
 - a commit under its `**Commits:**` takes out a fix listed under `## Fixes`.
 
 Skip a comment when the finding already names it or a later one. Otherwise write the result into the finding in one edit, with `Settled by: you`. The new `Outcome` or `Skip reason` takes the place of the old one, and names the comment, such as "round 2, C1", so a later run knows it is dealt with.
