@@ -115,7 +115,7 @@ One line for each entry under `## Screenshots` and `## Recordings` in the result
 
 ### Decisions
 
-Go through `## Votes` in every document. When several records share a `**For:**`, use the one that [stands](../vote-protocol/SKILL.md#the-record). One item each, in this order:
+Go through `## Votes` in every document. When several records in one document share a `**For:**`, use the one that [stands](../vote-protocol/SKILL.md#the-record) there. The same `**For:**` in two documents is two different questions. One item each, in this order:
 
 1. **His call, but it went ahead:** votes with a `**Went ahead with:**` line. Say that it was his call.
 2. **Every other vote that was not unanimous,** the smallest lead first.
