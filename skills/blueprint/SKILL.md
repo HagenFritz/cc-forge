@@ -113,7 +113,7 @@ A plan is not a match when its `issue` is another one than the number he typed, 
 
 1. Write down any answer or change in this run's input, as [When He Answers](#when-he-answers) or [Updating a Plan](#updating-a-plan) says.
 2. Go through the answered questions, and carry out what the plan does not show yet. Take out an open one that is already under `Resolved During Planning`, once what waits for it is up to date. On Autopilot, settle the open ones as [Autopilot on a plan that waits](#autopilot-on-a-plan-that-waits) says.
-3. Read the files named under `Context & Research` instead of repeating Phase 1, then settle what is left under `### To Settle` by [2.2](#22-settle-each-question).
+3. Read the files named under `Context & Research` instead of repeating Phase 1, then go through `### To Settle`. A `- Change:` entry is what he asked for, never a question: carry it out by steps 2 and 3 of [Updating a Plan](#updating-a-plan), and take it out when the plan holds it. Settle the rest by [2.2](#22-settle-each-question).
 4. Write the units and sections that are missing, and finish with Phase 5.
 
 #### 0.2 Find Upstream Requirements Document
@@ -313,7 +313,7 @@ An existing plan gets new questions added to the same list, before any of them i
 
 #### 2.2 Settle Each Question
 
-Go through the entries under `### To Settle`. Take the first line that fits:
+Go through the questions under `### To Settle`. A `- Change:` entry there is not one: [Updating a Plan](#updating-a-plan) says how to carry it out. For each question, take the first line that fits:
 
 1. **Its vote is already recorded,** because a run was cut short. Take that result. When the record names a run-off that has none, hold the run-off first.
 2. **He, the code or the documents already answer it.** Use that answer.
