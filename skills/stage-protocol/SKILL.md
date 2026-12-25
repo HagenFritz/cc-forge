@@ -71,7 +71,7 @@ When a step finds several, take the newest by file name.
 
 **A `completed` plan is never picked to build or update.** A skill looking for one takes the newest that is not `completed`. When every plan a step finds is `completed`, end the search there: this branch or issue has no plan left to build, and the calling skill says what follows. A skill that only reads the plan takes a `completed` one like any other.
 
-**Taking one up.** When `/brainstorm`, `/blueprint` or `/work` runs on a feature branch and takes up a requirements document or plan whose `branch` is missing, `none` or another branch, it writes its own branch there. The stages after `/work` only read these two and change nothing in them.
+**Taking one up.** When `/brainstorm`, `/blueprint` or `/work` runs on a feature branch and takes up a requirements document or plan whose `branch` is missing, `none` or another branch, it writes its own branch there, except in a `completed` plan, which stays with the branch that built it. The stages after `/work` only read these two and change nothing in them.
 
 ## Questions for you
 
