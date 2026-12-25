@@ -1,15 +1,15 @@
 ---
 name: secret-guard
-description: Reference spec for the secret guard — the file-name and content scan /preflight runs before it pushes a branch. Not a user command.
+description: Reference spec for the secret guard — the file-name and content scan /preflight and /land run before they push a branch. Not a user command.
 user-invocable: false
 disable-model-invocation: true
 ---
 
 # Secret Guard Specification
 
-`/preflight` runs this guard before every push, over every commit not yet on `origin`, whoever made it. Local commits are not scanned: only a push can leak. Often nobody is watching, and on a public repo a pushed secret is permanent.
+`/preflight` and `/land` run this guard before every push, over every commit not yet on `origin`, whoever made it. Local commits are not scanned: only a push can leak. Often nobody is watching, and on a public repo a pushed secret is permanent.
 
-This file is the single source of truth for the guard. `/preflight` states only when it scans and what it does after a hit, and links here for the rest. Never restate a rule from this file.
+This file is the single source of truth for the guard. Each of the two states only when it scans and what it does after a hit, and links here for the rest. Never restate a rule from this file.
 
 ## File names
 
