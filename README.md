@@ -36,7 +36,7 @@ Nine reference docs sit alongside the commands. The skills read them, and you do
 - [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md): the scan for secrets that `/preflight` and `/land` run before they push.
 - [`skills/rule-files/SKILL.md`](skills/rule-files/SKILL.md): how [your rules](#your-rules) are read and which one wins.
 - [`skills/vote-protocol/SKILL.md`](skills/vote-protocol/SKILL.md): the five-agent vote that settles a question without asking you.
-- [`skills/stage-protocol/SKILL.md`](skills/stage-protocol/SKILL.md): what the documents of the workflow's stages share, from their status fields to your questions, answers, and comments.
+- [`skills/stage-protocol/SKILL.md`](skills/stage-protocol/SKILL.md): what the documents of the workflow's stages share, from their status fields to your questions, answers, and comments, and the file that says how a `/land` run ended.
 
 Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`, `/debrief`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/brainstorm-walk`, `/blueprint-walk`). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
 
@@ -71,7 +71,7 @@ Skills are named by what they do to an artifact: producers take the name of what
 | `/issue-from-context` (alias `/ifc`) | Creates a GitHub issue from conversation context. `--prefix <str>` prepends a title prefix; `--who <names>` assigns teammates by first name | Something worth tracking surfaced mid-conversation |
 | `/triage-issue` | Investigates whether an issue is still present, fixed, or needs digging; writes to `docs/triage/` | Verifying a report still reproduces |
 | `/preflight` | Takes a tested branch to a PR with finished CI, with zero prompts: commits what is left over, trims the comments and docs the branch changed, runs CI's lint, format, and type checks locally, pushes, and opens the PR or updates the open one. Then watches CI and fixes what the branch broke, at most two tries per check. The PR says first what is still broken, and lists the tests `/systems-check` deleted. Writes a record to `docs/tests/`; stops on a likely secret; never merges, rebases, or force-pushes | After `/systems-check` (and `/reflect`, if you run it); again any time to update the PR |
-| `/land` | Merges an open PR with zero prompts. It commits and pushes the CLAUDE.md and AGENTS.md edits you approved in the `/debrief` report, runs the PR's pre-merge checklist, and waits on CI. After the squash-merge it tears down the worktree's `/stack`, removes the worktree, syncs `main`, stamps the issue, and links it in its report. Red halts | A PR is ready to merge |
+| `/land` | Merges an open PR with zero prompts. It commits and pushes the CLAUDE.md and AGENTS.md edits you approved in the `/debrief` report. Then it runs the PR's pre-merge checklist and waits on CI; red halts. After the squash-merge it tears down the worktree's `/stack`, removes the worktree, and syncs `main`. It stamps the issue and links it in its report. Merged or halted, it writes a [landing file](skills/stage-protocol/SKILL.md#the-landing-file) to `docs/debriefs/` that says how the run ended | A PR is ready to merge |
 
 GitHub skills shell out to `gh`; have it installed and authenticated.
 

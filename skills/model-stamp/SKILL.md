@@ -75,6 +75,6 @@ A return saved whole to a scratch file may keep its line. Tell the agent that re
 - **An editor** stamps `main` with every contributing write, so a model or effort switched mid-run is recorded.
 - **An agent** is stamped with the write that uses its output, and only when its output fed the doc.
 - **Bookkeeping is not a contribution** and never stamps: ticking a plan checkbox, or setting `status:`, `tracking:`, or `parent_issue:` in another skill's doc.
-- **Never stamped:** raw scratch, HTML reports, and a doc with no frontmatter.
+- **Never stamped:** raw scratch, HTML reports, [round files](../stage-protocol/SKILL.md#the-round-file), [landing files](../stage-protocol/SKILL.md#the-landing-file), and a doc with no frontmatter.
 
 When inserting the field with an edit, anchor on the last frontmatter line, or on the last entry when the field exists. Never anchor on `---`, which may not be unique in the doc.

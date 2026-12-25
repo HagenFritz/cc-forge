@@ -1,6 +1,6 @@
 ---
 name: stage-protocol
-description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the note for the next stage, and keeping these documents out of git. Not a user command.
+description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the landing file that says how /land ended, the note for the next stage, and keeping these documents out of git. Not a user command.
 user-invocable: false
 disable-model-invocation: true
 ---
@@ -187,6 +187,45 @@ status: sent
 
 `C` numbers start at 1 in each file, so cite a comment with its round: "round 2, C1".
 
+## The landing file
+
+The landing file says how a run of `/land` ended: whether it merged the PR, why it stopped, and what it left behind. It is not a stage document, so the rules for those, such as the note and when `session` is written, do not apply. It is always in the main checkout, because `/land` can remove the worktree:
+
+- with a report: `docs/debriefs/<report name without -debrief.md>-land.md`
+- without one: `docs/debriefs/<slug>-land.md`, with [the slug](../deep-review/review-document.md#the-slug) of the branch
+
+Only `/land` writes it. Find it by its `branch`; a branch has at most one. `/land` deletes the earlier one once it has found an open PR, and writes the new one last, after the clean-up and the issue comment. So a file that names a session means that session's run is over. No file means that a run is going, was killed, found no open PR, or could not write it.
+
+```markdown
+---
+branch: feat/12/label-filter
+pr: 42
+session: <session ID, or unknown>
+status: merged
+---
+
+## Why it stopped
+
+None.
+
+## Left behind
+
+- The worktree `/abs/path`: it has uncommitted changes. Finish with `git worktree remove /abs/path`.
+```
+
+- **The frontmatter** has these four fields only, with no `issue` and no `models:`. `branch` is the PR's head branch, and `pr` is its number. `session` is found as [Shared fields](#shared-fields) says, and is written for both values of `status`.
+- **`status`** is one of:
+
+  | Value | Meaning |
+  |---|---|
+  | `merged` | The PR is merged, whatever failed afterwards |
+  | `stopped` | The run ended without a confirmed merge. When it could not tell whether the merge happened, the reason says so |
+
+- **`## Why it stopped`** holds one line: what failed, by the name of the check, the test command or the file, then what to do next when `/land` knows it. It is `None.` when the PR is merged.
+- **`## Left behind`** holds one bullet for each thing the run left unfinished, and nothing else: what it is, why it is still there, and the command that finishes it, or what to do in words when there is no command. It is `None.` when nothing was left.
+
+Never put raw output or a secret in the file, and never put anything from it on GitHub. Step 1 of [Keeping documents out of git](#keeping-documents-out-of-git) covers its folder. Step 2 does not apply, because a problem with this file never stops a landing.
+
 ## The note
 
 Every stage document has a `## Note for the next stage`. Write each point only when there is one, and `None.` when there is none:
@@ -205,7 +244,7 @@ These documents hold private text, so git must never track them. Do this before 
 
 ## Text you write
 
-Questions, options, answers, comments and notes are free text beside labels that programs parse. Make each safe as [the vote protocol](../vote-protocol/SKILL.md#making-text-safe) does.
+Questions, options, answers, comments, notes and the lines of a landing file are free text beside labels that programs parse. Make each safe as [the vote protocol](../vote-protocol/SKILL.md#making-text-safe) does.
 
 ## Privacy
 
