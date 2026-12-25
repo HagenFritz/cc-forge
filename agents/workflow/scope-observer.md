@@ -29,8 +29,8 @@ Your dispatch prompt names the mode. If a value below is missing, say which and 
 1. **The spec** — the absolute path of the work-protocol spec.
 2. **The absolute plan path.**
 3. **The unit ordinal** to audit.
-4. **The diff or range** — `git diff HEAD` for an uncommitted `/work` unit, or a `<base>..<head>` range for a committed unit observed on resume.
-5. **The addenda list** — drive-by changes the orchestrator added to the unit's brief. Possibly empty. Everything on it is in scope; flag none of it.
+4. **The diff or range** — `git diff HEAD` for an uncommitted `/work` unit, or a `<base>..<head>` range for a committed unit observed on resume. When an earlier, failed try built the unit in part, also the sha of each commit it left: read each with `git show --format= <sha>`, as part of the diff.
+5. **The addenda list** — what the orchestrator added to the unit's brief: drive-by changes, and each settled choice and each answer of the user's, stated as what to build. Possibly empty. Everything on it is in scope; flag none of it. A choice or an answer replaces what the unit's fields say.
 6. **The working directory** — optional. The absolute path of the tree to audit; run every command there. Defaults to the current directory.
 
 ### `wrap-up` mode

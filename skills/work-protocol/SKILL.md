@@ -20,7 +20,7 @@ reads it for friction. None of them edits it.
 
 | Caller | Does | With the doc |
 |---|---|---|
-| [`work`](../work/SKILL.md) | builds a plan unit by unit, with zero prompts | writes it, one per run; acts on deviations when the user replies |
+| [`work`](../work/SKILL.md) | builds a plan unit by unit, or a round of the user's comments, with zero prompts | writes it, one per plan or round; acts on deviations when the user replies |
 
 This file is the single source of truth for every rule that applies to more than one of
 them. Callers embed only their own prose — where in their loop each step fires, their own
@@ -75,7 +75,7 @@ plus 1, starting at `001`; a sequence segment that is not a zero-padded integer 
 title: <one line naming the plan or run>
 target: <branch name>
 date: YYYY-MM-DD
-plan: <repo-relative path of the plan, or of the spec or todo file when there is no plan>
+plan: <repo-relative path of the plan, or of the spec, todo file or round file when there is no plan>
 base: <SHA HEAD pointed at when the run started>
 branch: <the same branch name>
 issue: <owner>/<repo>#<n>
@@ -87,13 +87,16 @@ models:
 ```
 
 - `target:` is what [resume](#resume) matches against the current branch.
+- `plan:` is [the round file](../stage-protocol/SKILL.md#the-round-file) when the user sent
+  the branch back with comments. Each round has its own work document, beside the plan's.
 - `base:` makes every Changes number recomputable from git alone, so resume never trusts
   in-context state.
 - `branch:`, `issue:`, `status:` and `session:` follow
   [the stage protocol](../stage-protocol/SKILL.md#shared-fields). `status:` becomes
   `complete` only when every unit the plan does not mark `retired` is built and
   [the wrap-up pass](#wrap-up-mode) has been recorded. When a run ends with an unbuilt
-  unit, it becomes `blocked`.
+  unit, it becomes `blocked`. A round has no units: its document becomes `complete` when no
+  comment is `open`, and never `blocked`.
 - `models:` is the model stamp, in
   [the model-stamp spec's format](../model-stamp/SKILL.md#the-field), written at
   [the stamp points](#the-model-stamp).
@@ -270,7 +273,7 @@ orchestrator's own review sent back and a re-dispatch removed is not carded.
 
 - No cards and the observer ran: `_None — the observer flagged nothing._` under the
   heading.
-- No plan units to observe (the input was a spec or todo file): `_No plan — observer not
+- No plan units to observe (the input was a spec, a todo file or a round file): `_No plan — observer not
   run._` under the heading, and no observer is dispatched for the run.
 - An observer dispatch that failed: `_Unit <ordinal>: observer failed._` (or
   `_Wrap-up: observer failed._`) below the cards — distinguishable from a clean pass.
