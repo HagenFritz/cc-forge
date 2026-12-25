@@ -40,7 +40,7 @@ A document with no `branch:` field was written by the older review skills, and t
 - `deep-review/`: Phase 1 (steps 1 to 3, 5, 7 and 8, by number), What is not built, Phase 3, Step 4, The reviewer, and Committing.
 - `preflight/`: Phase 1 (steps 1 to 4, by number, and how the plan is found), What is not built, Phase 2's file name, Phase 3, Step 4, The reviewer, and Committing (steps 1 to 4, by number).
 - `debrief/`: Phase 1 (steps 1 to 3, by number) and What is not built.
-- `land/`: Committing (steps 1 to 4, by number).
+- `land/`: Committing (steps 1 to 3, by number).
 
 `preflight/` bundles [`trim.md`](preflight/trim.md) (its trim phase), [`doc-style.md`](preflight/doc-style.md) (the rules the trim applies, beside the repo's own style guide), and [`pr-template.md`](preflight/pr-template.md) (the PR body, whose pre-merge checklist `land/` runs). Later runs find the "Still broken" section by its `still-broken` marker comments, and the findings that wait for the user by the words "Needs a decision:", so keep both exactly. It writes one record per branch, `docs/tests/*-preflight.md`, which holds the PR, how CI ended, and the fixes tried in that run; a rerun starts with fresh tries. `debrief/` reads that record, and counts unreviewed commits by "The 'Still broken' section" in `preflight/SKILL.md`. `land/` watches CI by Phase 7 there (steps 1 and 2, by number) and "When CI is green".
 
