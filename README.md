@@ -26,7 +26,16 @@ You can add rules for one repo in `repos/<repo>.md` and for one agent in `agents
 
 ## Skills
 
-Eight reference docs sit alongside the commands and are not invocable: [`skills/issue-log/SKILL.md`](skills/issue-log/SKILL.md), the spec for the "stamp" comments workflow skills post to the linked GitHub issue so its thread becomes a work log; [`skills/glossary/SKILL.md`](skills/glossary/SKILL.md), the format of the personal glossary the learning skills write; [`skills/walk-protocol/SKILL.md`](skills/walk-protocol/SKILL.md), the rules the two walks share; [`skills/work-protocol/SKILL.md`](skills/work-protocol/SKILL.md), the work doc `/work` writes; [`skills/model-stamp/SKILL.md`](skills/model-stamp/SKILL.md), the `models:` field that records which model versions contributed to each workflow doc; [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md), the scan for secrets that `/preflight` runs before it pushes; [`skills/rule-files/SKILL.md`](skills/rule-files/SKILL.md), how [your rules](#your-rules) are read and which one wins; and [`skills/vote-protocol/SKILL.md`](skills/vote-protocol/SKILL.md), the five-agent vote that settles a question without asking you.
+Eight reference docs sit alongside the commands. The skills read them, and you don't invoke them:
+
+- [`skills/issue-log/SKILL.md`](skills/issue-log/SKILL.md): the "stamp" comments that workflow skills post to the linked GitHub issue, so its thread becomes a work log.
+- [`skills/glossary/SKILL.md`](skills/glossary/SKILL.md): the format of the personal glossary the learning skills write.
+- [`skills/walk-protocol/SKILL.md`](skills/walk-protocol/SKILL.md): the rules the two walks share.
+- [`skills/work-protocol/SKILL.md`](skills/work-protocol/SKILL.md): the work doc `/work` writes.
+- [`skills/model-stamp/SKILL.md`](skills/model-stamp/SKILL.md): the `models:` field that records which model versions contributed to each workflow doc.
+- [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md): the scan for secrets that `/preflight` runs before it pushes.
+- [`skills/rule-files/SKILL.md`](skills/rule-files/SKILL.md): how [your rules](#your-rules) are read and which one wins.
+- [`skills/vote-protocol/SKILL.md`](skills/vote-protocol/SKILL.md): the five-agent vote that settles a question without asking you.
 
 Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/brainstorm-walk`, `/blueprint-walk`). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
 

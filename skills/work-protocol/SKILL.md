@@ -14,8 +14,9 @@ disable-model-invocation: true
 # Work Protocol Specification (v1)
 
 `/work` writes one work document while it builds. `/deep-review` reads it and takes its
-open `D1` and `D2` cards as findings, `/preflight` reads it to see which uncommitted files
-the run accounts for, and `/reflect` reads it for friction. None of them edits it.
+open `D1` and `D2` cards as findings, `/systems-check` tests for what a `kept` card chose,
+`/preflight` reads it to see which uncommitted files the run accounts for, and `/reflect`
+reads it for friction. None of them edits it.
 
 | Caller | Does | With the doc |
 |---|---|---|

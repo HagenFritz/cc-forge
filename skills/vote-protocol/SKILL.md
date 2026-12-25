@@ -115,7 +115,7 @@ Read it by lines 1 and 2 above. When neither fits, there is no winner, and it go
 
 ## The record
 
-The caller's document holds one `## Votes` section. attn parses it, so keep every heading, label and fixed value exactly:
+The caller's document holds one `## Votes` section. Other programs parse it, so keep every heading, label and fixed value exactly:
 
 ```markdown
 ## Votes
