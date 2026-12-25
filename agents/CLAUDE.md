@@ -14,7 +14,9 @@ A reviewer file holds only the reviewer's role and what it looks for. The return
 
 Overlapping reviewers carry explicit scope boundaries in their intros to avoid duplicate findings.
 
-`vote/` holds the five members of the vote, one role each, per [the vote protocol](../skills/vote-protocol/SKILL.md). They are separate files because the model is pinned per file and each can have its own rules.
+`vote/` holds the five members of the vote, one role each, per [the vote protocol](../skills/vote-protocol/SKILL.md). They are separate files because the model is pinned per file and each can have its own rules. `/brainstorm autopilot`, `/blueprint`, `/work` and `/deep-review` hold votes.
+
+`/debrief` follows the "Edits" section of `workflow/session-reflector.md` for its own suggestions and never starts the agent, so a change to that section changes both skills.
 
 `tools:` is the second optional frontmatter field, and where an agent sets it, it is the design rather than a precaution. `workflow/scope-observer` holds `Read, Glob, Grep, Bash` and no `Write` or `Edit`, so it can flag deviations but never fix, revert, or gate them. The five voters hold only `Read, Glob, Grep`, so a vote is all they can produce. `workflow/browser-tester` holds only browser tools, so a page it reads cannot talk it into acting outside the app. `research/stand-up-doc-reader` holds only `Read`, and `research/stand-up-email-reader` only the two Outlook read tools, so neither can write a file or touch mail. The full table is in [README.md](README.md).
 

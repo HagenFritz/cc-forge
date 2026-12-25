@@ -15,8 +15,9 @@ disable-model-invocation: true
 
 `/work` writes one work document while it builds. `/deep-review` reads it and takes its
 open `D1` and `D2` cards as findings, `/systems-check` tests for what a `kept` card chose,
-`/preflight` reads it to see which uncommitted files the run accounts for, and `/reflect`
-reads it for friction. None of them edits it.
+`/preflight` reads it to see which uncommitted files the run accounts for, `/debrief` reads
+it for the report, `/reflect` for friction, and `/stand-up` for its decisions and open
+questions. None of them edits it.
 
 | Caller | Does | With the doc |
 |---|---|---|
@@ -57,7 +58,7 @@ every command; **the observer** means
 
 ## The document
 
-One file per run at:
+One file per plan, and one per round of the user's comments, at:
 
 ```
 docs/work/YYYY-MM-DD-NNN-<slug>-work.md
@@ -72,7 +73,7 @@ plus 1, starting at `001`; a sequence segment that is not a zero-padded integer 
 
 ```yaml
 ---
-title: <one line naming the plan or run>
+title: <one line naming the plan or round>
 target: <branch name>
 date: YYYY-MM-DD
 plan: <repo-relative path of the plan, or of the spec, todo file or round file when there is no plan>
@@ -155,7 +156,7 @@ A resumed doc that lacks one of these, or `branch:`, is older. Add what is missi
 
 ## Changes
 
-The complete per-file table for the run, **never truncated in the doc** — a terminal copy
+The complete per-file table for the plan or round, **never truncated in the doc** — a terminal copy
 may truncate; the doc may not.
 
 | File | +/- | Unit | Summary |
