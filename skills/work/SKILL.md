@@ -54,7 +54,7 @@ Typing the command is the approval to build. The run asks nothing. It settles ch
    ```
 
    - **If there is no current branch**, stop: "HEAD is detached. Check out a feature branch, then re-run /work."
-   - **If on the default branch**, STOP and tell the user:
+   - **If on the default branch**, stop and tell the user:
      > You're on `[default_branch]`. Create a feature branch before running `/work`: run `/tree <number>` from the main checkout.
    - With `send-back`, [take the comments](#taking-the-comments) now.
    - Run `git status --porcelain`. Leave out the document this run builds from, because an earlier run may have ticked its boxes. When anything else is printed, stop and name each path: "/work needs a clean tree because it commits its own edits. If an interrupted run left these, discard them (`git restore <path>`, and delete its new files) and re-run; it continues from its work document. Otherwise commit them with /commit-all, then re-run." Never run the restore yourself here, and never commit a half-made unit.
