@@ -49,7 +49,7 @@ A document with no `branch:` field was written by the older review skills, and t
 - attn is planned to show the report, and to write the round file that holds the user's comments on it.
 - `/work send-back` writes the round file when the comments are typed, records in it what became of each one, and follows an item's `Source` and `Commits`.
 - `deep-review/`, `systems-check/` and `preflight/` read every round file of the branch, and `deep-review/` traces a comment to a finding through the item's `Source`.
-- `land/` commits the items marked `approved`, by "An exact edit" and "Applying one" in `report.md`, and writes only their `Status`.
+- `land/` halts while a round file is `sent`, and commits the items marked `approved`, by "An exact edit" and "Applying one" in `report.md`, and writes only their `Status`.
 
 `debrief/` itself also follows "Edits" in `agents/workflow/session-reflector.md`, for what earns a line in a `CLAUDE.md`.
 

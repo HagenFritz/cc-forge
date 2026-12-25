@@ -39,6 +39,8 @@ After step 4 and before any gate, put the `CLAUDE.md` and `AGENTS.md` edits the 
 
 **Find the report.** Run `gh pr view <N> --json isCrossRepository`. When it is `true`, skip this section: a fork's branch has no report here. Otherwise look for `docs/debriefs/*-debrief.md` whose `branch:` is `<headRefName>`, first in the checkout that `git worktree list` shows on that branch, then in the main checkout, which is the first entry of that list. Of several in one checkout, take the newest by file name. With no report, go to step 5, and say in the final report that there was none.
 
+**Halt when his comments still wait.** Look in the same folder for each [round file](../stage-protocol/SKILL.md#the-round-file), `docs/debriefs/*-round-<n>.md`, whose `branch:` is `<headRefName>`. When one is `sent` and holds a comment, halt before any gate: "Round <n> holds comments that are not carried out yet, and they would be lost after the merge. Run `/work send-back` in `<that checkout>`." [Step 8](#phase-3-merge) looks again, because comments can arrive while CI runs.
+
 **Find the edits.** They are the items under its `## Suggested CLAUDE.md edits` with `**Status:** approved`. An `in-progress` report counts too: his approvals in it stand. With no such item, go to step 5.
 
 In the report, `/land` changes only the `**Status:**` of items. With approved edits, do E1 to E5:
@@ -76,7 +78,7 @@ In the report, `/land` changes only the `**Status:**` of items. With approved ed
 
 ### Phase 3: Merge
 
-8. **Halt on unpushed commits first.** For a same-repo PR whose `<headRefName>` exists locally, run `git fetch origin <headRefName>`, then `git log --oneline origin/<headRefName>..<headRefName>`. When it prints anything, or the fetch fails, halt before the merge and list the commits: step 10 would delete the only branch that holds them. Say to run `/preflight` first.
+8. **Halt on waiting comments and unpushed commits first.** Look again for a round file that is `sent`, as [before the gates](#approved-edits), and halt the same way. Then, for a same-repo PR whose `<headRefName>` exists locally, run `git fetch origin <headRefName>`, then `git log --oneline origin/<headRefName>..<headRefName>`. When it prints anything, or the fetch fails, halt before the merge and list the commits: step 10 would delete the only branch that holds them. Say to run `/preflight` first.
 
    Then `gh pr merge <N> --squash` — no `--delete-branch`: with it, `gh` also tries to check out `main` locally, which fails whenever another worktree holds `main` and aborts before the remote branch is deleted.
 9. **Verify the merge actually happened** — `gh pr view <N> --json state,mergedAt`. On failure (branch protection, required reviews, conflicts): report the exact reason and stop; the PR stays open. Never claim "merged" on faith. Once merged, **delete the remote branch** — only for a same-repo PR (`isCrossRepository` false, from step 5) whose `headRefName` is not the repo's default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`): `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<headRefName>`. A fork PR's `headRefName` names a branch in the fork, so the call would hit a same-named branch in this repo — skip it and report "fork branch not deleted". A failure here (including "Reference does not exist" from repo auto-delete) is a report line, never a halt.
