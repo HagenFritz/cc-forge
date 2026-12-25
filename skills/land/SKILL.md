@@ -47,7 +47,7 @@ In the report, `/land` changes only the `**Status:**` of items. With approved ed
 
 - **E1. Check the branch.** Halt on the first of these that is true. The edits stay `approved`.
   - `git branch --show-current` does not print `<headRefName>`: "`<headRefName>` has approved edits to commit, and it is not checked out here. Run `/land` in `<its worktree>`." When no checkout holds it, say to check it out first.
-  - `git status --porcelain` prints anything. Name each path: "Approved edits need a clean tree. If an interrupted /land left these, discard them (`git restore <path>`, and delete its new files). Otherwise commit them with /commit-all and run /preflight. Then re-run /land." Never do either yourself.
+  - `git status --porcelain` prints a path. Leave out those this branch's preflight record, `docs/tests/*-preflight.md` with this `branch:`, lists under `Left uncommitted`, unless one is the `File` of an approved edit. Name each other path: "Approved edits need a clean tree. If an interrupted /land left these, discard them (`git restore <path>`, and delete its new files). Otherwise commit them with /commit-all and run /preflight. Then re-run /land." Never do either yourself.
   - `git fetch origin <headRefName>` fails. Give the error.
   - `git log --oneline HEAD..origin/<headRefName>` prints anything: GitHub has commits this checkout lacks. Say to bring them in, then re-run `/land`.
   - `git log --oneline origin/<headRefName>..HEAD` prints anything: these commits are not on GitHub. Say to run `/preflight`, which pushes them, then re-run `/land`.
