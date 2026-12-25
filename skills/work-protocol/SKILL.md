@@ -154,6 +154,17 @@ Six, in this order, every heading always present:
 
 A resumed doc that lacks one of these, or `branch:`, is older. Add what is missing.
 
+#### The line for an unbuilt unit
+
+Later stages read it, so keep the opening words exactly. A unit that failed, and one that waits:
+
+```markdown
+- Unit 3 is not built: <what does not work>. Tried: 1. <what, and what happened> 2. <the same>. Needed: <what would clear the way>. Committed: none.
+- Unit 4 is not built: waits for <Q3, or Unit 3>.
+```
+
+`Committed:` holds the full sha of a commit that holds part of the unit, or `none`.
+
 ## Changes
 
 The complete per-file table for the plan or round, **never truncated in the doc** — a terminal copy
@@ -387,7 +398,9 @@ committed unit with no marker, which resume repairs.
   `plan:` matches the plan being run is continued, never replaced; with several, the
   newest by the filename convention. `base:` is kept as written.
 - **Committed but unobserved units go first.** Each committed unit with no marker is
-  observed in `unit` mode against its commit range, then recorded, before any new work.
+  observed in `unit` mode against its commit range, then recorded, before any new work. A
+  unit the note says [is not built](#the-line-for-an-unbuilt-unit) does not count as
+  committed, because its commit holds only part of it.
 - **Numbering continues** per severity at the highest existing `n` + 1.
 - **Changes is recomputed** from `git diff --numstat <base>..HEAD` — never from memory.
 

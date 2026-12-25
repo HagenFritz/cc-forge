@@ -134,7 +134,7 @@ Typing the command is the approval to build. The run asks nothing. It settles ch
 
    Create the work doc for this plan or round in `docs/work/` before the first vote or dispatch, per [the work-protocol spec](../work-protocol/SKILL.md#the-document) — its filename, frontmatter (`base:` is `git rev-parse HEAD` now), sections, and empty-section placeholders are all the spec's, as is [the `models:` stamp](../work-protocol/SKILL.md#the-model-stamp) written with it. When the input is a round file, or a spec or todo file with no plan units, the Deviations section takes the spec's no-plan state and no observer runs this run.
 
-   **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched, and their checkboxes ticked. A commit for a unit that the note says [is not built](#when-a-unit-fails) holds only part of it, so that unit does not count as committed. Rebuild the digest from `## Decisions`. Each observer dispatch passes `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md`, resolved to an absolute path, as its first value and the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) as its last.
+   **Resume:** when a doc already exists for this branch and plan, continue it per [the spec's resume rules](../work-protocol/SKILL.md#resume) instead of creating one — committed units lacking an observed marker are observed and recorded first, before any worker is dispatched, and their checkboxes ticked. Rebuild the digest from `## Decisions`. Each observer dispatch passes `${CLAUDE_SKILL_DIR}/../work-protocol/SKILL.md`, resolved to an absolute path, as its first value and the model-stamp [brief line](../model-stamp/SKILL.md#the-brief-line) as its last.
 
 ### Phase 2: Execute
 
@@ -290,7 +290,7 @@ A unit has failed when its worker returns blocked, when the review finds that it
 
 1. **Give it two more tries,** each with a new worker and in a different way from those before. Before each one, restore what the failed worker left, by name: `git restore <path>` for a file it changed, and delete a file it created. Leave a path that neither the unit nor the worker named, and name it in the report: it may be the user's.
 2. **Skip the tries that cannot help,** when only something outside the repo can clear the way, such as a missing credential or another PR that has to merge first.
-3. **After the last try,** write under `## Note for the next stage`, before committing anything: `- Unit 3 is not built: <what does not work>. Tried: 1. <what, and what happened> 2. <the same>. Needed: <what would clear the way>. Committed: none.`
+3. **After the last try,** write the unit's [line](../work-protocol/SKILL.md#the-line-for-an-unbuilt-unit) under `## Note for the next stage`, before committing anything.
 4. **Commit what the last try left,** when it builds and is of use on its own, with a message that describes only that. Otherwise restore it as in step 1. After a commit, put its full sha in place of `none` after `Committed:`, and update `## Changes`. The unit's checkbox stays empty, and no observer runs on this commit.
 5. **Go on** with the units that do not depend on it.
 
@@ -454,7 +454,7 @@ The run is **fully built** when every unit not marked `retired` is built. Otherw
 
 3. **Post the Issue Comment**
 
-   - Finish [the note](../stage-protocol/SKILL.md#the-note). It gives every unbuilt unit a line: why it failed, or the question or unit it waits for.
+   - Finish [the note](../stage-protocol/SKILL.md#the-note). It gives every unbuilt unit [its line](../work-protocol/SKILL.md#the-line-for-an-unbuilt-unit).
    - Post the comment per [The Issue Comment](#the-issue-comment) below.
    - Then write the work doc's final `status` and `session` in one edit: `complete` when the run is fully built, else `blocked`. This comes after the comment, so a run killed in between posts it again rather than never.
 
