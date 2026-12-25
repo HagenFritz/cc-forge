@@ -823,9 +823,7 @@ First carry out the answers that are there, as above. Then set the plan to `in-p
 |---|---|
 | A vote that an option won | That option is the answer |
 | A vote that went to him | The option that [goes ahead anyway](../vote-protocol/SKILL.md#going-ahead-anyway) is the answer. Add that line to the vote's record |
-| No vote, because every answer would change something he decided | Follow line 5 of [2.2](#22-settle-each-question) |
-| No vote, because the work does not fit one PR | Plan one PR |
-| No vote, for any other reason | Hold one now, per 2.2 |
+| No vote | Settle it by [2.2](#22-settle-each-question) |
 
 Write each answer down per [2.3](#23-write-each-answer-down), update what waits for it as steps 2 and 3 above say, and take its entry out of `## Questions for you` last. The requirement it settles stays *(assumed)*. Then finish with Phase 5.
 
