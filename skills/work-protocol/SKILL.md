@@ -3,7 +3,7 @@ name: work-protocol
 description: >
   Shared specification for the work document — the durable record /work writes
   while it builds. Owns the rules every writer obeys identically: the filename and
-  frontmatter, the three sections and their formats, the D-card, the severity rubric and
+  frontmatter, the six sections and their formats, the D-card, the severity rubric and
   Status vocabulary, the scope-observer dispatch contract and its visibility wall, the
   observed-unit marker and resume, the reply verbs, and the terminal one-liners. Not
   user-invocable; the callers cite it and restate none of it.
@@ -20,7 +20,7 @@ reads it for friction. None of them edits it.
 
 | Caller | Does | With the doc |
 |---|---|---|
-| [`work`](../work/SKILL.md) | builds a plan unit by unit, confirm-gated | writes it, one per run; acts on deviations when the user replies |
+| [`work`](../work/SKILL.md) | builds a plan unit by unit, with zero prompts | writes it, one per run; acts on deviations when the user replies |
 
 This file is the single source of truth for every rule that applies to more than one of
 them. Callers embed only their own prose — where in their loop each step fires, their own
@@ -51,10 +51,9 @@ every command; **the observer** means
 - A git repository. `git rev-parse --show-toplevel` resolves the repo root; `docs/work/`
   is always `<repo root>/docs/work/`. Inside a `/tree` worktree that is the worktree's own
   `docs/`.
-- `docs/work/` is kept out of git, scratch under `docs/work/.raw/` included. Work docs are
-  local working artifacts, never committed. Before creating one, run
-  `git check-ignore -q docs/work/x.md`; when it exits 1, add the line `docs/work/` to the
-  file `git rev-parse --path-format=absolute --git-path info/exclude` prints.
+- `docs/work/` is [kept out of git](../stage-protocol/SKILL.md#keeping-documents-out-of-git),
+  scratch under `docs/work/.raw/` included. Work docs are local working artifacts, never
+  committed.
 
 ## The document
 
@@ -78,7 +77,10 @@ target: <branch name>
 date: YYYY-MM-DD
 plan: <repo-relative path of the plan, or of the spec or todo file when there is no plan>
 base: <SHA HEAD pointed at when the run started>
-status: in-progress   # in-progress | complete
+branch: <the same branch name>
+issue: <owner>/<repo>#<n>
+status: in-progress   # in-progress | blocked | complete
+session: <left out until the final status is written>
 models:
   - {skill: work, role: main, model: <exact model ID>, effort: <number>}
 ---
@@ -87,8 +89,11 @@ models:
 - `target:` is what [resume](#resume) matches against the current branch.
 - `base:` makes every Changes number recomputable from git alone, so resume never trusts
   in-context state.
-- `status:` becomes `complete` only after [the wrap-up pass](#wrap-up-mode) has been
-  recorded.
+- `branch:`, `issue:`, `status:` and `session:` follow
+  [the stage protocol](../stage-protocol/SKILL.md#shared-fields). `status:` becomes
+  `complete` only when every unit the plan does not mark `retired` is built and
+  [the wrap-up pass](#wrap-up-mode) has been recorded. When a run ends with an unbuilt
+  unit, it becomes `blocked`.
 - `models:` is the model stamp, in
   [the model-stamp spec's format](../model-stamp/SKILL.md#the-field), written at
   [the stamp points](#the-model-stamp).
@@ -104,35 +109,46 @@ points, each per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp):
   [observed marker](#the-observed-marker) is written. A unit whose marker was already there
   is never stamped again. A committed unit recorded on [resume](#resume) whose worker return
   is lost gets one `worker` run with `model: unknown`.
+- **A vote** — each member, as its short name, with the write that adds the vote's record.
 - **The wrap-up pass** — `scope-observer`, straight after the wrap-up marker, under the same
   guard, plus `worker` for any dispatch made after the last unit's update.
 - **A `fix` or `revert`** — `worker`, straight after the card's `Status:` moves. A `keep`
   stamps nothing.
 
-A worker return counts when its changes are in the commit, even if it was sent back. A
+A worker return counts when its changes are in the commit, even if it was sent back. One
+that handed back a choice, or whose failed try the doc records, counts too, with the write
+that records it. A
 [failed](#failure) observer dispatch is never stamped. A run with no plan has no markers:
 stamp `worker` straight after each update, and on resume add none for earlier work.
 
 ### Lifecycle
 
-- **Created once the run is approved to start** — at the end of `/work`'s Phase 1 — with
-  frontmatter, empty sections, and `## Decisions` seeded from any resolved `Deferred to
-  Implementation` questions. A blocked first unit or a kill still leaves a doc.
+- **Created at the end of `/work`'s Phase 1,** before the first vote or worker, with
+  frontmatter and empty sections. A blocked first unit or a kill still leaves a doc.
+- **Updated as soon as a choice is settled, a question for the user comes up, or a unit
+  fails,** so a rerun repeats no vote and loses no question.
 - **Updated after every unit's commit**: `## Changes` rewritten, `## Decisions`
   rewritten, new cards appended, and the unit's
   [observed marker](#the-observed-marker) written, then
   [the model stamp](#the-model-stamp). The doc is written incrementally, never
   only at the end, so a compaction or a kill loses at most one unit's record — and resume
   rebuilds that from git.
-- **Closed at wrap-up**: wrap-up cards written, then `status: complete`.
+- **Closed at wrap-up**: wrap-up cards and the note written, the issue comment posted, then
+  the final `status:` and `session:`.
 
 ### Sections
 
-Exactly three, in this order, every heading always present:
+Six, in this order, every heading always present:
 
 1. `## Changes`
 2. `## Decisions`
 3. `## Deviations`
+4. `## Questions for you`, in [the stage protocol's format](../stage-protocol/SKILL.md#questions-for-you)
+5. `## Votes`, in [the vote protocol's format](../vote-protocol/SKILL.md#the-record), with its `### Skipped`
+6. `## Note for the next stage`, with [what the stage protocol asks for](../stage-protocol/SKILL.md#the-note)
+   and a line for each unbuilt unit
+
+A resumed doc that lacks one of these, or `branch:`, is older. Add what is missing.
 
 ## Changes
 
@@ -162,6 +178,11 @@ The run's digest: resolved `Deferred to Implementation` questions and the patter
 constraints the run established. Bullets, **rewritten wholesale** from the orchestrator's
 digest on every update,
 so the doc always holds the consolidated digest rather than a log of every revision of it.
+
+A choice with a `Q` number keeps its own line through every rewrite:
+`- Q3, <question>: <answer> (<what settled it>)`. What settled it is `vote V2, 4-1`, `rule`,
+or `your answer`.
+
 None: `_None recorded._`
 
 ## Deviations
@@ -289,11 +310,17 @@ directory — the absolute path of the tree to audit, defaulting to the current 
 **Addenda are allowed extras.** A drive-by fix the orchestrator rode on the worker's brief
 is in scope for that unit; the observer flags nothing it lists. Addenda are the
 orchestrator's words, not the worker's return, so passing them does not breach the wall.
+The list also holds each settled choice and each answer of the user's that bears on the
+unit, stated as what to build, because it replaces what the unit's fields say.
+
+**A unit that an earlier, failed try built in part** has commits of its own already. The
+diff then also covers each of them, `git show --format= <sha>`.
 
 ### `wrap-up` mode
 
-Runs once, after the last unit, over every unit the run committed — units reported blocked
-and units the plan marks `retired` are not checked.
+Runs once per doc, when every unit is built, over every unit built since `base:`. A run that
+ends `blocked` leaves it to the run that builds the last unit. Units the plan marks
+`retired` are not checked.
 
 **Inputs:** this spec's absolute path, the absolute plan path, the unit ordinals to check, and optionally the working
 directory, as in [`unit` mode](#unit-mode). It checks each unit's `Verification`
