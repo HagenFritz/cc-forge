@@ -97,7 +97,7 @@ In the report, `/land` changes only the `**Status:**` of items. With approved ed
 10. **Worktree and local branch** (remote branch already deleted):
    - `git worktree list` — is `<headRefName>` checked out in a linked worktree?
    - **Worktree found, clean** (`git -C <path> status --short` empty, no `.git/MERGE_HEAD` or `.git/rebase-merge`). `status --short` never lists gitignored files, and `git worktree remove` deletes them without refusing, so preserve them first, in this order:
-     1. **List the ignored docs, one file per entry:** `git -C <path> ls-files -oi --exclude-standard -z -- docs` — NUL-separated, so a path with spaces needs no unquoting, and every file is listed on its own. Drop any entry that is a symlink or sits under one (`[ -L ]` on the path or any parent inside `docs/`: older worktrees linked `docs/` into the main checkout, so those files already live there) and anything under `docs/reviews/.raw/` or `docs/tests/.raw/` (generated scratch). Copy only regular files.
+     1. **List the ignored docs, one file per entry:** `git -C <path> ls-files -oi --exclude-standard -z -- docs` — NUL-separated, so a path with spaces needs no unquoting, and every file is listed on its own. Drop any entry that is a symlink or sits under one (`[ -L ]` on the path or any parent inside `docs/`: older worktrees linked `docs/` into the main checkout, so those files already live there) and anything under `docs/reviews/.raw/` or `docs/tests/.raw/` (generated scratch), or matching `docs/debriefs/*-land.md` (always an old copy: `/land` writes them only in the main checkout). Copy only regular files.
      2. **Copy each file into the main checkout** — the first entry `git worktree list` prints — at the same relative path, creating directories as needed, when main has no file there, or main's differs and the worktree's is newer (modification time). An identical or older worktree copy is left alone, so main always ends with the latest version and the untouched snapshot `/tree` copied in never overwrites anything.
      3. **Any copy fails → stop the cleanup.** Leave the worktree **and** the branch in place, as the dirty path below does, and report each failed file with the manual `cp` to finish it, then the manual `git worktree remove <path>` and `git branch -D <headRefName>`. Never remove a worktree whose ignored docs are not all preserved.
      4. **Only after every copy succeeds:** `${CLAUDE_SKILL_DIR}/../stack/stack.sh down --worktree <path>` to tear down the worktree's local dev stack (silent with exit 0 when it has none, so it runs in any repo), then `git worktree remove <path>`, then `git branch -D <headRefName>`. A non-zero teardown is one report line with its `stack:` output, never a halt — the worktree removal goes ahead.
@@ -130,7 +130,25 @@ Once step 3 has found the open PR, every run ends here, once: at a halt or stop,
 1. **Gather what it needs before step 10,** which can remove the folder this session is in: the absolute path of the main checkout, `<headRefName>`, `<N>`, the session, and the file's name. When the run stops before it looked for the report, look now, as under [Approved edits](#approved-edits). With no report, as for every fork's PR, the branch names the file.
 2. **Set `status`** to `merged` only when step 9 confirmed the merge. Nothing that fails later changes it. In every other case it is `stopped`; when step 9 could not tell, the reason says that the merge could not be confirmed.
 3. **Give the reason** for a stop. What to do next is what the halt's own text says, with all its conditions, never a shorter version.
-4. **List what was left behind.**
+4. **List what was left behind,** from what each step really did. After the merge, a step the run never reached counts as not done.
+
+   | Step | Left behind | How to finish it |
+   |---|---|---|
+   | E3, E4 | the commit, made but not pushed | what E4's halt says; never a bare `git push` |
+   | 9 | the remote branch, not deleted | step 9's `gh api -X DELETE` |
+   | 9 | the report, not closed | in words: which items in it to mark `dropped` |
+   | 9 | an edit approved too late | in words: make it on a new branch from `<base>`, and where the report with its text is |
+   | 10 | each document not copied | its `cp`, after a `mkdir -p` when the folder is missing |
+   | 10 | the local app, still there | `<absolute path of stack.sh>` with `down --worktree <path>`; say that this deletes its database |
+   | 10 | the worktree, still there | `git -C <main checkout> worktree remove <path>`, never with `--force` |
+   | 10 | the local branch, still there | `git -C <main checkout> branch -D <headRefName>`, after step 10's checkout of `<base>` when the main checkout is on it |
+   | 11 | the base branch, not synced | the command of step 10 or 11 that failed or never ran |
+   | 12 | the issue comment, not posted | step 12's command; in words when its temp file was never written |
+
+   - **Leave out what was skipped on purpose or is not there:** a fork's remote branch, the default branch, an issue that does not exist, a branch or an app that never was. "Reference does not exist" means the remote branch is gone.
+   - **For a worktree that is kept,** find the documents by sub-steps 1 and 2 of step 10, without copying any. After a failed copy, that also finds those it never got to. The app is there when `stack.sh status`, run in that worktree, lists its path.
+   - **Keep the table's order,** so that nothing is removed before its documents are copied and its app is stopped. The worktree's entry says to do those first, when there are any. When it is dirty or mid-merge or mid-rebase, it says so, and that the user has to move that work to another branch or discard it first, because this branch is deleted too.
+   - **Each command runs later, from any folder:** absolute paths, every placeholder filled in, and paths quoted for the shell.
 5. **Write it** to a temp file outside the repository with the Write tool. Then create `docs/debriefs/` in the main checkout with `mkdir -p`, and `cp` the file there under its name. Run each as one plain command with absolute paths.
 
 **A problem with a landing file never stops the run or changes its outcome.** When one cannot be deleted or written, or git tracks it, say so in one line of the report and go on.
