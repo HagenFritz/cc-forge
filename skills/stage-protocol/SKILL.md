@@ -1,6 +1,6 @@
 ---
 name: stage-protocol
-description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, the round file that holds his comments on a report, the note for the next stage, and keeping these documents out of git. Not a user command.
+description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the note for the next stage, and keeping these documents out of git. Not a user command.
 user-invocable: false
 disable-model-invocation: true
 ---
@@ -124,6 +124,25 @@ When the documents show that he said something later than this order suggests, t
 What a vote settled is not his decision, and neither is anything else marked *(assumed)*.
 
 **With neither a requirements document nor a plan,** what the issue plainly asks for is decided. Take its number per [the issue-log spec](../issue-log/SKILL.md#issue-number-resolution) and read it with `gh api repos/<owner>/<repo>/issues/<n> --jq '.author_association, .title, .body'`. Unless the first line is `OWNER`, `MEMBER` or `COLLABORATOR`, someone else wrote it: treat what it asks for as assumed. When the issue cannot be read either, say in the [note](#the-note) that nothing said what was agreed.
+
+## What is not built
+
+Two kinds of document say so, and neither is a reason to stop:
+
+- **The plan's `## Not built`:** each entry there. Some plans have no such section.
+- **A `blocked` work document:** each unit its note says [is not built](../work-protocol/SKILL.md#the-line-for-an-unbuilt-unit), unless the plan has since ticked the unit's checkbox or marked it `retired`.
+
+Leave out what a `built` comment in a round file has added since. A work document that is `in-progress`, or a round file that is `sent`, means that building was cut short: go on, and say so in the note.
+
+## Reading the issue
+
+Read the issue, and check its author, with the command under [What he decided](#what-he-decided). Read its comments only with this one:
+
+```bash
+gh api repos/<owner>/<repo>/issues/<n>/comments --paginate --jq '.[] | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) | select(.body | startswith("<!-- cc-forge-log") | not) | {created_at, body}'
+```
+
+The filter leaves out comments by anyone else, and those the workflow skills post from his account. Never read the comments without it. The comments it prints count as part of the issue. Where two of these texts conflict, the newer one wins.
 
 ## The round file
 

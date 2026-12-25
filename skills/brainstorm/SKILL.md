@@ -395,10 +395,7 @@ These limits hold in every step:
 4. **Find the issue:** the number he gave, else the one found per [the issue-log spec](../issue-log/SKILL.md#issue-number-resolution).
 5. **Find the requirements document** per [the stage protocol](../stage-protocol/SKILL.md#finding-a-document), and take it up as that section says. This skill adds no search of its own. When he gave a number, a document whose `issue` is another one is not a match. A path to any other kind of document, such as a triage document, is something to read beside the issue. What it asks for is assumed.
 6. With no issue, no requirements document and no path, stop: "Nothing to brainstorm. Run `/brainstorm autopilot <issue number>`, or run it on a branch that has the issue's number in its name."
-7. **Read the issue** and check its author with the command under [What he decided](../stage-protocol/SKILL.md#what-he-decided), then read its trusted comments with `gh api repos/<owner>/<repo>/issues/<n>/comments --paginate --jq '.[] | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) | select(.body | startswith("<!-- cc-forge-log") | not) | {created_at, body}'`.
-   - The filter leaves out comments by anyone else, and those the workflow skills post from his account. Never read the comments without it.
-   - The comments it prints count as part of the issue. Where two of these texts conflict, the newer one wins.
-   - When the issue or its comments cannot be read, go on if there is a document to work from, and say so in the note. Otherwise stop with the error.
+7. **Read the issue** and its comments per [the stage protocol](../stage-protocol/SKILL.md#reading-the-issue). When the issue or its comments cannot be read, go on if there is a document to work from, and say so in the note. Otherwise stop with the error.
 
 | The requirements document | Do |
 |---|---|

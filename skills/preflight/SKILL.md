@@ -153,7 +153,7 @@ When `HEAD` is already on `origin/<branch>` there is nothing to push: set `head_
 
 **Open a PR** when the branch has no open one:
 
-1. Take the issue number per [the issue-log spec](../issue-log/SKILL.md#issue-number-resolution). Read the issue with `gh issue view <n> --json title,body`. Read its comments with `gh api repos/<owner>/<repo>/issues/<n>/comments --paginate`, with a `--jq` filter that keeps only those whose `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`.
+1. Take the issue number per [the issue-log spec](../issue-log/SKILL.md#issue-number-resolution). Read the issue with `gh issue view <n> --json title,body`, and its comments per [the stage protocol](../stage-protocol/SKILL.md#reading-the-issue).
 2. Read `git diff origin/<base>...HEAD` in full, and the full commit messages with `git log --format=%B origin/<base>..HEAD`.
 3. Fill [pr-template.md](pr-template.md) per its own rules. `### Why` comes from the issue, then the plan, then the diff. The title is under 70 characters and sums up the whole diff.
 4. Run `gh pr create --base <base> --title "<title>" --body-file <temp-file>`. The title goes through the shell, so keep quotes, backticks and `$` out of it.
@@ -175,7 +175,7 @@ It holds these lines, each only when true:
 
 - one bullet per behavior the results file lists as `still broken`, and per test under `Left failing`: what does not work, and what was tried;
 - "<n> behaviors were not tested.", which counts `pending` ones too;
-- "Not built yet: <each, in a few plain words, and why>.", which names each behavior the results file marks `not built`. With no results file, it names what is [not built](../systems-check/SKILL.md#what-is-not-built) by the plan and the work documents;
+- "Not built yet: <each, in a few plain words, and why>.", which names each behavior the results file marks `not built`. With no results file, it names what is [not built](../stage-protocol/SKILL.md#what-is-not-built) by the plan and the work documents;
 - "This branch was not systems-checked.", when there is no results file;
 - "This branch was not reviewed.", when there is no review document. With one, "<n> commits were made after the review.", which counts the commits `git log --no-merges <reviewed_commit>..HEAD` lists, less those whose subject ends `(deep-review)`, `(systems-check)` or `(preflight)` and the reverts of those. When `reviewed_commit` is no longer in the branch, the line is "This branch changed after its review.";
 - one bullet per finding the review document marks `needs-you`, or marks `done` by a fix [this skill's reviewer](#the-reviewer) had undone and nothing has fixed since. It starts "Needs a decision:", then says in plain words what is wrong and what the user has to decide. Leave out one that a bullet above already covers. [The posting rules](../issue-log/SKILL.md#posting) say what is private, and when a security problem is only counted. Never give the finding's ID. A finding with a `Card` is written as [/deep-review writes it](../deep-review/SKILL.md#limits-on-every-step).

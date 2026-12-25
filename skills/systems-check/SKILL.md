@@ -60,16 +60,7 @@ Then read what was decided since. The [limits](#limits-on-every-step) say how ea
 
 Behaviors with no requirement are numbered `B1`, `B2`. With a plan and no requirements document, use the plan's `Requirements Trace`. With neither, use the diff and commit messages, and say so on the file's `Behaviors from:` line. That line also names any covered requirement or built comment that describes nothing to test.
 
-### What is not built
-
-Two kinds of document say so, and neither is a reason to stop:
-
-- **The plan's `## Not built`:** each entry there. Some plans have no such section.
-- **A `blocked` work document:** each unit its note says is not built, unless the plan has since ticked the unit's checkbox or marked it `retired`.
-
-Leave out what a `built` comment in a round file has added since. A work document that is `in-progress`, or a round file that is `sent`, means that building was cut short: go on, and say so in the note.
-
-Give each `## Not built` entry, and each behavior that only an unbuilt unit would give, the result `not built`, with the document's reason in plain words. When only part of a requirement is not built, that part is an entry of its own, such as `R7-2`.
+**[What is not built](../stage-protocol/SKILL.md#what-is-not-built):** give each `## Not built` entry, and each behavior that only an unbuilt unit would give, the result `not built`, with the document's reason in plain words. When only part of a requirement is not built, that part is an entry of its own, such as `R7-2`.
 
 ## Phase 2: The results file
 
@@ -253,7 +244,7 @@ Leave the stack running at the end.
 
 ## Phase 5: Behaviors
 
-**Before testing,** find the files each behavior covers. When the branch holds no code for it, or a document says it is [not built](#what-is-not-built), it is `not built` and is not tried. What exists only in production is `not tested`, and a step for the user.
+**Before testing,** find the files each behavior covers. When the branch holds no code for it, or a document says it is [not built](../stage-protocol/SKILL.md#what-is-not-built), it is `not built` and is not tried. What exists only in production is `not tested`, and a step for the user.
 
 **Behaviors with no UI** are this session's: run the tests that cover them, or run the code locally, under Phase 3's rules. When neither can be done safely, the behavior is `not tested`.
 

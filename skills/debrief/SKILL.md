@@ -98,7 +98,7 @@ One item for each, the worst for a user first:
 - a CI check that is red, with its cause, or a conflict with the base branch;
 - a finding the review document marks `needs-you`: what is wrong, and what he has to decide;
 - an open question under `## Questions for you` in any document, or under `### Resolve Before Planning` in the requirements, with its options, unless a later document settled it;
-- what is [not built](../systems-check/SKILL.md#what-is-not-built), and why.
+- what is [not built](../stage-protocol/SKILL.md#what-is-not-built), and why.
 
 ### Things to click
 

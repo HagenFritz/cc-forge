@@ -32,7 +32,7 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent, TaskStop
    - the plan, as step 8 of /systems-check's Phase 1 finds it, and the requirements document its `origin:` names;
    - every work document, `docs/work/*-work.md` whose `target:` is the branch. The first build has one, and so does each round. One that is `blocked` is no reason to stop;
    - every [round file](../stage-protocol/SKILL.md#the-round-file) of the branch, and the report it stands beside;
-   - what is [not built](../systems-check/SKILL.md#what-is-not-built), by these documents.
+   - what is [not built](../stage-protocol/SKILL.md#what-is-not-built), by these documents.
 5. **Find the review document:** `docs/reviews/*-review.md` whose `branch:` is this branch. One without a `branch:` field is from an older skill: ignore it.
 
    | What you find | Do |
@@ -89,7 +89,7 @@ Every agent this skill starts, the synthesizer and the reviewer of the fixes inc
 The brief holds these values, each under its own label. Use absolute paths, because the agent cannot open this skill's files.
 - **`repo root`**
 - **`range`**: the commits or the `git diff` command to review, and the files it covers.
-- **`documents`**: the paths of the plan, the requirements, every work document and every round file, or `none`. With round files, add: "The round files hold the user's comments, the latest round last. They win over the other documents. Never report that the code does what a comment asked for." When something is [not built](../systems-check/SKILL.md#what-is-not-built), add: "Not built yet, so its absence is not a finding:" and name it.
+- **`documents`**: the paths of the plan, the requirements, every work document and every round file, or `none`. With round files, add: "The round files hold the user's comments, the latest round last. They win over the other documents. Never report that the code does what a comment asked for." When something is [not built](../stage-protocol/SKILL.md#what-is-not-built), add: "Not built yet, so its absence is not a finding:" and name it.
 - **`tests`**, word for word:
 
   ```
@@ -157,7 +157,7 @@ Read the code behind each `open` finding that has no `Settled by`. A finding tha
 
 Two kinds are closed first, with no line under `### Skipped`:
 
-- **It only says that something [not built](../systems-check/SKILL.md#what-is-not-built) is missing.** `wont-fix`, with no `Settled by`, code `tracked-elsewhere` and the document that says so. The [note](#ending) names what is not built.
+- **It only says that something [not built](../stage-protocol/SKILL.md#what-is-not-built) is missing.** `wont-fix`, with no `Settled by`, code `tracked-elsewhere` and the document that says so. The [note](#ending) names what is not built.
 - **It only repeats a problem he chose to leave or bring back, or argues against what one of his comments asked for.** `wont-fix`, `Settled by: you`, code `by-design`. The reason names the comment, such as "round 2, C1", or the earlier finding.
 
 For the rest, take the first line that fits:
@@ -239,7 +239,7 @@ Stamp it as `correctness-auditor`.
 3. **Write the note** with what [the stage protocol](../stage-protocol/SKILL.md#the-note) asks for. A fix can change an assumed requirement, and his answer or comment any of them. Keep what an earlier round wrote there when it still holds. Add, each only when there is one:
    - reviewers that did not run, and fixes no one read;
    - fixes no test covers;
-   - what is [not built](../systems-check/SKILL.md#what-is-not-built), and why.
+   - what is [not built](../stage-protocol/SKILL.md#what-is-not-built), and why.
 4. Set `reviewed_commit` to `HEAD`. When a commit after the sha in `round.md` is neither a fix, a correction nor a revert this review made, use the last commit before it instead, and say so: the next run reviews the rest.
 5. **Post the comment** per [the issue-log spec](../issue-log/SKILL.md), whose [posting rules](../issue-log/SKILL.md#posting) say when a security problem is only counted. It covers every finding in the document but one [left out because it cannot be told plainly](#limits-on-every-step). Leave out a sentence or a list with nothing in it. Write each reason from the code, in plain words:
 

@@ -160,7 +160,7 @@ If no relevant requirements document exists, plan from the request or the issue,
 
 #### 0.4 No-Requirements-Doc Fallback
 
-Read the issue, when there is one, and its comments. Use the commands and the filter in point 7 of [/brainstorm's Step 1](../brainstorm/SKILL.md#step-1-find-the-issue-and-the-document), and never read the comments without that filter. When the issue cannot be read and nothing else says what to build, stop with the error.
+Read the issue, when there is one, and its comments per [the stage protocol](../stage-protocol/SKILL.md#reading-the-issue). When the issue cannot be read and nothing else says what to build, stop with the error.
 
 Then establish, briefly:
 - Problem frame
