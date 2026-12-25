@@ -69,7 +69,7 @@ It is the same file, brought up to date:
 - **It was dealt with, or no longer applies:** `resolved`, with one line on how: the fix, his answer or his comment. The item stays, after the open ones of its section, and it counts as changed. One that comes back is `open` again.
 - **It is new:** it gets the next number and this run's round.
 - **An item that is `applied`, `dropped` or `stale`** stays as it is. Do not suggest the same thing again, unless he has brought it up since. For a `stale` one that is still worth having, write a new item that fits the file as it is now.
-- **An `open` or `approved` edit:** check that its `Before` still matches as [applying it](report.md#applying-one) needs, without writing anything. When it does not, it is `stale`.
+- **An `open` or `approved` edit:** check it by the rules for [applying one](report.md#applying-one), without writing to its file. One that is already in the file is `applied`, and one that no longer fits it is `stale`.
 
 Decisions, answers and comments from earlier rounds stay. Only the sections without items are written afresh.
 
@@ -222,7 +222,7 @@ First follow steps 1 and 2 of [Phase 1](#phase-1-where-things-stand), and find t
 | Either of the two | drop | `dropped` |
 | Rules you went against | once, or that the rule stays | `dropped`. The rule file does not change |
 | Rules you went against | change | Use the item's `After`, or put the text he gave there first. Then apply it: `applied` |
-| Rules you went against | remove | Empty `After`, then apply it: `applied` |
+| Rules you went against | remove | Empty `After` in the report, then apply it: `applied` |
 
 - **Take the replies one at a time.** Print the file and the exact text before and after, carry it out, then write the item's new `**Status:**` before going on to the next.
 - **An edit that no longer matches** is `stale`, and nothing is written to its file. Say so.

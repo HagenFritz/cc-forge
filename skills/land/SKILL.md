@@ -51,7 +51,7 @@ In the report, `/land` changes only the `**Status:**` of items. With approved ed
   - `git fetch origin <headRefName>` fails. Give the error.
   - `git log --oneline HEAD..origin/<headRefName>` prints anything: GitHub has commits this checkout lacks. Say to bring them in, then re-run `/land`.
   - `git log --oneline origin/<headRefName>..HEAD` prints anything: these commits are not on GitHub. Say to run `/preflight`, which pushes them, then re-run `/land`.
-- **E2. Apply each edit** as [the report's format](../debrief/report.md#applying-one) says. One case it cannot see: an edit with an empty `After` whose `Before` is gone. Read `git log -p origin/<base>..HEAD -- <File>`. When a commit there took out exactly those lines and put nothing in their place, the edit counts as applied.
+- **E2. Apply each edit** as [the report's format](../debrief/report.md#applying-one) says.
 
   Go through all of them. When any is `stale`, undo what this step wrote: `git restore` each file it changed, and delete each it created. Then mark the stale ones `stale` and halt. Name them, and say that re-running `/land` goes on without them, and that `/debrief` can suggest them again to fit the file as it is now.
 - **E3. Commit** all the edits together, by steps 1 to 3 of [/systems-check's Committing](../systems-check/SKILL.md#committing), with the subject `docs: <what the edits tell an agent>`. The message never mentions the report or an approval. When a hook refuses the commit, never fix what it names, because he approved these words exactly. When the commit cannot be made, for this or any other reason, unstage and undo the edits, and halt with the message. When every edit was in its file already, there is nothing to commit or push: go to E5.
