@@ -163,10 +163,11 @@ The number, the address, whether it is open, and how CI ended by the record's `c
 
 [One entry](report.md#a-comment) for each comment in every round file that is `answered`. Check the entries of earlier rounds again too, since a later stage may have undone or confirmed something.
 
-A comment that is `answered` or `not done` in the round file keeps that as its `**Result:**`, with its answer. One that is `built` is only a claim. Take the first line that fits:
+A comment that is `answered` or `not done` in the round file keeps that as its `**Result:**`, with its answer. One that is `built` is only a claim, and one that is still `open` was never worked on. Take the first line that fits:
 
 | What the documents and the code show | `**Result:**` |
 |---|---|
+| It is still `open` | `not done`. Say that nobody has worked on it, and that he can send it again with `/work send-back` |
 | A commit under its `**Commits:**` was reverted or taken out since, other than at his own later request | `not done`. Say who undid it, and why |
 | It does not work: its behavior is `still broken`, a finding that is not `done` says so, or it left a test or a CI check red | `not done`. Say what happens |
 | One of its commits is not `checked_commit` or an ancestor of it, or there is no results file | `not done`. The code is changed, but nobody has tested it yet |

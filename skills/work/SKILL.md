@@ -404,7 +404,7 @@ Go through Phases 3 and 4, with these differences:
 - **Skip steps 1 and 2 of Phase 4,** apart from the wrap-up `models:` stamp.
 - **The issue comment** is `work-complete`, and `docs` names the plan the branch was built from, never the round file. With no plan, take the document the branch's first work document names. The body describes everything the feature now does, not only this round, and what is still not built, if anything. In place of "It has not been reviewed or tested yet.", write "The newest changes have not been reviewed or tested yet." Never say or hint that he sent comments. When the round made no commit, post none.
 - **The work document ends `complete`,** whatever became of the comments.
-- **Set the round file to `answered` last,** after the work document's final `status`.
+- **Set the round file to `answered` last,** after the work document's final `status`. Read the file again right before that. When a comment in it is `open`, because one was added while this run worked, set the work document back to `in-progress` and go back to [Sorting Them](#sorting-them) instead.
 - **The output** starts with one line for each comment: what he asked, in a few words, its `C` number, its status and its answer. Those `not done` come first. The next step is `/deep-review`, as after a plan.
 - **A round that [stops early](#stopping-early)** stays `sent`, and the last line is "Re-run `/work send-back`; it continues with the comments that are still open."
 
