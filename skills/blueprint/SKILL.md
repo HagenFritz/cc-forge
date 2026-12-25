@@ -306,7 +306,7 @@ Create the file before settling anything, named per [3.1](#31-title-and-file-nam
 
 - the frontmatter with `status: in-progress` and [the shared fields](../stage-protocol/SKILL.md#shared-fields), leaving `session` out until the final status;
 - every section of [the template](#42-core-plan-template) that can be written now, `Context & Research` included, and the four sections after the units;
-- each question under `## Open Questions`, in a `### To Settle` list, with [its number](../stage-protocol/SKILL.md#the-numbers): `- Q1. [Affects R2] <question>`. Mark a product blocker `[Product blocker]`. Count the entries in this list too when you look for the highest number. Without questions, leave the heading out;
+- each question under `## Open Questions`, in a `### To Settle` list, with [its number](../stage-protocol/SKILL.md#the-numbers): `- Q1. [Affects R2] <question>`. Mark a product blocker `[Product blocker]`. Without questions, leave the heading out;
 - `models:`, with `main` and each Phase 1 agent, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp).
 
 An existing plan gets new questions added to the same list, before any of them is settled. So does a question that comes up later, while the units are written.

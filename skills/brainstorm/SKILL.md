@@ -419,7 +419,7 @@ These limits hold in every step:
 
 ### Step 3: Settle the Questions
 
-Go through what is under `Resolve Before Planning`. Give each entry without a `Q` number the next one, and count the entries there when you look for the highest.
+Go through what is under `Resolve Before Planning`. Give each entry without a `Q` number the next one.
 
 Take the first line that fits:
 

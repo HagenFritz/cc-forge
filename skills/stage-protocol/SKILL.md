@@ -98,7 +98,7 @@ With no questions, write `None.` under the heading. A document without the headi
 
 ### The numbers
 
-Each question a planning or building stage raises gets the next `Q` number in that document, whether or not it reaches the user: one above the highest in any heading, `For` line or skip line. It is the `For` of the question's vote. Never reuse or change a number. Numbers start again in each document, so name the document when you cite one from another.
+Each question a planning or building stage raises gets the next `Q` number in that document, whether or not it reaches the user: one above the highest `Q<n>` anywhere in that document. It is the `For` of the question's vote. Never reuse or change a number. Numbers start again in each document, so name the document when you cite one from another.
 
 ### His answers
 
