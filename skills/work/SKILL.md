@@ -25,7 +25,7 @@ Take the first line that fits:
 | `fix`, `revert` or `keep` with a card ID, such as `keep D2-1` | A reply to a deviation card in this branch's newest work document that holds that card. Go to [Act on Replies](#phase-4-wrap-up) |
 | A path, alone or with text after it | The document to build. The text is [his answer](#when-he-answers) |
 | Any other text | [His answer](#when-he-answers) |
-| Nothing | Build this branch's plan, or continue it |
+| Nothing | Work on his comments that still wait, else build this branch's plan or continue it |
 
 A path is a first word that contains a `/`, ends in `.md`, or names a file here. Text that only asks to start or go on, such as "continue", counts as nothing.
 
@@ -63,9 +63,10 @@ Typing the command is the approval to build. The run asks nothing. It settles ch
 
    **Find the document to build.** With no path in the input:
 
-   1. Take the newest `docs/work/*-work.md` whose `target:` is this branch. When its `status` is `in-progress` or `blocked`, build the document its `plan:` names. When that is a round file, go to [Sending Work Back](#sending-work-back) instead, as for `send-back` alone. With text typed, [When He Answers](#when-he-answers) says how to stop.
-   2. Otherwise look for the plan per [the stage protocol](../stage-protocol/SKILL.md#finding-a-document). `/work` has no search of its own. When every plan it finds is `completed`, take the newest, so that the check below says it is already built.
-   3. When nothing is found, stop: "There is no plan to build for `<branch>`. Run `/blueprint` to write one, or `/work <path>`."
+   1. With nothing typed, look for a [round file](../stage-protocol/SKILL.md#the-round-file) of this branch that is `sent` and holds a comment. When there is one, go to [Sending Work Back](#sending-work-back), as for `send-back` alone.
+   2. Take the newest `docs/work/*-work.md` whose `target:` is this branch. When its `status` is `in-progress` or `blocked`, build the document its `plan:` names. When that is a round file, go to [Sending Work Back](#sending-work-back) instead, as for `send-back` alone. With text typed, [When He Answers](#when-he-answers) says how to stop.
+   3. Otherwise look for the plan per [the stage protocol](../stage-protocol/SKILL.md#finding-a-document). `/work` has no search of its own. When every plan it finds is `completed`, take the newest, so that the check below says it is already built.
+   4. When nothing is found, stop: "There is no plan to build for `<branch>`. Run `/blueprint` to write one, or `/work <path>`."
 
    Take a plan or requirements document up as [the stage protocol](../stage-protocol/SKILL.md#finding-a-document) says, and make its check for tracked files. Then find the work document of this branch and this plan, by [the spec's resume rules](../work-protocol/SKILL.md#resume).
 
