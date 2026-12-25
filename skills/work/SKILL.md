@@ -70,6 +70,8 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    **Strictly serial:** one worker at a time. Dispatch is asynchronous, so serialization is the orchestrator's job: wait for the worker's completion notification, finish reviewing its diff, and wait for the observer to return before dispatching the next unit. Commit-per-unit in a shared tree makes concurrent workers a race; unit N+1's brief needs unit N's digest anyway.
 
+   **The user's rules:** read the general and repo rule files now, before any agent starts, per [the rule-files spec](../rule-files/SKILL.md#reading-them), which says when to stop. A later session that dispatches a worker reads them again first.
+
    For genuinely large plans needing persistent inter-agent communication (agents challenging each other's approaches, shared coordination across 10+ tasks), see Swarm Mode below which uses Agent Teams.
 
 5. **Create the Work Doc**
@@ -103,7 +105,7 @@ This command takes a work document (plan, specification, or todo file) and execu
    - The instruction to ignore any `Test scenarios` field left by an older plan; this run writes no tests.
    - Any resolved `Deferred to Implementation` questions bearing on this unit, plus the plan's `Scope Boundaries` as explicit non-goals.
    - The instruction to follow the repo's `CLAUDE.md` conventions.
-   - The instruction to write comments and docstrings per the review policy's line in `~/.claude/review-policy.md`, quoted verbatim: "comments and docstrings, trimmed to what an agent needs: a non-obvious why the code cannot show, still true next month".
+   - **The `rules` value**, per [the rule-files spec](../rule-files/SKILL.md#who-gets-them), in every worker dispatch, like the model-stamp line below.
    - In a worktree, the instruction to change files only with `Edit` or `Write` and to run one plain command per `Bash` call — no heredocs, no chained commands, no `git` inside `$(…)` — since the worktree isolation check refuses those forms.
    - The instruction never to edit the plan file; the orchestrator owns it.
    - The instruction to run the System-Wide Check (below) before returning.
@@ -207,13 +209,7 @@ This command takes a work document (plan, specification, or todo file) and execu
 
    Do not run the test suite here. It runs in CI, on the PR `/preflight` opens after review and `/systems-check`.
 
-2. **Consider Reviewer Agents** (Optional)
-
-   Use for complex, risky, or large changes. Read agents from `cc-forge.local.md` frontmatter (`review_agents`). If no settings file exists, skip — `/deep-review` will use its default agent set.
-
-   Run configured agents in parallel with Task tool. Present findings and address critical issues.
-
-3. **Final Validation**
+2. **Final Validation**
    - All tasks marked completed
    - Linting passes
    - Code follows existing patterns
@@ -239,19 +235,19 @@ This command takes a work document (plan, specification, or todo file) and execu
    Post it per [The Issue Comment](#the-issue-comment) below, unless this run already posted one when it stopped blocked.
 
 4. **Suggest Next Steps**
-   - Review the committed branch: `/quick-review`, or `/deep-review` if the change is large or risky
+   - Next: [`/deep-review`](../deep-review/SKILL.md) to review the committed branch, settle what it finds and make the fixes
    - After review: [`/systems-check`](../systems-check/SKILL.md) to apply the test policy to the tests around the changes and have agents test every agreed behavior
    - After `/systems-check`: [`/preflight`](../preflight/SKILL.md) to trim the comments and docs, open the PR and see CI through, where the suite runs
 
 5. **Display Work Summary**
 
-   The run's output ends here. Print the work doc's `## Changes` table and its total line — the terminal copy may truncate a long table; the doc never does. Every **File** cell is the full absolute filesystem path shown verbatim in backticks, never a repo-relative path and never a markdown link whose visible text is relative: the terminal renders only a link's visible text, so a relative path there is neither clickable nor resolvable in the user's editor. The columns and their sources are [the spec's](../work-protocol/SKILL.md#changes).
+   The run's output ends here. Name the rule files read on one line, then print the work doc's `## Changes` table and its total line — the terminal copy may truncate a long table; the doc never does. Every **File** cell is the full absolute filesystem path shown verbatim in backticks, never a repo-relative path and never a markdown link whose visible text is relative: the terminal renders only a link's visible text, so a relative path there is neither clickable nor resolvable in the user's editor. The columns and their sources are [the spec's](../work-protocol/SKILL.md#changes).
 
    Close with [the spec's `/work` one-liner](../work-protocol/SKILL.md#terminal-one-liners) as the final line.
 
 6. **Act on Replies**
 
-   The user acts on a card by replying with a verb and its card ID. Which verbs a card takes, what each does, the pre-dispatch warning, and the revert brief's hunk rule are all [the spec's reply verbs](../work-protocol/SKILL.md#reply-verbs). What `/work` adds is the mechanics: a `fix` or `revert` dispatches an Opus worker like any unit, then review → commit → work-doc update, with no observer pass; the card's `Status:` moves once that commit lands, followed by [the `models:` stamp](../work-protocol/SKILL.md#the-model-stamp). It gets no issue stamp.
+   The user acts on a card by replying with a verb and its card ID. Which verbs a card takes, what each does, the check before dispatching, and the revert brief's hunk rule are all [the spec's reply verbs](../work-protocol/SKILL.md#reply-verbs). What `/work` adds is the mechanics: a `fix` or `revert` dispatches an Opus worker like any unit, then review → commit → work-doc update, with no observer pass; the card's `Status:` moves once that commit lands, followed by [the `models:` stamp](../work-protocol/SKILL.md#the-model-stamp). It gets no issue stamp.
 
 ### The Issue Comment
 
@@ -355,7 +351,6 @@ Most plans should use subagent dispatch from standard mode. Agent teams consume 
 - Follow existing patterns
 - Leave the tree buildable and lint-clean
 - Run linting before pushing
-- Use reviewer agents for complex/risky changes only
 
 ### Ship Complete Features
 
@@ -374,18 +369,6 @@ Before creating PR, verify:
 - [ ] Commit messages follow conventional format
 - [ ] Review, then `/systems-check`; `/preflight` opens the PR last
 
-## When to Use Reviewer Agents
-
-**Don't use by default.** Use reviewer agents only when:
-
-- Large refactor affecting many files (10+)
-- Security-sensitive changes (authentication, permissions, data access)
-- Performance-critical code paths
-- Complex algorithms or business logic
-- User explicitly requests thorough review
-
-For most features: linting + following patterns is sufficient.
-
 ## Common Pitfalls to Avoid
 
 - **Analysis paralysis** - Don't overthink, read the plan and execute
@@ -394,4 +377,3 @@ For most features: linting + following patterns is sufficient.
 - **Writing tests here** - That is `/systems-check`'s job, after review
 - **Forgetting to track progress** - Update task status as you go or lose track of what's done
 - **80% done syndrome** - Finish the feature, don't move on early
-- **Over-reviewing simple changes** - Save reviewer agents for complex work

@@ -1,31 +1,30 @@
 ---
 name: walk-protocol
 description: >
-  Shared specification for the three walk skills — brainstorm-walk, blueprint-walk,
-  and review-walk. Owns the rules every walk obeys identically: walk order,
-  the action self-loop contract, the computed-recommendation rules, the edit-anchoring
-  and re-read discipline, the claim-first rule, the term-capture side buffer, and the
-  summary-and-stamp shape. Not user-invocable; the walks cite it and restate none of it.
+  Shared specification for the two walk skills — brainstorm-walk and blueprint-walk.
+  Owns the rules both walks obey identically: walk order, the action self-loop
+  contract, the edit-anchoring and re-read discipline, the claim-first rule, the
+  term-capture side buffer, and the summary-and-stamp shape. Not user-invocable; the
+  walks cite it and restate none of it.
 user-invocable: false
 disable-model-invocation: true
 ---
 
 # Walk Protocol Specification (v1)
 
-Three skills walk a document interactively, one item at a time, recording verdicts
+Two skills walk a document interactively, one item at a time, recording verdicts
 inline so the walk resumes across sessions:
 
 | Skill | Artifact | Item | State field |
 |---|---|---|---|
 | [`brainstorm-walk`](../brainstorm-walk/SKILL.md) | `docs/brainstorms/*-requirements.md` | `R`-bullet | `**Reviewed:**` |
 | [`blueprint-walk`](../blueprint-walk/SKILL.md) | `docs/plans/*.md` | implementation unit | `**Reviewed:**` |
-| [`review-walk`](../review-walk/SKILL.md) | `docs/reviews/*.md` | finding | `**Status:**` |
 
-This file is the single source of truth for every rule that applies to more than one
-of them. Walk skills embed only their own artifact-specific prose — path resolution,
-shape detection, how an item is rendered, where the state line sits, what the action
-verbs are — and reference this spec for everything below. **Never restate a rule from
-this file inside a walk**, not even paraphrased.
+This file is the single source of truth for every rule that applies to both. Walk
+skills embed only their own artifact-specific prose — path resolution, shape detection,
+how an item is rendered, where the state line sits, what the action verbs are — and
+reference this spec for everything below. **Never restate a rule from this file inside a
+walk**, not even paraphrased.
 
 Throughout, **item** means whatever that walk walks, and **doc** means the artifact it
 walks.
@@ -43,11 +42,6 @@ single question — even when every remaining item has the same obvious answer a
 batch would be faster. The walk exists so each item is actually looked at; a shortcut
 that skips presentation defeats the point of running it.
 
-**One exception:** `review-walk`'s opt-in batch keyword may offer one batch before the
-first card, approved by one all-or-nothing reply and listing every item before any
-write; each item is rechecked before it applies, and items it does not decide are
-walked as cards.
-
 Items already carrying a terminal verdict are passed over silently, not offered.
 
 ## Resume
@@ -57,8 +51,7 @@ progress in session memory, and never use a checkbox — other skills own those.
 
 On every invocation, parse each item's state and pick the entry point:
 
-1. Any item in the walk's **claimed-but-unfinished** state (`pending`, or
-   `in-progress` where that is the walk's name for it) is resumed first — a previous
+1. Any item in the **claimed-but-unfinished** state (`pending`) is resumed first — a previous
    walk claimed it and died before recording a verdict. If several are claimed, resume
    at the first in document order and say so.
 2. Otherwise, start at the first item whose state is non-terminal. A missing state line
@@ -71,41 +64,17 @@ never when the last item is reached.
 
 ## The action question
 
-Each walk defines its own verbs, because the artifacts differ: a requirement or a unit
-is a **thing to build** and is accepted, modified, or removed; a review finding is a
-**proposed fix** and is implemented, deferred, or declined. What is shared is the
-shape:
+What the walks share is the shape:
 
-- Every walk offers **add term**, and it behaves identically in all three.
+- Every walk offers **add term**, and it behaves identically in both.
 - Actions are either **advancing** (they record a verdict and move to the next item) or
   **self-loops**.
 - **A self-loop changes no state.** It does its work, then re-asks the same action
-  question on the same item. It never writes the state field, never edits code or the
+  question on the same item. It never writes the state field, never edits the
   doc, and is repeatable any number of times on one item. `add term` is always a
   self-loop; so is any "explain more" action a walk offers.
 
 That is the entire point of the side buffer: learning must not cost the review thread.
-
-**Vocabulary warning.** *Skip* means "no verdict yet, reported as unreviewed" in
-`brainstorm-walk` and `blueprint-walk`. `review-walk` has no such action — its
-terminal decline is **won't fix**. Never introduce an action named *skip* that closes
-an item, and never introduce one named *won't fix* that defers. A walk may offer no
-skip verb at all.
-
-## A computed recommendation
-
-Used by `review-walk`, which owns its inputs, its calls, and how the line renders. This
-section covers the walk's own call; a call another skill wrote into the doc is an input to
-the walk, not its output. The rules:
-
-- **Computed when the walk reaches the item** — never in an up-front pass over the doc.
-  The one exception is the up-front pass of `review-walk`'s batch mode (see Walk
-  order); every card still computes its own at reach time.
-- **Shown on the card, never written to the doc.** It is not a verdict and never touches
-  the state field.
-- **It never acts.** Only the user's reply records a verdict, edits code, or files
-  anything; a recommendation the user ignores leaves no trace. In a batch, the user's
-  all-or-nothing yes is that reply.
 
 ## Write protocol
 
@@ -116,8 +85,8 @@ backup, so this discipline is the only guard.
 
 ### Anchoring
 
-Every `Edit` anchor must contain the item's unique identifier — the `R`-ID, the unit
-ordinal, the finding ID. That identifier is the only token the producing skill
+Every `Edit` anchor must contain the item's unique identifier — the `R`-ID or the unit
+ordinal. That identifier is the only token the producing skill
 guarantees unique. Two items can share a name, and once both carry the same state value
 the anchor text becomes identical in two places: an anchor that reports success while
 silently mutating the wrong item. The one edit anchored elsewhere is
@@ -197,9 +166,8 @@ line, or every withdrawal reports a citation that does not exist.
 
 ### The `models:` stamp
 
-Straight after every verdict a run writes, in `review-walk`'s batch or on a card, stamp
-`main` in `models:` per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), with
-the walk's own name as `skill`. A verdict here is any terminal state value except
+Straight after every verdict a run writes, stamp `main` in `models:` per
+[the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp), with the walk's own name as `skill`. A verdict here is any terminal state value except
 `skipped`; a claim, or a claim reset on Cancel, is not one.
 
 A stamp that adds an entry is its own `Edit`, made before the walk does anything else for that
@@ -210,7 +178,7 @@ spec names.
 
 This is where every walk's `add term` routes. It is a **side buffer**: it writes to one
 file outside the repo and touches nothing else. Capturing a term does not write the
-state field, does not edit code, and does not advance the item — the doc is not opened
+state field and does not advance the item — the doc is not opened
 at all. A walk that only captures terms leaves its doc byte-identical.
 
 Speed is the requirement. This runs mid-walk and its entire purpose is to not derail
@@ -282,8 +250,7 @@ mechanics, marker encoding, and failure posture are defined in
 ## Rules every walk inherits
 
 - **Never write code and never execute the doc.** A walk reads its artifact, edits its
-  review state, and delegates term capture. Applying a review finding's fix is
-  `review-walk`'s own exception, defined there.
+  review state, and delegates term capture.
 - **Never renumber, reorder, delete, or add an item.**
 - **Never fabricate a missing field.** An absent optional field is the normal case.
   Render what exists; never infer the rest.

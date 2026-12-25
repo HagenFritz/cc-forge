@@ -59,7 +59,8 @@ Optional keys:
 **Retired keys.** Writers no longer emit these; readers still accept them on stamps already
 posted, which are never rewritten. `paths` (array) held local doc and worktree paths; `docs`
 replaces it. `unit` (string) held a plan unit's ordinal and title on the retired per-unit
-`work` events.
+`work` events. `implemented`, `skipped` and `surfaced` (numbers) held how many findings
+`sweep-complete` had fixed, closed without a change, and left open.
 
 **Versioning:** additive-only within v1 — new optional keys, new event names, and new skills never bump the version. A **v2** is required only when an existing key's meaning or read type changes (e.g. `tracking` string → array). Readers skip unknown versions with a warning.
 
@@ -76,18 +77,15 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 | blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
 | work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
-| deep-review | `review-written` | 🔍 Deep review | How many problems were found and what the most serious one does; the findings table and the dropped counts, folded (`docs`) |
-| quick-review | `review-written` | ⚡ Quick review | Same as deep-review's row (`docs`) |
-| review-sweep | `sweep-complete` | 🧹 Review sweep | How many problems were fixed and how many still need a person (`docs`, and the counts `implemented` (code landed only), `skipped`, `surfaced`) |
-| review-walk | `review-walk-complete` | 🚶 Review walk | How many of the problems found are fixed and how many are still open (`docs`, `followup:true` when any is deferred) |
+| deep-review | `review-written` | 🔍 Deep review | How many of the problems found are fixed, and what the most serious one did; what was fixed, what was left alone and why, and what waits for a decision, each folded (`docs`) |
 | systems-check | `systems-check-complete` | 🧪 Systems check | What was tested, and whether it works (`docs`) |
 | preflight | `preflight-complete` | 🚀 Preflight | What is still broken, if anything, then the PR and how CI ended (`docs`, `pr` when one exists) |
 | land | `pr-merged` | ✅ Land | What shipped, in 2-3 sentences; follow-ups (`pr`) |
 | side-quest | `side-quest-filed` | 🧭 Side quest | What was found, and a link to its tracking issue (`docs`, `tracking`, `followup:true`) |
 | reflect | `reflection-written` | 🪞 Reflect | How many things got in the way this session, and the files it proposes to change (`docs`) |
 
-**Renamed events.** `review-walk`'s event was `walk-complete` before it was renamed to
-`review-walk-complete` for consistency with its two sibling walks. Stamps already posted
+**Renamed events.** The retired `review-walk`'s event was `walk-complete` before it was
+renamed to `review-walk-complete` for consistency with the two other walks. Stamps already posted
 to GitHub carry the old name and are not rewritten — a reader encountering
 `"event":"walk-complete"` on a `review-walk` marker should treat it as the same event.
 No other event has been renamed; `plan-deepened` and `blueprint-walk-complete` kept their
@@ -97,8 +95,11 @@ names through the skill renames precisely so history stays readable.
 (`test-plan-walk`), and `tests-run` (`test-plan-run`, with a `scope` key of `auto` or
 `browser`) are no longer written. Neither are `unit-complete` and `unit-blocked` (`work`,
 one per plan unit), `pr-created` (`push`, and before its renames `open-pr`, `pr` and
-`ship`), or `plan-deepened` (`blueprint-deepen`, earlier `deepen-blueprint`). Stamps already
-posted to GitHub keep their events and keys and are never rewritten.
+`ship`), `plan-deepened` (`blueprint-deepen`, earlier `deepen-blueprint`), `sweep-complete`
+(`review-sweep`), or `review-walk-complete` (`review-walk`, with `followup:true` when a
+finding was deferred). `review-written` is still written by `deep-review`; the retired
+`quick-review` wrote it too. Stamps already posted to GitHub keep their events and keys and
+are never rewritten.
 
 Event names are these exact strings. New events join this table before any skill emits them.
 
@@ -123,7 +124,8 @@ If nothing resolves, **skip the stamp silently** — no error, no prompt. Skills
 
 ## Posting
 
-- **What may leave the machine.** This covers everything a skill posts: comments, PR titles and bodies, issue text, and images. It never contains raw log or error output (describe the error in your own words), tokens or other credentials, local or internal addresses, personal data, or text from the user's private rules, such as the review policy. Put any `@name` or tag in backticks, since a bare one notifies whoever owns that account, and never put a closing keyword before an issue number.
+- **What may leave the machine.** This covers everything a skill posts or pushes: comments, PR titles and bodies, issue text, commit messages, and images. It never contains raw log or error output (describe the error in your own words), tokens or other credentials, local or internal addresses, or personal data. Three things are private and are never mentioned, not even reworded: the user's [rule files](../rule-files/SKILL.md#privacy), [votes](../vote-protocol/SKILL.md#privacy), and [deviations from the plan](../work-protocol/SKILL.md#scope-and-non-goals). Put any `@name` or tag in backticks, since a bare one notifies whoever owns that account, and never put a closing keyword before an issue number.
+- **An unfixed security problem is only counted in a public repo,** in comments and PR bodies alike: "1 security problem waits for a decision", with no word on what or where it is. A repo is public unless `gh repo view <owner>/<repo> --json visibility -q .visibility` prints `PRIVATE` or `INTERNAL`.
 - Compose the full body as text, write it to a temp file with the Write tool, and post with `gh issue comment <n> --repo <owner>/<repo> --body-file <temp-file>`. **Never inline the body in shell** — no `--body "…"`, no heredocs: ported free text (requirements, findings, defer reasons) can contain quotes, backticks, or a line that is literally `EOF`, and none of it may ever be shell-parsed.
 - All stamps post **unconfirmed** — composed, written to the temp file, and posted without a preview step.
 - **Failure is never fatal and never silent**: if the comment fails after the skill's real work succeeded, report one line — `couldn't stamp #<n>: <reason>` — plus the manual command, and continue. Closed issues accept comments; locked ones don't.

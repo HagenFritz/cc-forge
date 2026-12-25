@@ -13,8 +13,10 @@ disable-model-invocation: true
 
 # Work Protocol Specification (v1)
 
-`/work` writes one work document while it builds. `/preflight` reads it to see which
-uncommitted files the run accounts for, and `/reflect` reads it for friction.
+`/work` writes one work document while it builds. `/deep-review` reads it and takes its
+open `D1` and `D2` cards as findings, `/systems-check` tests for what a `kept` card chose,
+`/preflight` reads it to see which uncommitted files the run accounts for, and `/reflect`
+reads it for friction. None of them edits it.
 
 | Caller | Does | With the doc |
 |---|---|---|
@@ -32,23 +34,27 @@ every command; **the observer** means
 
 ## Scope and non-goals
 
-- **Deviations never leave the doc.** They never enter a PR body, are never stamped on the
+- **Deviations never leave the machine.** The review document may name a card. They never enter a PR body, are never stamped on the
   issue, and add no event to [the issue-log registry](../issue-log/SKILL.md). The work doc
   is a local artifact, and the one comment `/work` posts per run never mentions them.
 - **The observer flags and never blocks.** It never gates a commit, reverts, edits, or
-  re-dispatches. Acting on a card is a human reply in `/work`.
+  re-dispatches. A card is acted on by a human reply in `/work`, or as a finding in
+  `/deep-review`.
 - **No "Unverified" section and no unchecked-line count.** A `Verification` line the
   observer cannot check statically is skipped silently — `/systems-check` covers
   behavior, not this doc.
-- **No interactive deviation walk.** Cards are resolved by a one-line reply, never walked.
+- **No interactive deviation walk.** A card's `Status:` moves by a one-line reply, never a
+  walk.
 
 ## Prerequisites
 
 - A git repository. `git rev-parse --show-toplevel` resolves the repo root; `docs/work/`
   is always `<repo root>/docs/work/`. Inside a `/tree` worktree that is the worktree's own
   `docs/`.
-- `docs/work/` is gitignored, scratch under `docs/work/.raw/` included. Work docs are
-  local working artifacts, never committed.
+- `docs/work/` is kept out of git, scratch under `docs/work/.raw/` included. Work docs are
+  local working artifacts, never committed. Before creating one, run
+  `git check-ignore -q docs/work/x.md`; when it exits 1, add the line `docs/work/` to the
+  file `git rev-parse --path-format=absolute --git-path info/exclude` prints.
 
 ## The document
 
@@ -58,9 +64,9 @@ One file per run at:
 docs/work/YYYY-MM-DD-NNN-<slug>-work.md
 ```
 
-`<slug>` is the branch name sanitized exactly as
-[the review synthesizer](../../agents/review/review-synthesizer.md) sanitizes it, so
-`feat/foo` becomes `feat-foo`. `NNN` is the highest same-date sequence in `docs/work/`
+`<slug>` is the branch name, made into a slug as
+[the review document's](../deep-review/review-document.md#the-slug) is, so `feat/foo`
+becomes `feat-foo`. `NNN` is the highest same-date sequence in `docs/work/`
 plus 1, starting at `001`; a sequence segment that is not a zero-padded integer is ignored. [Resume](#resume) finds docs by this convention — never change it.
 
 ### Frontmatter
@@ -177,7 +183,7 @@ None: `_None recorded._`
 - **Neutralize before writing.** `**Deviation:**` and `**Reason:**` are agent prose beside
   the anchor every reader keys on: collapse each to one line and escape heading-shaped,
   code-fence, and bold-field-label fragments, as
-  [the review synthesizer](../../agents/review/review-synthesizer.md) does.
+  [the review synthesizer](../../agents/review/review-synthesizer.md#neutralizing) does.
 - `### D<severity>-<n>:` with `**Status:**` on the line directly below is the anchor every
   reply edits against. A new per-card field goes below `**Status:**`, never between it and
   the heading.
@@ -220,7 +226,8 @@ each severity continues at its highest existing `n` + 1.
 
 `open | kept | reverted | fixed`
 
-- `open` — nobody has acted. The initial value for every card.
+- `open` — the user has not replied. The initial value for every card. A card the review
+  settled stays `open` here; [its verdict](#reply-verbs) is in the review document.
 - `kept` — the user accepted the deviation as built.
 - `reverted` — the deviating hunks were removed by a dispatched revert.
 - `fixed` — **`missing` and `changed` cards only**: a dispatched fix did what the unit
@@ -369,10 +376,17 @@ The user replies with a verb and a card ID
 - **A fix or revert commit is never observed.** The user ordered it, so the observer
   could only flag the correction itself. The orchestrator commits it, rewrites
   `## Changes`, and moves the card's `Status:`.
-- **Warn before dispatching** when a review doc (`docs/reviews/*.md`) with a matching
-  `target:` already exists for the branch — it describes the tree the fix or revert is
-  about to change. Only the doc's existence and its `target:` are checked; its contents
-  are never read.
+- **Before acting on any verb, `keep` included,** look for a review document
+  (`docs/reviews/*.md`) whose `target:` is the branch. Read only its `status:` and the
+  finding whose `**Card:**` line names the card and this work doc's file name:
+  - **Its review is `in-progress`:** nothing is dispatched and no card changes, because the
+    review reads and commits the same files. Say to finish `/deep-review` first.
+  - **That finding is not `open`:** the review's verdict stands. Nothing is dispatched, and
+    the card stays as it is.
+    The reply names the finding, its `Status`, and its `Outcome` or `Skip reason`, and says
+    that `/deep-review` is where to change it.
+  - **Otherwise** go on. Before a `fix` or `revert`, warn that the document describes the
+    tree this is about to change.
 - A verb that does not apply to the card is not acted on; the reply names the verbs that
   do.
 - **Silence leaves `open`.** No reply is ever inferred.
@@ -400,7 +414,8 @@ No other surface — PR body, stamp, PR comment — mentions deviations.
 - **Cards are never renumbered, re-graded, or deleted.** `n` is per severity, discovery
   order, and resumes at highest + 1.
 - **`Reason:` is the orchestrator's**, from the worker's report or `none given`.
-- **Deviations stay in the doc.** Never a PR body, never a stamp, never a new issue-log
+- **Deviations stay on the machine.** Never a PR body, never a stamp, never a new issue-log
   event.
-- **Only a user reply moves a card off `open`.**
+- **Only a user reply moves a card off `open`.** A verdict in the review document still
+  stands for its card.
 - **Other skills only read the doc.**

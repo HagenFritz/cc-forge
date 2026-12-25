@@ -63,6 +63,8 @@ Write the return verbatim to `<work>/returns/reflector.json`, [take the model li
 - every C `file` is one of the §3 context files, or, on `create`, a `CLAUDE.md` or `AGENTS.md` under `<repo>`;
 - `add` has a single-line `before` and an `after` that starts with `before` plus a newline.
 
+Then drop each C item for a file git tracks whose `after` holds one of the user's rules, quoted or reworded, because [those are private](../rule-files/SKILL.md#privacy). Read the rule files that exist to compare; here a missing one stops nothing. Take a dropped item's `c_ref` off its F item.
+
 A C item is **global** when its `file` is `<home>/.claude/CLAUDE.md`; that path alone decides it, everywhere below.
 
 An error, a missing block or a failed check stops the run with no doc and no stamp.
@@ -134,7 +136,7 @@ models:
 - **The anchor.** `### F<n>: ` or `### C<n>: ` with `**Status:**` on the line directly below is what every reply edits against. A new field goes below `**Status:**`, never between it and the heading.
 - **Status vocabulary.** `pending | applied | dropped | fixed | filed | stale | reassigned | declined`. Every item is written `pending`; only a reply moves it. Rewriting `<existing>`, an item that matches one there — an F by headline, a C by op, file and before — keeps that item's status, so a repeated reply token is rejected as already acted on. A matched F that is `reassigned` or `declined` also keeps its `Fix in` and `Note`, and is written with no `**C ref:**`.
 - **Optional lines.** `**Note:**` only when a reply saved one. `**C ref:**` only when the item has a `c_ref`. `**Before:**` is left out on `create` and `**After:**` on `cut`.
-- **Neutralize the one-line fields.** `headline`, `title`, `what`, `fix`, `why`, each `quote` and a reply's note are free prose beside the anchors: collapse each to one line and escape heading-shaped, code-fence and bold-field-label fragments, as [the review synthesizer](../../agents/review/review-synthesizer.md) does.
+- **Neutralize the one-line fields.** `headline`, `title`, `what`, `fix`, `why`, each `quote` and a reply's note are free prose beside the anchors: collapse each to one line and escape heading-shaped, code-fence and bold-field-label fragments, as [the review synthesizer](../../agents/review/review-synthesizer.md#neutralizing) does.
 - **Fence the exact text.** `before`, `after` and `reasoning` go in fenced `text` blocks, verbatim, so exact text survives. The fence is one backtick longer than the longest backtick run in the value, at least three.
 - **Empty sections.** `_None._` under the heading.
 
@@ -203,7 +205,7 @@ A reply is one or more comma-separated tokens, `F<n>-<1…5>` or `C<n>-<1|2|3>`,
 **F items** (`1` fix here · `2` file an issue · `3` explain · `4` it was me · `5` decline):
 
 - **`-1` fix here.** First print the item's `**Fix:**` text and the exact paths it will touch. Then make the fix inline in this context, wherever it lives (under `~/.claude/` for a `harness` item), and print the paths touched. → `fixed`.
-- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
+- **`-2` file an issue.** Invoke [`/issue-from-context`](../issue-from-context/SKILL.md) with the item as the framing lens: its headline, `Fix in`, `What happened`, `Fix` and the Evidence cites, never the quotes. Leave out what [the posting rules](../issue-log/SKILL.md#posting) call private. That skill owns the issue and its own preview-and-confirm. On success → `filed`, and the result line carries the issue; a cancel leaves `pending`.
 - **`-3` explain.** Print the item's `Reasoning` block verbatim.
 - **`-4` it was me.** `**Fix in:**` becomes `you`, and the note, when given, is saved as `**Note:**`. → `reassigned`.
 - **`-5` decline.** The note, when given, is saved as `**Note:**`, the reason. → `declined`.

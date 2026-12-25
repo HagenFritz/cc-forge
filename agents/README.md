@@ -6,10 +6,11 @@ Models are pinned per agent using **bare family aliases** (`opus`, `sonnet`, `ha
 
 | Agents | Pin |
 |---|---|
-| all of `review/` except the synthesizer, the adversarial reviewer, and the second opinion | `sonnet` — 1M context, opus-level review quality at lower cost |
-| `review/review-synthesizer` | `opus` — highest-judgment step in `/deep-review` |
-| `review/adversarial-reviewer` | `opus` + `effort: high` — race conditions, TOCTOU, and cascade failures are the fleet's hardest reasoning; runs only on large or sensitive diffs, so the cost is bounded |
-| `review/second-opinion` | `fable` + `effort: high` — Fable's own read of every finding `/review-sweep` leaves open, so the walk can show where two calls agree or split; read-only, and a rejected pin only skips the pass |
+| all of `review/` except the synthesizer and the adversarial reviewer | `sonnet` — 1M context, opus-level review quality at lower cost |
+| `review/review-synthesizer` | `opus` — merges and ranks every reviewer's findings, which decides what gets settled |
+| `review/adversarial-reviewer` | `opus` + `effort: high` — race conditions, TOCTOU, and cascade failures are the fleet's hardest reasoning |
+| `vote/generalist` | `fable` + `effort: high` — weighs the whole question, on a different model from the other four |
+| `vote/user-advocate`, `vote/risk-officer`, `vote/maintainer`, `vote/pragmatist` | `opus` + `effort: high` — their majority settles a question without asking the user |
 | `workflow/lint` | `haiku` — mechanical, fast |
 | `research/stand-up-doc-reader`, `research/stand-up-email-reader` | `haiku` — extract at most 10 cited facts each; `/stand-up` drops any fact whose source it did not hand over, so the judgment stays in the main context |
 | `workflow/scope-observer` | `sonnet` — compares one unit's diff to its plan fields after every unit; flags and never acts, so the judgment cost stays small |
@@ -25,12 +26,13 @@ No agent uses `inherit`; every model is pinned so a run's cost and quality don't
 
 Pins are plain frontmatter — edit them if your org's model allowlist differs. Note a pin also applies when *other* skills dispatch the same agent, and it overrides (even downgrades) whatever model the main session runs. `effort` accepts `low`/`medium`/`high`/`xhigh`/`max` and overrides the session effort level.
 
-`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Nine agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
+`tools:` is an optional frontmatter field naming the exact tools an agent may use. Omit it and the agent inherits every tool available to subagents; list tools and it gets only those. Twenty-seven agents restrict it, and in every case the restriction is the design rather than a precaution — an agent that cannot reach something cannot be talked into reaching it:
 
 | Agent | `tools:` | Why |
 |---|---|---|
-| `review/review-synthesizer` | `Read, Write, Glob, Grep` | consolidates findings and writes one document; it has no reason to run commands |
-| `review/second-opinion` | `Read, Glob, Grep` | reads the review doc and the cited code; **no `Write`, `Edit`, or `Bash`**, so a verdict is all it can produce — `/review-sweep` checks and writes it, and no code changes on its say |
+| `review/review-synthesizer` | `Read, Edit, Glob, Grep` | edits findings into the document `/deep-review` created; it has no reason to run commands or create files |
+| all 14 reviewers in `review/` | `Read, Glob, Grep, Bash` | search the repo and read git; **no `Write` or `Edit`**, so a finding is all they can produce |
+| all five of `vote/` | `Read, Glob, Grep` | read the code behind the question; **no `Write`, `Edit`, or `Bash`**, so a vote is all they can produce |
 | `workflow/scope-observer` | `Read, Glob, Grep, Bash` | reads the diff and the plan; **no `Write` or `Edit`**, so a deviation card is all it can produce — it never fixes, reverts, or gates |
 | `research/stand-up-doc-reader` | `Read` | reads the docs and PR bodies it is handed; no `Write`, `Edit`, or `Bash`, so a cited fact is all it can produce |
 | `research/stand-up-email-reader` | `mcp__compass-devtools-dev__Outlook_List_Emails, mcp__compass-devtools-dev__Outlook_Get_Email_Details` | lists and opens sent mail; **no draft tools**, so it can never draft, send, or change a message |
@@ -50,7 +52,7 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | `framework-docs-researcher` | Official docs, version constraints, patterns for a framework/library/dependency | blueprint, compound |
 | `git-history-analyzer` | Archaeology of git history — why code evolved, who, when | triage-issue, deprecate |
 | `issue-intelligence-analyst` | Fetches/analyzes GitHub issues for recurring themes and pain patterns | ideate |
-| `learnings-researcher` | Searches `docs/solutions/` for relevant past solutions | blueprint, deep-review, ideate |
+| `learnings-researcher` | Searches `docs/solutions/` for relevant past solutions | blueprint, ideate |
 | `repo-research-analyst` | Repo structure, conventions, implementation patterns | triage-issue, blueprint, deprecate |
 | `stand-up-doc-reader` | Reads one issue's linked docs and PR bodies into at most 10 cited facts; a blockers-only mode batches idle issues | stand-up |
 | `stand-up-email-reader` | Reads the mail sent in the stand-up window into at most 10 cited facts | stand-up |
@@ -63,17 +65,29 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 | `security-sentinel-typescript` | TS/JS security: injection, XSS, validation, auth/authz, secrets, OWASP | deep-review, compound |
 | `performance-oracle-python` | Python perf: complexity, ORM/N+1, memory, async, scalability | deep-review, compound |
 | `performance-oracle-typescript` | TS/JS perf: complexity, queries, memory, async, bundle/render | deep-review, compound |
-| `architecture-strategist` | Pattern compliance, design integrity, cross-boundary effects | deep-review |
-| `data-integrity-guardian` | Schema constraints, transaction boundaries, consistency invariants, data lifecycle | compound |
-| `correctness-auditor` | Logic bugs, broken contracts, off-by-one, branching, return values | deep-review, quick-review, systems-check, preflight |
+| `architecture-strategist` | Component boundaries, dependencies, layering, API contracts | deep-review |
+| `data-integrity-guardian` | Schema constraints, transaction boundaries, consistency invariants, data lifecycle | deep-review, compound |
+| `correctness-auditor` | Logic bugs, broken contracts, off-by-one, branching, return values. Also reads the fixes each of these skills makes | deep-review, systems-check, preflight |
 | `reliability-engineer` | Error handling, retries, timeouts, partial failure, background-job robustness | deep-review |
-| `adversarial-reviewer` | Abuse cases, race conditions, cascade failures (≥50 lines or sensitive ops) | deep-review |
-| `pattern-recognition-specialist` | Design patterns, anti-patterns, naming, duplication | compound |
-| `code-simplicity-reviewer` | Final pass — YAGNI violations, simplification opportunities | deep-review, quick-review, compound |
-| `review-synthesizer` | Consolidates all reviewer findings into the `docs/reviews/` document (dedupe, severity, fix dependencies) | deep-review, quick-review |
-| `second-opinion` | Returns one verdict (implement, wont-fix with a code, needs you) per finding the sweep left open; writes nothing | review-sweep |
-| `python-reviewer` | High-bar Python: Pythonic patterns, type safety, maintainability | quick-review, compound; deep-review _opt-in via `cc-forge.local.md`_ |
-| `typescript-reviewer` | High-bar TypeScript: type safety, modern patterns, maintainability | quick-review, compound; deep-review _opt-in via `cc-forge.local.md`_ |
+| `adversarial-reviewer` | Abuse cases, race conditions, cascade failures | deep-review |
+| `reuse-reviewer` | Anything the change adds that the codebase already has, and duplication inside the change | deep-review |
+| `consistency-reviewer` | How similar code nearby does the same thing, and the `AGENTS.md` and `CLAUDE.md` files that cover the change, including instructions it made false | deep-review |
+| `code-simplicity-reviewer` | Code nothing needs yet, and logic that could be simpler | deep-review, compound |
+| `python-reviewer` | Python type safety, regressions, naming, structure, use of the language | deep-review, compound |
+| `typescript-reviewer` | TypeScript type safety, regressions, naming, structure | deep-review, compound |
+| `review-synthesizer` | Merges and ranks all reviewer findings into the `docs/reviews/` document, and accounts for every one; does not review code | deep-review |
+
+## vote/
+
+The five members of a vote, which settles one question without asking the user. Each votes from its own role and sees none of the other votes. The rules are in [the vote protocol](../skills/vote-protocol/SKILL.md).
+
+| Agent | Asks | Used by |
+|-------|------|---------|
+| `generalist` | What is best, all things weighed? | deep-review |
+| `user-advocate` | What does the person using it get? | deep-review |
+| `risk-officer` | What can go wrong, and can it be undone? | deep-review |
+| `maintainer` | How does it fit the codebase, and who changes it next? | deep-review |
+| `pragmatist` | What is the least that does the job? | deep-review |
 
 ## workflow/
 
@@ -89,9 +103,11 @@ Several were ported from [EveryInc/compound-engineering-plugin](https://github.c
 
 ## How `/deep-review` selects reviewers
 
-`/deep-review` does **not** hard-code its review roster. It reads `review_agents` from each project's `cc-forge.local.md` frontmatter, plus an always-run set (correctness, reliability, learnings-researcher) and conditional ones (adversarial on large/sensitive diffs). The `python-reviewer` / `typescript-reviewer` agents are opt-in: a project lists them only if it's a Python/TS codebase. Pick the matching `-python` or `-typescript` variant of the security/performance reviewers per the project's stack.
+Every reviewer runs on every change. The only exceptions are the language reviewers, with the security and performance reviewers for that language: they run when the change holds a Python or a TypeScript/JavaScript file. Nothing is configured per project.
 
-Synthesis is delegated to `review-synthesizer` — always-run infrastructure dispatched after the reviewers finish, never listed in `review_agents`. It owns the review-doc template and writes the document itself.
+The roster is one table in [`/deep-review`'s SKILL.md](../skills/deep-review/SKILL.md#the-roster). To add a reviewer, write its agent file and add a row.
+
+`review-synthesizer` runs after them and is not in the roster. It writes the findings into the document; the document's layout belongs to [review-document.md](../skills/deep-review/review-document.md).
 
 ## Porting notes
 

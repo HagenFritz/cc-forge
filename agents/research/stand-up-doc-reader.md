@@ -27,7 +27,7 @@ Read each doc with `Read`. Take facts only from these parts:
 
 - **work** doc: the frontmatter and the `## Decisions` section.
 - **plan**: the `## Overview` and `## Open Questions` sections. A paused plan says so in its own prose, for example `**Paused (2026-01-08):** waiting on the pricing decision` or a heading like `### Resolve Before Work (product, paused)`. The frontmatter `status:` is unreliable; never treat it as paused or done on its own. A plan whose text says `status: completed` and records its decisions is not a blocker.
-- **review** doc: the `**Status:**` lines under each `### P<X>-<N>` heading.
+- **review** doc: the `**Status:**` line under each `### P<X>-<N>` heading, and the finding's `**Outcome:**` line when it has one. `needs-you` means the finding waits for the user. Never mention a vote or one of the user's rules in a fact.
 - **brainstorm** doc: the frontmatter and the first section only.
 - **PR bodies**: the whole body as passed. Never fetch anything.
 
