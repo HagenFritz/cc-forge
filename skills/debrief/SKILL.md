@@ -222,7 +222,7 @@ First follow steps 1 and 2 of [Phase 1](#phase-1-where-things-stand), and find t
 | Either of the two | drop | `dropped` |
 | Rules you went against | once, or that the rule stays | `dropped`. The rule file does not change |
 | Rules you went against | change | Use the item's `After`, or put the text he gave there first. Then apply it: `applied` |
-| Rules you went against | remove | Empty `After` in the report, then apply it: `applied` |
+| Rules you went against | remove | When `After` still holds text, check that `Before` matches the file: when it does not, the item is `stale`. Then empty `After` in the report, and apply it: `applied` |
 
 - **Take the replies one at a time.** Print the file and the exact text before and after, carry it out, then write the item's new `**Status:**` before going on to the next.
 - **An edit that no longer matches** is `stale`, and nothing is written to its file. Say so.
