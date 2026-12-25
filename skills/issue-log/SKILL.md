@@ -71,9 +71,9 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 | Skill | Event | Glyph and plain name | Human section, opening sentence first |
 |---|---|---|---|
 | tree | `worktree-created` | 🌳 Tree | Work has started, and the branch it is on |
-| brainstorm | `requirements-written` | 🧠 Brainstorm | What was agreed to build; every requirement, folded (`docs`) |
+| brainstorm | `requirements-written` | 🧠 Brainstorm | What will be built, or was agreed; every requirement, folded (`docs`) |
 | brainstorm-walk | `brainstorm-walk-complete` | 🚶 Brainstorm walk | How the requirements changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
-| blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts; each part in one sentence, folded (`docs`) |
+| blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts, or how many decisions it needs first; those decisions and each part in one sentence, folded (`docs`) |
 | blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
 | work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
