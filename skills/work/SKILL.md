@@ -64,7 +64,7 @@ Typing the command is the approval to build. The run asks nothing. It settles ch
    **Find the document to build.** With no path in the input:
 
    1. Take the newest `docs/work/*-work.md` whose `target:` is this branch. When its `status` is `in-progress` or `blocked`, build the document its `plan:` names. When that is a round file, go to [Sending Work Back](#sending-work-back) instead, as for `send-back` alone. With text typed, [When He Answers](#when-he-answers) says how to stop.
-   2. Otherwise look for the plan per [the stage protocol](../stage-protocol/SKILL.md#finding-a-document). `/work` has no search of its own.
+   2. Otherwise look for the plan per [the stage protocol](../stage-protocol/SKILL.md#finding-a-document). `/work` has no search of its own. When every plan it finds is `completed`, take the newest, so that the check below says it is already built.
    3. When nothing is found, stop: "There is no plan to build for `<branch>`. Run `/blueprint` to write one, or `/work <path>`."
 
    Take a plan or requirements document up as [the stage protocol](../stage-protocol/SKILL.md#finding-a-document) says, and make its check for tracked files. Then find the work document of this branch and this plan, by [the spec's resume rules](../work-protocol/SKILL.md#resume).
