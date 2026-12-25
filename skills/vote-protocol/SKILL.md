@@ -22,6 +22,8 @@ Hold a vote on a question the caller has to settle, unless one of these settles 
 
 Record each of these under [`### Skipped`](#skipped).
 
+**A vote that is already recorded is not held again,** because a run was cut short after it. Take its result. When the record names a run-off that has none, hold the run-off first.
+
 ## The members
 
 | Member | Asks |
@@ -37,7 +39,8 @@ All five vote on every question. Start new ones for each vote, and never continu
 ## Preparing the question
 
 - **One question per vote.** Word it neutrally, with no recommendation.
-- **Options** are lettered from `A`. Make each one specific enough to act on. The last is "Change nothing", unless the caller names another, such as "Leave this out". The caller may leave it out when the question is which behavior to build. A [run-off](#the-run-off) has its own rule.
+- **Options** are lettered from `A`. Make each one specific enough to act on. The last is "Change nothing", or is named by what that means here, such as "Leave this out". When something has to be built either way, there is no such option. A [run-off](#the-run-off) has its own rule.
+- **The facts** start with where the question comes from, word for word, then say what the code does now. Members cannot open the plan, the requirements or any other stage document, so the facts hold all they need from them.
 - **Never offer an option that would change a requirement the user decided.** An option may change an assumed one.
 - **Set the kind:** `user-visible` when any option changes something a user would notice, else `technical`. When unsure, `user-visible`. Members are not told the kind.
 - **Give the vote its number** before it starts: one above the highest `V` number in the document or in use by a running vote. Count a number that a `Result` line names.
@@ -95,7 +98,7 @@ The brief never says who raised the question, how it was rated, what you think, 
 
 Replace a missing or invalid return once, with a fresh member of the same role and the same brief. When that one fails too, the vote goes on without the role. Never fill in or correct a vote yourself.
 
-**With fewer than three valid returns the vote has failed.** It has no result: write no record, and do not send the question to the user. The caller says what happens then.
+**With fewer than three valid returns the vote has failed.** It has no result: write no record, and do not send the question to the user. It usually means that agents cannot run: start no more votes, and let the running ones finish and record them. The caller says what happens then.
 
 ## Reading the result
 

@@ -193,7 +193,7 @@ Hold one vote per finding, per [the vote protocol](../vote-protocol/SKILL.md#pre
   | "Change nothing" wins, but your reading confirms that the code breaks a requirement he decided | `Settled by: vote V3, 4-1`, `needs-you`. A vote cannot give up what he asked for |
   | It goes to him | `needs-you`, with no `Settled by`. The `Outcome` gives the options he has |
 
-- **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** settles nothing, and usually means that agents cannot run. Start no more votes, let the running ones finish and record them, then stop. The finding stays `open`, the document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it holds the missing votes." The same goes for a fresh vote in [Phase 5](#phase-5-fix).
+- **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** settles nothing, and stops the run. The finding stays `open`, the document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it holds the missing votes." The same goes for a fresh vote in [Phase 5](#phase-5-fix).
 - **A close vote** is one won with three votes. It goes ahead like any other, and the report shows it.
 - Write each record and its finding together, and stamp the members then.
 

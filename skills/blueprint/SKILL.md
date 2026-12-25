@@ -313,25 +313,21 @@ An existing plan gets new questions added to the same list, before any of them i
 
 #### 2.2 Settle Each Question
 
-Go through the questions under `### To Settle`. A `- Change:` entry there is not one: [Updating a Plan](#updating-a-plan) says how to carry it out. For each question, take the first line that fits:
+Go through the questions under `### To Settle`. A `- Change:` entry there is not one: [Updating a Plan](#updating-a-plan) says how to carry it out. For each question, unless [its vote is already recorded](../vote-protocol/SKILL.md#when-to-vote), take the first line that fits:
 
-1. **Its vote is already recorded,** because a run was cut short. Take that result. When the record names a run-off that has none, hold the run-off first.
-2. **He, the code or the documents already answer it.** Use that answer.
-3. **The answer depends on code changes, runtime behavior, or execution-time discovery.** Move it to `Deferred to Implementation`.
-4. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
-5. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped, with the ID of what he decided, or the heading it stands under when it has none.
+1. **He, the code or the documents already answer it.** Use that answer.
+2. **The answer depends on code changes, runtime behavior, or execution-time discovery.** Move it to `Deferred to Implementation`.
+3. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
+4. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped, with the ID of what he decided, or the heading it stands under when it has none.
    - **Normal:** it is a question for him.
    - **Autopilot:** leave out what cannot be built as he decided it, plan the rest, and list it under [`## Not built`](#42-core-plan-template).
-6. **The work does not fit one PR.** Hold no vote.
+5. **The work does not fit one PR.** Hold no vote.
    - **Normal:** it is a question for him. The options are one PR all the same, and each sensible first part. The `From` line says why one PR does not work.
    - **Autopilot:** plan one PR.
-7. **It is a product blocker, and the mode is Normal.** It is a question for him, with no vote.
-8. **Anything else gets a vote.**
+6. **It is a product blocker, and the mode is Normal.** It is a question for him, with no vote.
+7. **Anything else gets a vote.**
 
 **Hold each vote** per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question), with the question's `Q` number as `For`. Hold several at once only when none depends on another's answer.
-
-- **The facts** start with where the question comes from, word for word, then what the code does today. Members cannot open the plan or the requirements document, so the brief holds all they need from them.
-- **The last option** is named by what it means here, such as "Leave this out". When something has to be built either way, there is no such option.
 
 | Result | Normal | Autopilot |
 |---|---|---|
@@ -340,7 +336,7 @@ Go through the questions under `### To Settle`. A `- Change:` entry there is not
 | It goes to him | A question for him | The option that [goes ahead anyway](../vote-protocol/SKILL.md#going-ahead-anyway) is the answer |
 | The vote [failed](../vote-protocol/SKILL.md#checking-a-return) | Stop, as below | Stop, as below |
 
-**A failed vote** usually means that agents cannot run. Start no more votes, let the running ones finish and record them, then stop. The plan stays `in-progress`, no comment is posted, and the last line printed is "Re-run `/blueprint <absolute path>`; it holds the missing votes." On Autopilot, name `/blueprint autopilot <absolute path>`.
+**After a failed vote,** stop. The plan stays `in-progress`, no comment is posted, and the last line printed is "Re-run `/blueprint <absolute path>`; it holds the missing votes." On Autopilot, name `/blueprint autopilot <absolute path>`.
 
 #### 2.3 Write Each Answer Down
 

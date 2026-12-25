@@ -418,26 +418,24 @@ These limits hold in every step:
 
 Go through what is under `Resolve Before Planning`. Give each entry without a `Q` number the next one.
 
-Take the first line that fits:
+Take the first line that fits. When [its vote is already recorded](../vote-protocol/SKILL.md#when-to-vote), only line 1 comes before that result:
 
 1. **He wrote an answer beside it.** It is decided, with no vote.
-2. **Its vote is already recorded,** because a run was cut short. Take that result. When the record names a run-off that has none, hold the run-off first.
-3. **The issue or the code answers it.** Use that answer.
-4. **It is technical.** Move it to `Deferred to Planning`.
-5. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
-6. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided).** Record it as skipped, leave the requirement as written, move the question to `Deferred to Planning`, and name both in the note.
-7. **Anything else gets a vote.**
+2. **The issue or the code answers it.** Use that answer.
+3. **It is technical.** Move it to `Deferred to Planning`.
+4. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
+5. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided).** Record it as skipped, leave the requirement as written, move the question to `Deferred to Planning`, and name both in the note.
+6. **Anything else gets a vote.**
 
 **Hold each vote** per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question), with the question's `Q` number as `For`. Hold several at once only when none depends on another's answer.
 
-- **The facts** start with what the issue says about it, word for word, then what the product does today.
-- **The options** are behaviors, never ways to build them, and none goes against a requirement in the document. The last one is named by what it means here, such as "Leave this out". When something has to happen either way, there is no such option.
+The options are behaviors, never ways to build them, and none goes against a requirement in the document.
 
 | Result | What follows |
 |---|---|
 | An option wins | It is the answer |
 | It goes to him | The option that [goes ahead anyway](../vote-protocol/SKILL.md#going-ahead-anyway) is the answer |
-| The vote [failed](../vote-protocol/SKILL.md#checking-a-return) | Start no more votes. Let the running ones finish and record them, then stop. The document stays `in-progress`, no comment is posted, and the last line printed is "Re-run `/brainstorm autopilot <absolute path>`; it holds the missing votes." |
+| The vote [failed](../vote-protocol/SKILL.md#checking-a-return) | Stop. The document stays `in-progress`, no comment is posted, and the last line printed is "Re-run `/brainstorm autopilot <absolute path>`; it holds the missing votes." |
 
 **Write each answer as soon as it is known,** together with its vote's record or skip line and the stamp of the members:
 

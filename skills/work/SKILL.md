@@ -262,25 +262,22 @@ Typing the command is the approval to build. The run asks nothing. It settles ch
 
 ### Settling a Choice
 
-A choice is a deferred question, something the plan leaves unclear, or what a worker handed back. Settle it before the first unit it bears on, while the tree holds no uncommitted edits, so that no vote judges half-made code. Take the first line that fits:
+A choice is a deferred question, something the plan leaves unclear, or what a worker handed back. Settle it before the first unit it bears on, while the tree holds no uncommitted edits, so that no vote judges half-made code. Unless [its vote is already recorded](../vote-protocol/SKILL.md#when-to-vote), take the first line that fits:
 
-1. **Its vote is already recorded,** because a run was cut short. Take that result. When the record names a run-off that has none, hold the run-off first.
-2. **He, the code or the documents already answer it.** Use that answer. Most deferred questions end here.
-3. **Only the code, once written, can answer it.** Put it in the worker's brief.
-4. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
-5. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped. It is a question for him: write it under [`## Questions for you`](../stage-protocol/SKILL.md#questions-for-you) in the work document at once, with every unit that needs the answer under `Affects`. Go on with the units that do not.
-6. **Anything else gets a vote,** per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question).
+1. **He, the code or the documents already answer it.** Use that answer. Most deferred questions end here.
+2. **Only the code, once written, can answer it.** Put it in the worker's brief.
+3. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
+4. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped. It is a question for him: write it under [`## Questions for you`](../stage-protocol/SKILL.md#questions-for-you) in the work document at once, with every unit that needs the answer under `Affects`. Go on with the units that do not.
+5. **Anything else gets a vote,** per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question).
 
 **When a worker handed the choice back,** first run `git status --porcelain`. Restore what the worker left, as in step 1 of [When a Unit Fails](#when-a-unit-fails). When a path cannot be traced to it, leave the path, and name it in the facts of a vote.
 
-A choice that lines 4 to 6 settle gets the next [`Q` number](../stage-protocol/SKILL.md#the-numbers) in the work document.
+A choice that lines 3 to 5 settle gets the next [`Q` number](../stage-protocol/SKILL.md#the-numbers) in the work document.
 
 **For a vote:**
 
-- The facts start with where the choice comes from, word for word, then what the code does now. Members cannot open the plan, so the facts hold all they need from it.
-- The last option is named by what it means here, such as "Leave this out". When something has to be built either way, there is no such option.
 - An option that wins goes ahead, however close the vote. When the result goes to him, the option that [goes ahead anyway](../vote-protocol/SKILL.md#going-ahead-anyway) is the answer.
-- **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** usually means that agents cannot run. Start no more votes, let the running ones finish and record them, then [stop early](#stopping-early).
+- After a [failed vote](../vote-protocol/SKILL.md#checking-a-return), [stop early](#stopping-early).
 
 **Write the answer down at once,** in one edit with its vote's record or skip line: a line under [`## Decisions`](../work-protocol/SKILL.md#decisions), and the stamp of the members. When it changes an assumed requirement, add to the [note](../stage-protocol/SKILL.md#the-note) which one, and what holds now. Never edit the requirement itself in the plan or the requirements document.
 
