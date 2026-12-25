@@ -325,14 +325,16 @@ Do this before the check for uncommitted changes, so that no comment is lost whe
    - **There is none:** stop: "There is no report for `<branch>` yet. Run `/debrief` first."
    - **It is `in-progress`:** stop: "The report for `<branch>` is not finished. Run `/debrief` first."
    - Either way, say that comments typed with the command were not saved.
-2. **Find the newest round file** of this branch, and take the first line that fits:
+2. **Look at the round files** of this branch, and take the first line that fits:
 
    | What there is | Do |
    |---|---|
-   | Comments typed, and a round that is `sent` | Add them to that round, with the next `C` numbers. Leave out one that is already there word for word: a stopped run saved it |
+   | Comments typed, and a round that is `sent` | Add them to that round, the highest one when several are `sent`, with the next `C` numbers. Leave out one that is already there word for word: a stopped run saved it |
    | Comments typed, and no round that is `sent` | Create the next round's file, `sent`, with every comment in it. Its `round` is one above the highest in the report and the round files |
-   | No comments typed, and a `sent` round that holds a comment | Use it as it is. Give a comment that lacks a label that label, with its starting value |
+   | No comments typed, and a `sent` round that holds a comment | Go on |
    | Anything else | Stop: "There are no comments to work on. Run `/work send-back <comments>`, and name an item of the report by its ID, such as I4, where you can." Give the report's absolute path. When the newest round is `answered`, first write this run's `session` in its work document, and change nothing else |
+
+   Then work on the lowest `sent` round that holds a comment, because a later one can build on it. Use its file as it is, but give a comment that lacks a label that label, with its starting value.
 
 3. **Split typed text** into one comment for each thing he asks, in his words. `About` is the item he names or plainly means, else `general`. An ID the report does not have is `general` too: name it in the run's output.
 4. **Check that git does not track** the round file, the report and the documents read below, as [the stage protocol](../stage-protocol/SKILL.md#keeping-documents-out-of-git) says.
@@ -405,6 +407,7 @@ Go through Phases 3 and 4, with these differences:
 - **The issue comment** is `work-complete`, and `docs` names the plan the branch was built from, never the round file. With no plan, take the document the branch's first work document names. The body describes everything the feature now does, not only this round, and what is still not built, if anything. In place of "It has not been reviewed or tested yet.", write "The newest changes have not been reviewed or tested yet." Never say or hint that he sent comments. When the round made no commit, post none.
 - **The work document ends `complete`,** whatever became of the comments.
 - **Set the round file to `answered` last,** after the work document's final `status`. Read the file again right before that. When a comment in it is `open`, because one was added while this run worked, set the work document back to `in-progress` and go back to [Sorting Them](#sorting-them) instead.
+- **When another round is `sent`** and holds a comment, start it next, as a run of its own, from step 4 of [Taking the Comments](#taking-the-comments).
 - **The output** starts with one line for each comment: what he asked, in a few words, its `C` number, its status and its answer. Those `not done` come first. The next step is `/deep-review`, as after a plan.
 - **A round that [stops early](#stopping-early)** stays `sent`, and the last line is "Re-run `/work send-back`; it continues with the comments that are still open."
 

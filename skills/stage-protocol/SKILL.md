@@ -131,7 +131,7 @@ A round is one pass from `/work` to `/debrief`. The first report ends round 1. E
 
 `docs/debriefs/<report name without -debrief.md>-round-<n>.md`
 
-The first such file is therefore `-round-2.md`. attn writes it, or `/work` does from comments typed to it. Find it by its `branch`, and take the highest `round` as a number, because `10` sorts before `9` in a file name.
+The first such file is therefore `-round-2.md`. attn writes it, or `/work` does from comments typed to it. Find it by its `branch`. The newest is the one with the highest `round` as a number, because `10` sorts before `9` in a file name. When several are `sent`, `/work` takes the lowest first.
 
 ```markdown
 ---
