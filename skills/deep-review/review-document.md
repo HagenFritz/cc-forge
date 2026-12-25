@@ -25,9 +25,10 @@ Create the file with every heading below. An empty section holds `None.`
 title: <what the branch does, in a few words>
 branch: feat/12/label-filter
 target: feat/12/label-filter
+issue: <owner>/<repo>#<n>
 status: in-progress
 reviewed_commit: <full sha>
-session: <session ID, or unknown>
+session: <left out until the final status is written>
 date: YYYY-MM-DD
 plan: <plan file name, or none>
 models:
@@ -86,10 +87,9 @@ None.
 
 ### Frontmatter
 
-- `branch` and `target` both hold the branch's name.
+- `branch`, `issue`, `status` and `session` follow [the stage protocol](../stage-protocol/SKILL.md#shared-fields). `target` holds the branch's name too.
 - `status` is `in-progress` or `complete`. It is `complete` even when findings wait for the user.
 - `reviewed_commit` is `HEAD` when the file is created. After that it moves only when a round ends or the user's answer is carried out, so during a later round it still holds where the last one ended.
-- `session` is the session that worked on the file last: the value of `CLAUDE_CODE_SESSION_ID`, or `unknown` when that is empty.
 - `date` is the day the file was created.
 - `models:` stays the last key, per [the model-stamp spec](../model-stamp/SKILL.md#when-to-stamp). Beside `main`, the roles are each reviewer's name, `review-synthesizer`, and the five voters' names.
 
@@ -106,7 +106,7 @@ The heading `### P<tier>-<n>:`, a blank line, then `**Status:**` is what every e
 
 These go below `**Status:**`, in this order, each with a blank line before it:
 
-- **`Settled by`** says what decided the finding: `rule`, `quick fix`, `vote V3, 4-1` (the vote's number and its score), `test code only`, or `you`. Leave the line out while nothing has decided it, which includes a `needs-you` finding the user must decide. An `open` finding with this line is decided and not yet fixed.
+- **`Settled by`** says what decided the finding: `rule`, `quick fix`, `vote V3, 4-1` (the vote's number and its score), `test code only`, or `you`. `you` covers his answer and his comment on a report. For a comment, the `Outcome` or `Skip reason` names its round and number, such as "round 2, C1". Leave the line out while nothing has decided it, which includes a `needs-you` finding the user must decide, and on a finding that only says something not built yet is missing. An `open` finding with this line is decided and not yet fixed.
 - **`Outcome`** is on every `done` and `needs-you` finding. For `done`, it says what was changed and what the covering tests showed, or names the fix that already solved it. For `needs-you`, it says what the user has to decide, or what was tried and what happened.
 - **`Skip reason`** is on every `wont-fix` finding: `<code> — <why>`.
 - **`Card`** is on a finding that came from the work document's deviation cards, and holds each one's ID and its work document's file name, with commas between.
@@ -126,7 +126,7 @@ One of these eight, and nothing else. Use a code only when you can show what it 
 | `duplicate` | The same as another finding here | That finding's ID |
 | `tracked-elsewhere` | Already covered by an issue or a document | The issue number or the document |
 
-The last column does not bind the user. When he gives a reason, keep his words and choose the code that fits them best.
+The last column does not bind the user. When he gives a reason, in an answer or a comment, keep his words and choose the code that fits them best.
 
 ### Text you write
 
@@ -136,7 +136,7 @@ The last column does not bind the user. When he gives a reason, keep his words a
 
 One line per commit the review made, in the order made: the full sha, then in brackets the finding's ID; `behavior` or `no behavior change`; and `reviewed`, `not reviewed` or `undone`. A line that is `no behavior change` stays `not reviewed`, because no one reads those. When unsure whether a fix changes behavior, it does.
 
-A correction to a fix gets its own line, under the same finding. So does a commit that carries out the user's answer. A revert the review makes on its own gets no line: the lines of the commits it reversed become `undone`.
+A correction to a fix gets its own line, under the same finding. So does a commit that carries out the user's answer. A revert the review makes on its own gets no line: the lines of the commits it reversed become `undone`. Commits `/work` made for his comments get no line either.
 
 ## Reviewers
 

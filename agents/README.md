@@ -83,11 +83,11 @@ The five members of a vote, which settles one question without asking the user. 
 
 | Agent | Asks | Used by |
 |-------|------|---------|
-| `generalist` | What is best, all things weighed? | deep-review |
-| `user-advocate` | What does the person using it get? | deep-review |
-| `risk-officer` | What can go wrong, and can it be undone? | deep-review |
-| `maintainer` | How does it fit the codebase, and who changes it next? | deep-review |
-| `pragmatist` | What is the least that does the job? | deep-review |
+| `generalist` | What is best, all things weighed? | brainstorm, blueprint, work, deep-review |
+| `user-advocate` | What does the person using it get? | brainstorm, blueprint, work, deep-review |
+| `risk-officer` | What can go wrong, and can it be undone? | brainstorm, blueprint, work, deep-review |
+| `maintainer` | How does it fit the codebase, and who changes it next? | brainstorm, blueprint, work, deep-review |
+| `pragmatist` | What is the least that does the job? | brainstorm, blueprint, work, deep-review |
 
 ## workflow/
 
@@ -99,7 +99,7 @@ The five members of a vote, which settles one question without asking the user. 
 | `browser-tester` | Tries the behaviors it is handed in the running app and reports what it saw; holds browser tools only | systems-check |
 | `session-event-reader` | Lists every cited friction event in one file of a session transcript digest | reflect |
 | `session-doc-reader` | Lists the friction a branch's workflow docs record, cited to path and line | reflect |
-| `session-reflector` | Ranks at most 3 friction items and drafts exact CLAUDE.md/AGENTS.md adds and cuts under a size budget; writes nothing | reflect |
+| `session-reflector` | Ranks at most 3 friction items and drafts exact CLAUDE.md/AGENTS.md adds and cuts under a size budget; writes nothing | reflect; debrief follows its "Edits" section without starting it |
 
 ## How `/deep-review` selects reviewers
 

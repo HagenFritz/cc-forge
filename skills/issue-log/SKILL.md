@@ -71,9 +71,9 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 | Skill | Event | Glyph and plain name | Human section, opening sentence first |
 |---|---|---|---|
 | tree | `worktree-created` | 🌳 Tree | Work has started, and the branch it is on |
-| brainstorm | `requirements-written` | 🧠 Brainstorm | What was agreed to build; every requirement, folded (`docs`) |
+| brainstorm | `requirements-written` | 🧠 Brainstorm | What will be built, or was agreed; every requirement, folded (`docs`) |
 | brainstorm-walk | `brainstorm-walk-complete` | 🚶 Brainstorm walk | How the requirements changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
-| blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts; each part in one sentence, folded (`docs`) |
+| blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts, or how many decisions it needs first; those decisions and each part in one sentence, folded (`docs`) |
 | blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
 | work | `work-blocked` | ⚠️ Work | What stopped the run and what is needed to go on. Posted instead of `work-complete` (`docs`, optional `blocked_by`) |
@@ -124,7 +124,7 @@ If nothing resolves, **skip the stamp silently** — no error, no prompt. Skills
 
 ## Posting
 
-- **What may leave the machine.** This covers everything a skill posts or pushes: comments, PR titles and bodies, issue text, commit messages, and images. It never contains raw log or error output (describe the error in your own words), tokens or other credentials, local or internal addresses, or personal data. Three things are private and are never mentioned, not even reworded: the user's [rule files](../rule-files/SKILL.md#privacy), [votes](../vote-protocol/SKILL.md#privacy), and [deviations from the plan](../work-protocol/SKILL.md#scope-and-non-goals). Put any `@name` or tag in backticks, since a bare one notifies whoever owns that account, and never put a closing keyword before an issue number.
+- **What may leave the machine.** This covers everything a skill posts or pushes: comments, PR titles and bodies, issue text, commit messages, and images. It never contains raw log or error output (describe the error in your own words), tokens or other credentials, local or internal addresses, or personal data. Four things are private and are never mentioned, not even reworded: the user's [rule files](../rule-files/SKILL.md#privacy), [votes](../vote-protocol/SKILL.md#privacy), [the user's comments on a report](../stage-protocol/SKILL.md#privacy), and [deviations from the plan](../work-protocol/SKILL.md#scope-and-non-goals). Put any `@name` or tag in backticks, since a bare one notifies whoever owns that account, and never put a closing keyword before an issue number.
 - **An unfixed security problem is only counted in a public repo,** in comments and PR bodies alike: "1 security problem waits for a decision", with no word on what or where it is. A repo is public unless `gh repo view <owner>/<repo> --json visibility -q .visibility` prints `PRIVATE` or `INTERNAL`.
 - Compose the full body as text, write it to a temp file with the Write tool, and post with `gh issue comment <n> --repo <owner>/<repo> --body-file <temp-file>`. **Never inline the body in shell** — no `--body "…"`, no heredocs: ported free text (requirements, findings, defer reasons) can contain quotes, backticks, or a line that is literally `EOF`, and none of it may ever be shell-parsed.
 - All stamps post **unconfirmed** — composed, written to the temp file, and posted without a preview step.

@@ -19,37 +19,35 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob, Agent, TaskStop
 - **Never edit a migration that has already merged.** It has when `git cat-file -e origin/<default>:<path>` succeeds.
 - **Never run a migration, an install or a deploy,** and never touch a live service.
 - **Never touch an edit this run did not make.** A fix that needs a file holding one is not made: the finding is `needs-you`, with that reason. An undo reverses your own edits, never a whole file.
-- **Never edit the plan, the requirements or the work document.**
+- **Never edit the plan, the requirements, a work document, a round file or the report.**
 - **Write no new tests.** Reviews create no test work.
 - **One plain command per Bash call:** no heredocs, no chained commands, no `git` inside `$(…)`. Multi-line text goes in a file, written with the Write tool.
 
 ## Phase 1: Where things stand
 
 1. Follow steps 1, 2 and 3 of [/systems-check's Phase 1](../systems-check/SKILL.md#phase-1-preflight), with `/deep-review` in the messages. They check the repo and the branch, and find `<default>`. When the user named another branch, a PR or a file to review, stop: "/deep-review reviews only the branch checked out here."
-2. **Keep private documents out of git,** as step 4 there does for its three folders, but leave out its search for the review document. Then follow its steps 5 and 7, with the review document in place of the results file: the clean tree, and commits to review. In this order, private files are never named as ones to commit.
+2. **Keep the documents out of git,** per [the stage protocol](../stage-protocol/SKILL.md#keeping-documents-out-of-git). Its check for tracked files covers each document steps 4 and 5 find. Then follow /systems-check's steps 5 and 7, with the review document in place of the results file: the clean tree, and commits to review.
 3. **Read the rules** per [the rule-files spec](../rule-files/SKILL.md#reading-them), which stops the run when the general file is missing.
 4. **Find the branch's documents:**
    - the plan, as step 8 of /systems-check's Phase 1 finds it, and the requirements document its `origin:` names;
-   - the work document: `docs/work/*-work.md` whose `target:` is the branch and whose `plan:` is that plan, or `target:` alone when there is no plan. With several, take the newest by file name.
-5. **Find the review document:** `docs/reviews/*-review.md` whose `branch:` is this branch. One without a `branch:` field is from an older skill: ignore it. When git tracks this file or the work document (`git ls-files <file>` prints it), stop and name it: "Git tracks this private file, so its contents would be pushed. Run `git rm --cached <file>` and commit, then re-run /deep-review."
+   - every work document, `docs/work/*-work.md` whose `target:` is the branch. The first build has one, and so does each round. One that is `blocked` is no reason to stop;
+   - every [round file](../stage-protocol/SKILL.md#the-round-file) of the branch, and the report it stands beside;
+   - what is [not built](../stage-protocol/SKILL.md#what-is-not-built), by these documents.
+5. **Find the review document:** `docs/reviews/*-review.md` whose `branch:` is this branch. One without a `branch:` field is from an older skill: ignore it.
 
    | What you find | Do |
    |---|---|
    | None | [Create it](#phase-2-the-document) and start the first round |
    | `in-progress` | [Continue it](#continuing-an-interrupted-run) |
-   | `complete` | Look for [new commits](#a-later-round) |
+   | `complete` | Take in [his comments](#his-comments-on-findings), then look for [new commits](#a-later-round) |
 
 ### What the user decided
 
-- Every requirement not marked *(assumed)* or `retired`, and the scope boundaries, in the requirements document and in the plan. The plan can also record decisions he made later. Where the two differ, the plan wins when it says he decided it; otherwise the requirements document does. With neither document, what the issue plainly asks for: take its number per [the issue-log spec](../issue-log/SKILL.md#issue-number-resolution) and read it with `gh api repos/<owner>/<repo>/issues/<n> --jq '.author_association, .title, .body'`. Unless the first line is `OWNER`, `MEMBER` or `COLLABORATOR`, someone else wrote it: treat what it asks for as assumed.
-- Every deviation card marked `kept` in the work document.
-- Every finding `Settled by` `you` in the review document.
-
-When the issue cannot be read either, say in the note that nothing told the review what was agreed.
+[The stage protocol](../stage-protocol/SKILL.md#what-he-decided) says what counts, and which decision wins.
 
 ## Phase 2: The document
 
-Create it from [the layout](review-document.md#the-layout) before starting any reviewer. `reviewed_commit` is `HEAD`. For `session`, run `printenv CLAUDE_CODE_SESSION_ID`.
+Create it from [the layout](review-document.md#the-layout) before starting any reviewer. `reviewed_commit` is `HEAD`.
 
 Update the document as soon as anything happens: a vote ends, a finding is settled, a commit lands. A rerun trusts nothing else.
 
@@ -91,7 +89,7 @@ Every agent this skill starts, the synthesizer and the reviewer of the fixes inc
 The brief holds these values, each under its own label. Use absolute paths, because the agent cannot open this skill's files.
 - **`repo root`**
 - **`range`**: the commits or the `git diff` command to review, and the files it covers.
-- **`documents`**: the paths of the plan, the requirements and the work document, or `none`.
+- **`documents`**: the paths of the plan, the requirements, every work document and every round file, or `none`. With round files, add: "The round files hold the user's comments, the latest round last. They win over the other documents. Never report that the code does what a comment asked for." When something is [not built](../stage-protocol/SKILL.md#what-is-not-built), add: "Not built yet, so its absence is not a finding:" and name it.
 - **`tests`**, word for word:
 
   ```
@@ -134,7 +132,7 @@ Check each return as it comes in. It passes when it holds a `Findings: <n>` line
 
 **When all returns are in,** check that `git status --porcelain` prints nothing and that `HEAD` is still the sha in `round.md`. Otherwise something changed the branch during the review: stop, name each path and commit, and leave them as they are.
 
-**Deviation cards.** For each `open` D1 and D2 card in the work document that no finding covers yet, write a finding in the return format to `scope-observer.md` in the same folder, with a `Card:` line that holds its ID and the work document's file name. A finding covers a card only when its `Card` line names both, because each plan's work document starts at D1-1. Take the problem from its `Deviation`, not its `Reason`, and leave out `Confidence`.
+**Deviation cards.** For each `open` D1 and D2 card in any of the work documents that no finding covers yet, write a finding in the return format to `scope-observer.md` in the same folder, with a `Card:` line that holds its ID and its work document's file name. A finding covers a card only when its `Card` line names both, because each plan's work document starts at D1-1. Take the problem from its `Deviation`, not its `Reason`, and leave out `Confidence`.
 
 ### Merging the findings
 
@@ -157,7 +155,12 @@ In one edit each, write the rows of [`## Reviewers`](review-document.md#reviewer
 
 Read the code behind each `open` finding that has no `Settled by`. A finding that looks wrong is not dismissed here: it goes to a vote. When a fix mixes product code and test code, judge and make only the product part.
 
-Then take the first line that fits:
+Two kinds are closed first, with no line under `### Skipped`:
+
+- **It only says that something [not built](../stage-protocol/SKILL.md#what-is-not-built) is missing.** `wont-fix`, with no `Settled by`, code `tracked-elsewhere` and the document that says so. The [note](#ending) names what is not built.
+- **It only repeats a problem he chose to leave or bring back, or argues against what one of his comments asked for.** `wont-fix`, `Settled by: you`, code `by-design`. The reason names the comment, such as "round 2, C1", or the earlier finding.
+
+For the rest, take the first line that fits:
 
 1. **Only test code would change.** `wont-fix`, `Settled by: test code only`, code `by-design`.
 2. **It can only be fixed by changing something the user [decided](#what-the-user-decided).** `needs-you`. The `Outcome` says what is wrong and what he has to decide.
@@ -190,7 +193,7 @@ Hold one vote per finding, per [the vote protocol](../vote-protocol/SKILL.md#pre
   | "Change nothing" wins, but your reading confirms that the code breaks a requirement he decided | `Settled by: vote V3, 4-1`, `needs-you`. A vote cannot give up what he asked for |
   | It goes to him | `needs-you`, with no `Settled by`. The `Outcome` gives the options he has |
 
-- **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** settles nothing, and usually means that agents cannot run. Start no more votes, let the running ones finish and record them, then stop. The finding stays `open`, the document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it holds the missing votes." The same goes for a fresh vote in [Phase 5](#phase-5-fix).
+- **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** settles nothing, and stops the run. The finding stays `open`, the document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it holds the missing votes." The same goes for a fresh vote in [Phase 5](#phase-5-fix).
 - **A close vote** is one won with three votes. It goes ahead like any other, and the report shows it.
 - Write each record and its finding together, and stamp the members then.
 
@@ -233,12 +236,10 @@ Stamp it as `correctness-auditor`.
 
 1. Confirm that no finding is `open` and that `git status --porcelain` prints nothing. Name any path it does print.
 2. Bring the counts in `## Reviewers` up to date from the findings.
-3. **Write the note** for the next stage, each point only when there is one. Keep what an earlier round wrote there when it still holds:
-   - what went wrong, and what was tried and did not work;
+3. **Write the note** with what [the stage protocol](../stage-protocol/SKILL.md#the-note) asks for. A fix can change an assumed requirement, and his answer or comment any of them. Keep what an earlier round wrote there when it still holds. Add, each only when there is one:
    - reviewers that did not run, and fixes no one read;
    - fixes no test covers;
-   - each requirement that no longer holds as written, because a fix changed an assumed one or his answer changed any, and what holds now, so `/systems-check` does not test for the old behavior;
-   - a rule the user might want, when the same question came up more than once.
+   - what is [not built](../stage-protocol/SKILL.md#what-is-not-built), and why.
 4. Set `reviewed_commit` to `HEAD`. When a commit after the sha in `round.md` is neither a fix, a correction nor a revert this review made, use the last commit before it instead, and say so: the next run reviews the rest.
 5. **Post the comment** per [the issue-log spec](../issue-log/SKILL.md), whose [posting rules](../issue-log/SKILL.md#posting) say when a security problem is only counted. It covers every finding in the document but one [left out because it cannot be told plainly](#limits-on-every-step). Leave out a sentence or a list with nothing in it. Write each reason from the code, in plain words:
 
@@ -270,12 +271,13 @@ Stamp it as `correctness-auditor`.
 
    With no findings, the sentence is "The code has been reviewed and no problems were found."
 
-6. Set `session` and `status: complete`, then delete the returns folder. This comes after the comment, so a run killed in between posts it again rather than never.
+6. Set `session` and `status: complete` in one edit, then delete the returns folder. This comes after the comment, so a run killed in between posts it again rather than never.
 7. **Report** in a few lines, naming each finding by what it is about, with its ID after it:
    - what waits for the user: what is wrong and what he has to decide, most serious first;
    - close votes: what won, the best reason on each side, and the commit to undo;
    - what was fixed, and which fixes no test covers;
    - what was left alone, and why;
+   - what is not built;
    - how many findings were dropped, and each one dropped as `protected path`;
    - reviewers that did not run, and paths left uncommitted;
    - the rule files read, and the document's absolute path.
@@ -285,23 +287,43 @@ Stamp it as `correctness-auditor`.
 
 ### Continuing an interrupted run
 
-Set `session`. When a finding is `open` with an `Outcome` that starts "His answer:", the review itself was finished and only his answer was not. Look in `git log` for its commit or revert, do what is missing as [his answer](#when-the-user-answers) says, and stop there. Start no round.
+When a finding is `open` with an `Outcome` that starts "His answer:", the review itself was finished and only his answer was not. Look in `git log` for its commit or revert, do what is missing as [his answer](#when-the-user-answers) says, and stop there. Start no round.
 
 Otherwise take up the first of these that is unfinished. The later phases follow as usual.
 
 1. **The reviewers and the merge,** when the returns folder has no `synthesis.md`:
    - `round.md` is there and its sha is `HEAD`: start only the reviewers with no saved return. If `before-synthesis.md` is there, copy it back over the document before merging.
    - Otherwise begin the round again. It covers the whole branch when `## Reviewers` holds `None.`, else [what changed since `reviewed_commit`](#a-later-round). If `before-synthesis.md` is there, copy it back first.
-2. **Commits the document does not show.** In `git log origin/<default>..HEAD`, look for a commit ending `(deep-review)` that is not under `## Fixes`. The document is updated after every commit, so at most one is missing. Read its diff, match it to its finding, and record it. Then [look for fixes that were reverted](#fixes-that-were-reverted): a revert's subject does not end that way.
+2. **Commits the document does not show.** In `git log origin/<default>..HEAD`, look for a commit ending `(deep-review)` that is not under `## Fixes`. The document is updated after every commit, so at most one is missing. Read its diff, match it to its finding, and record it. Then take in [his comments](#his-comments-on-findings), and [look for fixes that were reverted](#fixes-that-were-reverted): a revert's subject does not end that way.
 3. **Findings nothing has settled:** `open`, with no `Settled by`. When a vote's record is there, take its result. Otherwise go through [Phase 4](#phase-4-settle).
 4. **Findings settled and not fixed:** `open`, with a `Settled by`. Go on with [Phase 5](#phase-5-fix).
 5. **Fixes not read,** then [Ending](#ending).
 
+### His comments on findings
+
+His comments on the report stand in the branch's [round files](../stage-protocol/SKILL.md#the-round-file), and `/work` has already carried them out. Here the findings catch up with them. Do this even when there are no new commits, and leave the document's `status` as it is.
+
+Go through every round file in order, lowest `round` first. Take each comment that is `built` or `answered` and concerns a finding:
+
+- [the line for its source](../work-protocol/SKILL.md#the-line-for-a-comments-source), in the note of the work document whose `plan:` is the round file, leads to this document, and to a finding there or to a vote held `For` one. Never follow the report's own `**Source:**`, which can have changed since; or
+- a commit under its `**Commits:**` takes out a fix listed under `## Fixes`.
+
+Skip a comment when the finding already names it or a later one. Otherwise write the result into the finding in one edit, with `Settled by: you`. The new `Outcome` or `Skip reason` takes the place of the old one, and names the comment, such as "round 2, C1", so a later run knows it is dealt with.
+
+| The comment | The finding |
+|---|---|
+| `built`, and it asked to have the problem fixed, or fixed another way | `done` |
+| `built`, and it asked to undo the review's fix | First, each line under `## Fixes` whose commit was taken out reads `undone`. Then `wont-fix` |
+| `answered`, and he chose to leave the problem as it is | `wont-fix` |
+| `answered`, and it only asks something | No change |
+
+When a comment took a fix out, each other finding whose `Outcome` names that fix as what solved it is `needs-you`, because its problem is back. Write that before the comment's own finding. When a comment about an item has no such line, change nothing for it and say so at the end of the run.
+
 ### A later round
 
-When the document is `complete`, run `git log --oneline <reviewed_commit>..HEAD`.
+When the document is `complete` and [his comments](#his-comments-on-findings) are taken in, run `git log --oneline <reviewed_commit>..HEAD`.
 
-- **It prints nothing:** stop. Say that the branch was already reviewed and nothing has changed, name what still waits for the user, and give the document's path and the next command.
+- **It prints nothing:** stop. When this run changed a finding, bring the counts in `## Reviewers` and [the note](#ending) up to date, and stamp `main`. Always write this run's `session`, and post no comment. Say that the branch was already reviewed and nothing has changed since, name what his comments settled and what still waits for the user, and give the document's path and the next command.
 - **It prints commits:** first [look for fixes that were reverted](#fixes-that-were-reverted). Then review only the files that both `git diff --name-only <reviewed_commit> HEAD` and `git diff --name-only origin/<default>...HEAD` list. When there are none, set `reviewed_commit` to `HEAD`, and stop the same way.
 - **`git merge-base --is-ancestor <reviewed_commit> HEAD` fails:** the commit is no longer in the branch. Review the whole branch.
 
@@ -314,9 +336,9 @@ Then begin [a round](#the-round), and set `status: in-progress` only once its `r
 
 ### Fixes that were reverted
 
-A fix is reverted when a commit in `git log origin/<default>..HEAD` says `This reverts commit <its sha>`, and no later commit reverts that one.
+A fix is reverted when a commit in `git log origin/<default>..HEAD` says `This reverts commit <its sha>`, and no later commit reverts that one. Skip a revert that an `open` or `built` comment in a [round file](../stage-protocol/SKILL.md#the-round-file) lists under `**Commits:**`. It is the user's decision, and [his comments](#his-comments-on-findings) deal with it.
 
-For each line under `## Fixes` that is not `undone` and whose commit is reverted, write `undone`, and make its finding `needs-you`. The `Outcome` says that the fix was reverted, by which commit, and why when a record says so: `/preflight` and `/systems-check` revert fixes too, and list them as `undone` under `## Fixes` in this branch's `docs/tests/` files. It is the user's decision only when he says so, and then [his answer](#when-the-user-answers) records it.
+For each other line under `## Fixes` that is not `undone` and whose commit is reverted, write `undone`, and make its finding `needs-you`. The `Outcome` says that the fix was reverted, by which commit, and why when a record says so: `/preflight` and `/systems-check` revert fixes too, and list them as `undone` under `## Fixes` in this branch's `docs/tests/` files. Such a revert is the user's decision only when he says so, and then [his answer](#when-the-user-answers) records it.
 
 ### When the user answers
 
@@ -330,11 +352,11 @@ He can settle a `needs-you` finding, or ask to undo a fix, in plain words at any
 
 Then:
 
-1. Give the finding its final `Status`, and replace the "His answer:" line with its `Outcome` or `Skip reason`. It stays `Settled by: you`. A commit gets its own line under `## Fixes`.
+1. Give the finding its final `Status`, and replace the "His answer:" line with its `Outcome` or `Skip reason`. It stays `Settled by: you`. When round files hold comments on this finding, the new text also names the latest one, such as "after round 2, C1", so no later run puts that comment back in place of his answer. A commit gets its own line under `## Fixes`.
 2. A commit that changes behavior goes to [the reviewer](#the-reviewer-of-the-fixes), whose brief says what the user chose. A report that only repeats the problem he chose to leave or bring back gets no correction: tell him. Any other problem you confirm gets one correction. When that does not work, undo the correction, never his answer, and tell him what is wrong.
 3. Bring the note up to date: add, change or remove the line of each requirement his answer affects, decided ones included, so it says what holds now.
 4. Bring the counts and `session` up to date, and set `status: complete` again. Move `reviewed_commit` to `HEAD` only when it was `HEAD` before his answer, so no other commit goes unreviewed. Stamp `main`. Post no comment.
-5. The last line names what to run again: `/systems-check` when `docs/tests/` holds its results file for this branch, then `/preflight` when it holds that skill's record. With neither, it is "Next, `/systems-check`."
+5. The last line names what to run again: `/systems-check` when `docs/tests/` holds its results file for this branch, then `/preflight` when it holds that skill's record, then `/debrief` when `docs/debriefs/` holds this branch's report. With none of them, it is "Next, `/systems-check`."
 
 ## Rules
 
