@@ -26,6 +26,7 @@ The rules are [doc-style.md](doc-style.md), read on every run; each bullet is on
 6. **Record the in-scope units** of each classified file, with their line ranges:
     - Code: a comment block (consecutive comment lines) or a docstring is in scope when any of its lines is a changed line, and is judged whole.
     - Agent instructions and human-facing docs: the paragraph, list item, or table row that contains a changed line.
+    - Leave out a unit that holds a line the user approved word for word: one in the `After`, and not in the `Before`, of an item marked `approved` or `applied` under `## Suggested CLAUDE.md edits` in this branch's [report](../debrief/report.md), `docs/debriefs/*-debrief.md` with this `branch:`.
 
 ## Edit
 
