@@ -271,6 +271,8 @@ A choice is a deferred question, something the plan leaves unclear, or what a wo
 5. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped. It is a question for him: write it under [`## Questions for you`](../stage-protocol/SKILL.md#questions-for-you) in the work document at once, with every unit that needs the answer under `Affects`. Go on with the units that do not.
 6. **Anything else gets a vote,** per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question).
 
+**When a worker handed the choice back,** first run `git status --porcelain`. Restore what the worker left, as in step 1 of [When a Unit Fails](#when-a-unit-fails). When a path cannot be traced to it, leave the path, and name it in the facts of a vote.
+
 A choice that lines 4 to 6 settle gets the next [`Q` number](../stage-protocol/SKILL.md#the-numbers) in the work document.
 
 **For a vote:**
@@ -375,7 +377,7 @@ Put comments that touch the same code in one group. Each group takes the place o
   - the instruction never to put a comment's words, or the fact that there was one, into a file git tracks.
 
   The plan's path and its `Scope Boundaries` stay in the brief, except for a boundary a comment changes. The digest starts from `## Decisions` in the branch's earlier work documents.
-- **The return** says for each comment whether it is done. For one that is not, the worker first undoes its edits.
+- **The return** says for each comment whether it is done. For one that is not, the worker first undoes its edits. Look for leftovers in the diff before the commit. Restore a file that holds nothing else, and have a worker take out what shares a file with a finished comment.
 - **A choice** a comment leaves open is [settled](#settling-a-choice) as usual, with the comment word for word in the facts. When every answer would change something he decided, there is no question for him: the comment is `not done`, and the `Answer` says why.
 - **No observer runs,** because there is no plan unit to compare with.
 - **The commit message** describes what the code now does, and follows [the stage protocol's privacy rule](../stage-protocol/SKILL.md#privacy).
