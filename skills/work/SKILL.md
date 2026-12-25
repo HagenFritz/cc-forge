@@ -313,7 +313,7 @@ Answers come with the command, in this session without it, or stand in the work 
 2. **Look for questions still open.** On a document that was `blocked` when this run began, an open one stops the run: set `status: blocked` and `session` in one edit, [print what waits](#phase-4-wrap-up) as step 4 there does, post no comment, and stop. On one that was `in-progress`, go on with the units that do not wait for it.
 3. **Otherwise set `status: in-progress`** and go on with the rest of Phase 1. Every unbuilt unit is built now:
    - **Follow each answer,** also where it changes something he decided before, and give it its line under `## Decisions`. When it does change something, the note names that requirement and what holds now.
-   - **When he chose to leave a unit out,** mark it in the plan as [/blueprint-walk marks a removed unit](../blueprint-walk/SKILL.md#5f-remove), with his answer as the reason and no confirmation. It then counts as `retired`. In a document with no units, take the task out of the list and say so under `## Decisions`.
+   - **When he chose to leave a unit out,** mark it in the plan as [/blueprint-walk marks a removed unit](../blueprint-walk/SKILL.md#5f-remove), with his answer as the reason and no confirmation. When git tracks the plan, the reason is `left out`, because his words never go into a tracked file. It then counts as `retired`. In a document with no units, take the task out of the list and say so under `## Decisions`.
    - **A unit that failed** gets its [new tries](#when-a-unit-fails), whether he said something about it or not.
 
 ### Sending Work Back
