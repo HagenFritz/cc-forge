@@ -52,6 +52,8 @@ These hold in Normal.
 
 <feature_description> #$ARGUMENTS </feature_description>
 
+**In Normal, when it is only an issue number** (`12` or `#12`), the feature is that issue. Read it per [the stage protocol](../stage-protocol/SKILL.md#reading-the-issue), and always write the requirements document, however small the work, because the later stages look for it.
+
 **In Normal, if the feature description above is empty, ask the user:** "What would you like to explore? Please describe the feature, problem, or improvement you're thinking about."
 
 In Normal, do not proceed until you have a feature description from the user.
