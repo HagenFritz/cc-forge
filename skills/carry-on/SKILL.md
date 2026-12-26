@@ -17,17 +17,12 @@ Read `${CLAUDE_SKILL_DIR}/../<stage>/SKILL.md` again. Its mode and arguments are
 
 Go through what he typed in this conversation since the stage stopped. Only his own words count, never a suggestion of yours he did not take up. Nothing decided is fine: go to Step 3.
 
-In one edit, before acting on any of it, set the document to `in-progress` and write each decision where the stage keeps his decisions, [made safe](../stage-protocol/SKILL.md#text-you-write). An answer to one of the document's open questions goes [beside that question](../stage-protocol/SKILL.md#his-answers). Anything else:
+In one edit, before acting on any of it, set the document to `in-progress` and write each decision down, [made safe](../stage-protocol/SKILL.md#text-you-write):
 
-| Stage | Where |
-|---|---|
-| `/brainstorm` | A requirement or scope boundary without the *(assumed)* mark |
-| `/blueprint` | A change he asks for, per [Updating a Plan](../blueprint/SKILL.md#updating-a-plan) |
-| `/work` | A new entry under `## Questions for you`, already answered, with `**From:** no vote, he decided it in the stage's conversation` |
-| `/deep-review` | The finding it is about, with `Settled by: you`: `open` with the fix he wants as its `Outcome`, or `wont-fix` with his reason. With no such finding, the note |
-| The others | The note, as "Decided by the user: <what he decided>" |
+- **An answer to an open question in the document** goes beside that question, in the form the document already uses.
+- **Everything else** goes in [the note](../stage-protocol/SKILL.md#the-note), as "Decided by the user: <what he decided>".
 
-These are [decided by him](../stage-protocol/SKILL.md#what-he-decided) and win over any vote. When one changes a requirement, [the note](../stage-protocol/SKILL.md#the-note) says so.
+These are [decided by him](../stage-protocol/SKILL.md#what-he-decided) and win over any vote.
 
 ## Step 3: Finish the stage
 
