@@ -114,7 +114,7 @@ He can answer in plain words or by letter, or the answer can be typed into the f
 When two of these conflict, the one higher in the list wins, because it is newer:
 
 1. **His comments on a report,** in the [round files](#the-round-file), latest round first. One marked `not done` changes nothing: what was decided before it stands.
-2. **His answers** under `## Questions for you`, the latest document first.
+2. **His answers** under `## Questions for you`, and **what he said in the stage's own conversation,** which [/carry-on](../carry-on/SKILL.md) writes into its document. The latest document first.
 3. **Every deviation card marked `kept`** in a work document, and **every finding `Settled by` `you`** in the review document.
 4. **The plan:** its scope boundaries, and every requirement not marked *(assumed)* or `retired`. It wins over the requirements document only where it says that he decided something. Otherwise the requirements document does.
 5. **The requirements document:** its scope boundaries, and every requirement not marked *(assumed)* or `retired`. An assumed one counts too when he marked it `accepted` or `modified` in a walk, on its `**Reviewed:**` line.
