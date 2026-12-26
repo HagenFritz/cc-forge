@@ -35,7 +35,7 @@ The rule covers skills whose object is a `docs/` artifact. Skills whose object i
 
 A document with no `branch:` field was written by the older review skills, and the chain ignores it.
 
-`systems-check/` bundles [`test-policy.md`](systems-check/test-policy.md), read in place: what earns a test. It writes one results file per branch, `docs/tests/*-systems-check.md`, with screenshots in a folder of the same name. `preflight/` and `debrief/` parse that file, and `deep-review/` reads its `## Fixes`, so its headings, labels, and `Result` values change in all of them together. Four skills also follow parts of `systems-check/SKILL.md` by link, so renaming one of these headings or renumbering a step breaks them:
+`systems-check/` bundles [`test-policy.md`](systems-check/test-policy.md), read in place: what earns a test. It writes one results file per branch, `docs/tests/*-systems-check.md`, with screenshots and one recording in a folder of the same name. `preflight/` and `debrief/` parse that file, and `deep-review/` reads its `## Fixes`, so its headings, labels, and `Result` values change in all of them together. Four skills also follow parts of `systems-check/SKILL.md` by link, so renaming one of these headings or renumbering a step breaks them:
 
 - `deep-review/`: Phase 1 (steps 1 to 3, 5, 7 and 8, by number), Phase 3, Step 4, The reviewer, and Committing.
 - `preflight/`: Phase 1 (steps 1 to 4, by number, and how the plan is found), Phase 2's file name, Phase 3, Step 4, The reviewer, and Committing (steps 1 to 4, by number).
