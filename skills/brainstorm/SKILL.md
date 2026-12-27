@@ -331,7 +331,7 @@ We've agreed what <the feature> should do: <the behavior, in one plain sentence>
 
 - **<What it covers, in plain words>:** <the requirement, in one sentence>
 - **<What it covers, in plain words>** (assumed): <the requirement, in one sentence>
-- **<What it covers, in plain words>** (extended): <its first line, in one sentence> Added, and assumed: <each addition still marked *(assumed)*>
+- **<What it covers, in plain words>** (extended): <its first line and each confirmed addition, in one or two sentences> Added, and assumed: <each addition still marked *(assumed)*>
 
 </details>
 ```
