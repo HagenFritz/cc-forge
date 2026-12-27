@@ -66,7 +66,7 @@ If the user references an existing brainstorm topic or document, or there is a m
 - Confirm with the user before resuming: "Found an existing requirements doc for [topic]. Should I continue from this, or start fresh?"
 - If resuming, summarize the current state briefly, continue from its existing decisions and outstanding questions, and update the existing document instead of creating a duplicate. With the first change, set its `status` to `in-progress`, and add what it lacks of the shared fields, the `R` numbers and the template's sections, per Phase 3, except `## Decisions Made for You`
 - If the document has no sentence saying whose decisions its requirements are, confirm the existing ones in a round, then add the sentence and mark any the user did not confirm, per Phase 3
-- Unless it holds success criteria the user confirmed, ask about them per [1.4](#14-success-criteria), also when the section says `None.`
+- Ask about its success criteria per [1.4](#14-success-criteria), also when the section says `None.`, unless the user confirmed every one of them or the note says that he wants none
 - If it is in [the old format](../stage-protocol/SKILL.md#what-he-decided), [bring it up to date](#bringing-an-old-document-up-to-date)
 
 **When the user confirms or rejects something assumed,** change its marks and its entry per [the marks](../stage-protocol/SKILL.md#the-marks). A whole requirement, criterion or scope boundary he rejects now says what he chose instead, without a mark. With nothing in its place, a requirement is dropped as below, and the other two are removed.
@@ -168,9 +168,9 @@ A requirements document has at most three success criteria. Each is specific and
 
 In Normal, ask about them in one question, once the behavior is settled and, when [Phase 2](#phase-2-explore-approaches) offers several directions, one is chosen. The question can share the last round. Draft at most three from what the user said matters, and show each word for word. The user confirms, changes, drops or adds to them. When that leaves more than three, ask which three to keep.
 
-What the user confirmed, changed or added goes in the document without a mark, and a dropped draft is left out.
+What the user confirmed, changed or added goes in the document without a mark, and a dropped draft is left out. When the user wants none, the section says `None.` and [the note](../stage-protocol/SKILL.md#the-note) says "Decided by the user: no success criteria". That point goes when he later gives one.
 
-**When the run pauses or finishes while this question still has no answer,** write no drafts. `## Success Criteria` says `None.`, and [the note](../stage-protocol/SKILL.md#the-note) says that the user was not asked. In a resumed document, criteria that are already there stay as they are, and when the user has confirmed them the question is not asked at all.
+**When the run pauses or finishes while this question still has no answer,** write no drafts. `## Success Criteria` says `None.`, and [the note](../stage-protocol/SKILL.md#the-note) says that the user was not asked. In a resumed document, criteria that are already there stay as they are, and when the user has confirmed every one of them, or the note says that he wants none, the question is not asked at all.
 
 ### Phase 2: Explore Approaches
 
