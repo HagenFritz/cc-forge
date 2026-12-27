@@ -154,6 +154,8 @@ If a relevant requirements document exists:
 - What a vote changed is rewritten and stays marked.
 - From a document in [the old format](../stage-protocol/SKILL.md#what-he-decided), every success criterion is copied as *(assumed)*.
 
+**Withdrawn success criteria.** An earlier plan with the same `origin`, a `completed` one included, can hold a scope boundary that starts with `No longer a success criterion:`. Leave that criterion out, and copy that boundary into the new plan.
+
 What you add to the plan yourself, a requirement, a success criterion or a scope boundary, is marked *(assumed)* unless he asked for it, because later stages take an unmarked one as his decision.
 
 **Decisions Made for You.** These entries, and the Key Decisions of an older document, are the session's choices, never the user's. Use them only as the reasons behind what they affect. They are assumed, so a vote can settle one another way. The plan has no such section: give a reason where the plan relies on it, and never present the choice as his.
