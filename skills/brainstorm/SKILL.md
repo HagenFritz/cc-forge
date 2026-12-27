@@ -71,7 +71,7 @@ If the user references an existing brainstorm topic or document, or there is a m
 
 **When the user confirms or rejects something assumed,** change its marks and its entry per [the marks](../stage-protocol/SKILL.md#the-marks). A whole requirement, criterion or scope boundary he rejects now says what he chose instead, without a mark. With nothing in its place, a requirement is dropped as below, and the other two are removed.
 
-**When the user drops a requirement that is in the document,** it becomes a scope boundary without a mark, ending in its old number: `- No export to PDF (was R4)`. In the same edit, remove what else the document says about it, apart from `## Votes`. Never use the number again.
+**When the user drops a requirement that is in the document,** it becomes a scope boundary without a mark, ending in its old number: `- No export to PDF (was R4)`. In the same edit, remove what else the document says about it, apart from `## Votes`. An entry under `## Decisions Made for You` that also covers something else only shrinks. Never use the number again.
 
 ##### Bringing an Old Document up to Date
 
