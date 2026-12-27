@@ -148,7 +148,7 @@ When two of these conflict, the one higher in the list wins, because it is newer
 1. **His comments on a report,** in the [round files](#the-round-file), latest round first. One marked `not done` changes nothing: what was decided before it stands.
 2. **His answers** under `## Questions for you`, and **what he said in the stage's own conversation,** which stands in its [note](#the-note) as "Decided by the user:". The latest document first.
 3. **Every deviation card marked `kept`** in a work document, and **every finding `Settled by` `you`** in the review document.
-4. **The plan:** its scope boundaries, success criteria and requirements, each unless it is marked *(assumed)* or withdrawn. It wins over the requirements document only where it says that he decided something. Otherwise the requirements document does.
+4. **The plan:** its scope boundaries, success criteria and requirements, each unless it is marked *(assumed)* or withdrawn. It wins over the requirements document only where it says that he decided something. Otherwise the requirements document does. A scope boundary that starts with `No longer a success criterion:` withdraws that criterion in the requirements document too.
 5. **The requirements document:** the same three, by the same rule. Its success criteria count only when it has the heading `## Decisions Made for You`. Without that heading it is in the old format, and all its criteria are assumed, marked or not. This does not carry over to the plan, whose own marks decide.
 
 In both documents:

@@ -700,7 +700,7 @@ Before finalizing, check:
 
 If the plan originated from a requirements document, re-read that document and verify:
 - The chosen approach still matches the product intent
-- Requirements, success criteria and scope boundaries are preserved, with their marks per [0.3](#03-use-the-source-document-as-primary-input)
+- Requirements, success criteria and scope boundaries are preserved, with their marks per [0.3](#03-use-the-source-document-as-primary-input), except what he dropped or changed
 - Blocking questions were settled in Phase 2, or stand under `## Questions for you`
 - Every section of the origin document is addressed in the plan — scan each section to confirm nothing was silently dropped
 
@@ -819,7 +819,7 @@ This is for a plan that is `needs-answers`, and for a new answer to an earlier q
    - What it settles loses its *(assumed)* mark, and says what he chose. Change only the line concerned, per [the marks](../stage-protocol/SKILL.md#the-marks): confirming one addition to a requirement confirms no other.
    - An answer that changes something he decided earlier wins. Rewrite that line, and name the requirement or success criterion in the note.
    - A requirement he drops leaves the trace and becomes a scope boundary. The note names it. Its number is not used again.
-   - A success criterion he drops is removed, and the note names it.
+   - A success criterion he drops or rewords leaves its old words behind as a scope boundary without a mark: `- No longer a success criterion: "<old words>"`. The note names it. When he wants it back, that boundary goes.
    - An entry under `## Not built` that his answer settles is taken out.
    - Read the code again where an answer needs it. The planning rules in Phases 3 and 4 hold here too, and so does the rule for built units under [Updating a Plan](#updating-a-plan).
 3. **Take each answered question off the `**Waits for:**` lines,** and remove a line with none left. Do this last, when the unit is complete.
