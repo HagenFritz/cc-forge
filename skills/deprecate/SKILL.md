@@ -267,7 +267,7 @@ Run `/work docs/deprecations/YYYY-MM-DD-NNN-<slug>.md` to execute this plan.
 
 ## Step 6: Present Summary
 
-After writing the file, present a concise terminal summary:
+After writing the file, present a concise terminal summary. `<link>` is [the plan's link](../stage-protocol/SKILL.md#a-link-for-a-file); leave its line out when there is none:
 
 ```
 ## Deprecation Plan Ready
@@ -277,6 +277,7 @@ After writing the file, present a concise terminal summary:
 **Compat risk:** <low | medium | high>
 **Risks flagged:** <count>
 
+<link>
 **Plan:** docs/deprecations/YYYY-MM-DD-NNN-<slug>.md
 
 Next: review the plan, then run `/work docs/deprecations/...` to execute.

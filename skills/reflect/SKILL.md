@@ -2,7 +2,7 @@
 name: reflect
 description: End-of-session friction retro and CLAUDE.md upkeep. Digests this session's transcript, has fresh readers list what went wrong with citations, has a reflector rank at most 3 blunt friction items and draft exact CLAUDE.md/AGENTS.md adds and cuts, then writes docs/reflections/, renders a local HTML report, and prints two tables to reply to. Use when the user says "reflect", "what tripped you up", "session retro", or invokes /reflect.
 user-invocable: true
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/digest.cjs *), Bash(printenv HOME), Bash(printenv CLAUDE_CODE_SESSION_ID), Bash(date +%F), Bash(git branch --show-current), Bash(git rev-parse --show-toplevel), Bash(git fetch origin main), Bash(git merge-base origin/main HEAD), Bash(git diff --stat *), Bash(git ls-files *), Bash(git remote get-url origin), Bash(wc -lw *), Bash(gh issue view *), Bash(gh issue comment *), Bash(gh pr view *), Bash(git status --porcelain), Bash(git add *), Bash(git commit -F *), Bash(git rev-parse HEAD), Read, Write, Edit, Agent, Glob, Grep
+allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/digest.cjs *), Bash(printenv HOME), Bash(printenv CLAUDE_CODE_SESSION_ID), Bash(date +%F), Bash(git branch --show-current), Bash(git rev-parse --show-toplevel), Bash(git fetch origin main), Bash(git merge-base origin/main HEAD), Bash(git diff --stat *), Bash(git ls-files *), Bash(git remote get-url origin), Bash(wc -lw *), Bash(gh issue view *), Bash(gh issue comment *), Bash(gh pr view *), Bash(git status --porcelain), Bash(git add *), Bash(git commit -F *), Bash(git rev-parse HEAD), Bash(command -v attn), Bash(attn link *), Read, Write, Edit, Agent, Glob, Grep
 ---
 
 `/reflect` looks back at this session only, the session being the branch's feature. A bundled script digests the transcript; fresh readers turn it and the branch's workflow docs into cited events; the reflector ranks friction and drafts context-file edits; this context writes the doc, the HTML and the tables. It never pushes or files anything on its own, it changes no CLAUDE.md until a reply says so, and it commits only the in-repo edits a reply applied.
@@ -184,10 +184,12 @@ Output is rendered markdown, never inside a code block:
 
 `1` apply · `2` drop · `3` explain
 
+<link>
 Report: `docs/reflections/<file>.html`
 Reply with one or more, e.g. `C1-1, F1-2, F2-5 too rare`
 
 - Cell values come from the doc; a `|` inside one is escaped as `\|`. File paths are repo-relative; the global file shows as `~/.claude/CLAUDE.md (global)`.
+- `<link>` is [the HTML report's link](../stage-protocol/SKILL.md#a-link-for-a-file), printed bare. Leave its line out when there is none.
 - A table with no rows is replaced by one line, `Friction: none.` or `Edits: none.`, and its action line is left out.
 - The action lines are inline text, never a markdown ordered list: a numbered list after a table renders as one merged list.
 - After printing, stop. Replies are handled in the section below.

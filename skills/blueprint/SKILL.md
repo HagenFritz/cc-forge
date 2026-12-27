@@ -101,7 +101,7 @@ A plan is not a match when its `issue` is another one than the number he typed, 
 | `active` | [Update it](#updating-a-plan) when he said what to change, answered one of its questions again, or the requirements document holds something the plan neither covers nor explains. Otherwise there is nothing to do |
 | Every one found is `completed` | Write a new one for what he asked for now, or for what the requirements document or issue holds and none of those plans covers. When all of it is covered, there is nothing to do |
 
-**Nothing to do** means: write this run's `session` in the plan, change nothing else, post no comment, and say that the plan is already written, or already built. Print its path and the [next step](#53-report-and-next-step) and stop. For a built plan, the next step is `/deep-review`. When he wanted to change an answer in a built plan, tell him to use `/work send-back <comments>`.
+**Nothing to do** means: write this run's `session` in the plan, change nothing else, post no comment, and say that the plan is already written, or already built. Print its path, with [its link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it, and the [next step](#53-report-and-next-step) and stop. For a built plan, the next step is `/deep-review`. When he wanted to change an answer in a built plan, tell him to use `/work send-back <comments>`.
 
 ##### Updating a Plan
 
@@ -752,9 +752,10 @@ On Autopilot nothing is left open, with one exception: when everything was left 
 
 #### 5.3 Report and Next Step
 
-Print this block verbatim, filled in, and leave out a line or list with nothing in it:
+Print this block verbatim, filled in, and leave out a line or list with nothing in it. The first line is [the plan's link](../stage-protocol/SKILL.md#a-link-for-a-file):
 
 ```text
+<link>
 Plan written: <absolute path of the plan file>
 Depth: <Lightweight, Standard or Deep>
 Units (<N>):

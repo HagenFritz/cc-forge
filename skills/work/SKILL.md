@@ -332,7 +332,7 @@ Do this before the check for uncommitted changes, so that no comment is lost whe
    | Comments typed, and a round that is `sent` | Add them to that round, the highest one when several are `sent`, with the next `C` numbers. Leave out one that is already there word for word: a stopped run saved it |
    | Comments typed, and no round that is `sent` | Create the next round's file, `sent`, with every comment in it. Its `round` is one above the highest in the report and the round files |
    | No comments typed, and a `sent` round that holds a comment | Go on |
-   | Anything else | Stop: "There are no comments to work on. Run `/work send-back <comments>`, and name an item of the report by its ID, such as I4, where you can." Give the report's absolute path. When the newest round is `answered`, first write this run's `session` in its work document, and change nothing else |
+   | Anything else | Stop: "There are no comments to work on. Run `/work send-back <comments>`, and name an item of the report by its ID, such as I4, where you can." Give the report's absolute path, with [its link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it. When the newest round is `answered`, first write this run's `session` in its work document, and change nothing else |
 
    Then work on the lowest `sent` round that holds a comment, because a later one can build on it. Use its file as it is, but give a comment that lacks a label that label, with its starting value.
 
@@ -481,7 +481,7 @@ The run is **fully built** when every unit not marked `retired` is built. Otherw
 
    The run's output ends here. Name the rule files read on one line, and any path left uncommitted. For each choice that was his call but went ahead, and then each one won with three votes, print what won and the best reason against it. Then print the work doc's `## Changes` table and its total line — the terminal copy may truncate a long table; the doc never does. Every **File** cell is the full absolute filesystem path shown verbatim in backticks, never a repo-relative path and never a markdown link whose visible text is relative: the terminal renders only a link's visible text, so a relative path there is neither clickable nor resolvable in the user's editor. The columns and their sources are [the spec's](../work-protocol/SKILL.md#changes).
 
-   Close with [the spec's `/work` one-liner](../work-protocol/SKILL.md#terminal-one-liners) as the final line.
+   Close with [the spec's `/work` one-liner](../work-protocol/SKILL.md#terminal-one-liners) as the final line, with [the work doc's link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it.
 
 6. **Act on Replies**
 

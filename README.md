@@ -36,7 +36,7 @@ Nine reference docs sit alongside the commands. The skills read them, and you do
 - [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md): the scan for secrets that `/preflight` and `/land` run before they push.
 - [`skills/rule-files/SKILL.md`](skills/rule-files/SKILL.md): how [your rules](#your-rules) are read and which one wins.
 - [`skills/vote-protocol/SKILL.md`](skills/vote-protocol/SKILL.md): the five-agent vote that settles a question without asking you.
-- [`skills/stage-protocol/SKILL.md`](skills/stage-protocol/SKILL.md): what the documents of the workflow's stages share, from their status fields to your questions, answers, and comments, and the file that says how a `/land` run ended.
+- [`skills/stage-protocol/SKILL.md`](skills/stage-protocol/SKILL.md): what the documents of the workflow's stages share, from their status fields to your questions, answers, and comments, the file that says how a `/land` run ended, and the link printed with a file's path when `attn` is on PATH.
 
 Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`, `/debrief`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/brainstorm-walk`, `/blueprint-walk`). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
 

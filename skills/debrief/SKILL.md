@@ -198,7 +198,8 @@ What [the stage protocol](../stage-protocol/SKILL.md#the-note) asks for, when no
    - each suggestion that is `open`, with its text, and how to reply: "`/debrief approve I9`, or `drop I9`";
    - each rule he went against, with "`/debrief once I11`, `change I11 to <new text>`, or `remove I11`. No answer means once.";
    - stages that did not run, are not finished, or did not see the newest changes;
-   - the rule files read, and the report's absolute path.
+   - the rule files read;
+   - "The report is <absolute path>.", with [the report's link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it.
 5. **The last line** is the first of these that fits:
 
    | When | Last line |

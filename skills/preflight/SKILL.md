@@ -276,7 +276,7 @@ A stop after Phase 2 still ends properly. Undo any uncommitted edit of your own,
    </details>
    ```
 
-3. **Report** in a few lines: what stopped the run, if anything; what is still broken or waits for the user's decision; how CI ended, naming each red or unfinished check, its cause and what was tried; what was fixed; checks not run locally; files left uncommitted; files the trim put back; steps left for the user; the rule files read; the record's absolute path; and the PR's URL.
+3. **Report** in a few lines: what stopped the run, if anything; what is still broken or waits for the user's decision; how CI ended, naming each red or unfinished check, its cause and what was tried; what was fixed; checks not run locally; files left uncommitted; files the trim put back; steps left for the user; the rule files read; the record's absolute path, with [its link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it; and the PR's URL.
 4. After a [stop](#stopping), the last line is always what to do, then "re-run `/preflight`.", never `/debrief` or `/land`: the PR may lack commits this branch holds. Otherwise it fits the outcome: "Next, `/debrief`." when CI is `passed` or `no CI`; "Next, `/debrief`. `/land` will halt until <what is red> is resolved." when it is `failed`; otherwise what to do, then "re-run `/preflight`."
 
 ## Rules

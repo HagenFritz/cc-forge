@@ -445,7 +445,8 @@ The user replies with a verb and a card ID
 
 ## Terminal one-liners
 
-- **`/work`** ends with the change table — which may truncate in the terminal — followed
+- **`/work`** ends with the change table — which may truncate in the terminal — then
+  [the doc's link](../stage-protocol/SKILL.md#a-link-for-a-file), when there is one, followed
   by exactly: `N deviations — see <doc path>.`, the absolute doc path in backticks, `N`
   the number of cards in the doc.
 

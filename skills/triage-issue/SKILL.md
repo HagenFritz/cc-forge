@@ -216,7 +216,7 @@ More investigation is needed. Consider:
 
 ## Step 6: Present Summary
 
-After writing the file, present a concise terminal summary:
+After writing the file, present a concise terminal summary. `<link>` is [the triage doc's link](../stage-protocol/SKILL.md#a-link-for-a-file); leave its line out when there is none:
 
 ```
 ## Triage Complete
@@ -227,6 +227,7 @@ After writing the file, present a concise terminal summary:
 
 <Verdict sentence>
 
+<link>
 **Triage doc:** docs/triage/YYYY-MM-DD-NNN-issue-<N>-<slug>.md
 
 <One of:>
