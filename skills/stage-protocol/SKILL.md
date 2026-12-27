@@ -272,7 +272,7 @@ Every stage document has a `## Note for the next stage`. Write each point only w
 - what went wrong;
 - what was tried and did not work;
 - each requirement or success criterion that no longer holds as written, and what holds now. Name a requirement by its ID, and a criterion by `Success Criteria` and its words;
-- that the user was not asked about success criteria, when a `/brainstorm` without `autopilot` ends before that question. `## Success Criteria` then says `None.`, and a resumed run asks him and removes this point;
+- that the user was not asked about success criteria, when a `/brainstorm` without `autopilot` ends before that question, or that they are not written yet, while one on Autopilot has not reached them. `## Success Criteria` then says `None.`. The run that asks him or writes them removes this point;
 - what the user decided in the stage's own conversation, as "Decided by the user: <what he decided>", written by [/carry-on](../carry-on/SKILL.md) and kept in every rewrite of the note;
 - a rule the user might want, such as when the same question came up more than once.
 

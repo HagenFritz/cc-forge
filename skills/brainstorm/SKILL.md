@@ -402,7 +402,7 @@ These limits hold in every step:
 3. **List every question the rounds would have asked,** by the guidelines under [Collaborative Dialogue](#13-collaborative-dialogue), edge cases included. How many follows the size of the work. Leave out what the issue or the code already answers, and the success criteria, which [Step 4](#step-4-finish) writes.
 4. **Create the document** per [Phase 3](#phase-3-capture-the-requirements), in one write, because a rerun takes its list of questions as whole:
    - What the issue plainly asks for is decided. Everything else is assumed, in every section, and has [its entry](#decisions-made-for-you).
-   - `## Success Criteria` says `None.` until Step 4.
+   - `## Success Criteria` says `None.` until Step 4, and [the note](../stage-protocol/SKILL.md#the-note) says that they are not written yet.
    - Each question goes under `Resolve Before Planning` with [its number](../stage-protocol/SKILL.md#the-numbers): `- Q1. [Affects R2][User decision] <question>`. Do not write a requirement that one of them will settle.
    - Technical questions go under `Deferred to Planning`, without a number.
 
@@ -439,11 +439,7 @@ The options are behaviors, never ways to build them, and none goes against a req
 ### Step 4: Finish
 
 1. Go through the checks under [Before Finalizing](#before-finalizing), once. Each thing `/blueprint` would still have to invent, apart from success criteria, becomes one more question for [Step 3](#step-3-settle-the-questions), and replaces a `None.` under `Resolve Before Planning`.
-2. **Write the success criteria,** at most three, by the rule in [1.4](#14-success-criteria), from the issue and the settled requirements. All are marked *(assumed)*, even one the issue states, and their entry goes in the same edit. Never hold a vote on them. Do this only in:
-   - a document this run wrote or found `in-progress`, when it has no criteria or all of them are assumed. The new ones replace those;
-   - a document he brainstormed whose note says he was not asked about them. Take that point out of the note in the same edit.
-
-   A document in [the old format](../stage-protocol/SKILL.md#what-he-decided) keeps its headings and its criteria.
+2. **Write the success criteria,** at most three, by the rule in [1.4](#14-success-criteria), from the issue and the settled requirements. All are marked *(assumed)*, even one the issue states, and their entry goes in the same edit. Never hold a vote on them. Do this only when the note says that they are not written yet, or that he was not asked about them, and take that point out of the note in the same edit. Without such a point, leave the section as it is, whatever the document's `status`. A document in [the old format](../stage-protocol/SKILL.md#what-he-decided) keeps its headings and its criteria.
 3. Write `None.` under `Resolve Before Planning`, keeping the heading, and bring `## Next Steps` up to date.
 4. End per [Phase 4](#phase-4-handoff).
 
