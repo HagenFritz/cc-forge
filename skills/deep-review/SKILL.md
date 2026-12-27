@@ -183,14 +183,14 @@ Record each finding settled by lines 1 to 4 under [`### Skipped`](../vote-protoc
 Hold one vote per finding, per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question), with the finding's ID as `For`. Hold them all before making any fix, so every vote reads the same commit.
 
 - **The facts** start with the finding's `Problem` and `Fix`, word for word.
-- **The options** are the finding's fix, any other real way to fix it, and "Change nothing". Never offer one that breaks a [limit](#limits-on-every-step), or that only changes tests.
+- **The options** are the finding's fix, any other real way to fix it, and "Change nothing". Never offer one that breaks a [limit](#limits-on-every-step), or that only changes tests. When your reading confirms that the code goes against a success criterion he [decided](#what-the-user-decided) and a fix would meet it, leave out "Change nothing". When that leaves one option, hold no vote: the finding is `Settled by: rule` and stays `open`, to be fixed, and its line under `### Skipped` names the criterion.
 - **The result** decides the finding, and the majority always goes ahead:
 
   | Result | The finding |
   |---|---|
   | A fix wins | `Settled by: vote V3, 4-1`. It stays `open`, to be fixed |
   | "Change nothing" wins | `Settled by: vote V3, 4-1`, `wont-fix`, with the [code](review-document.md#skip-reason-codes) the evidence supports. `misread` needs the code to show it; when no other code fits, use `not-worth-it` |
-  | "Change nothing" wins, but your reading confirms that the code breaks a requirement or goes against a success criterion he [decided](#what-the-user-decided) | `Settled by: vote V3, 4-1`, `needs-you`. A vote cannot give up what he asked for |
+  | "Change nothing" wins, but your reading confirms that the code breaks a requirement he decided | `Settled by: vote V3, 4-1`, `needs-you`. A vote cannot give up what he asked for |
   | It goes to him | `needs-you`, with no `Settled by`. The `Outcome` gives the options he has |
 
 - **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** settles nothing, and stops the run. The finding stays `open`, the document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it holds the missing votes." The same goes for a fresh vote in [Phase 5](#phase-5-fix).
