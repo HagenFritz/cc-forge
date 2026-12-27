@@ -66,7 +66,7 @@ If the user references an existing brainstorm topic or document, or there is a m
 - Confirm with the user before resuming: "Found an existing requirements doc for [topic]. Should I continue from this, or start fresh?"
 - If resuming, summarize the current state briefly, continue from its existing decisions and outstanding questions, and update the existing document instead of creating a duplicate. With the first change, set its `status` to `in-progress`, and add what it lacks of the shared fields, the `R` numbers and the template's sections, per Phase 3, except `## Decisions Made for You`
 - If the document has no sentence saying whose decisions its requirements are, confirm the existing ones in a round, then add the sentence and mark any the user did not confirm, per Phase 3
-- If its success criteria are *(assumed)*, or its note says the user was not asked about them, ask per [1.4](#14-success-criteria)
+- Unless it holds success criteria the user confirmed, ask about them per [1.4](#14-success-criteria), also when the section says `None.`
 - If it is in [the old format](../stage-protocol/SKILL.md#what-he-decided), [bring it up to date](#bringing-an-old-document-up-to-date)
 
 **When the user confirms or rejects something assumed,** change its marks and its entry per [the marks](../stage-protocol/SKILL.md#the-marks). A whole requirement, criterion or scope boundary he rejects now says what he chose instead, without a mark. With nothing in its place, a requirement is dropped as below, and the other two are removed.
