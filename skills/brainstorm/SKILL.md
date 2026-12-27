@@ -339,7 +339,7 @@ We've agreed what <the feature> should do: <the behavior, in one plain sentence>
 gh issue comment <issue-number> --repo <owner>/<repo> --body-file <temp-file>
 ```
 
-List every live requirement, in document order, leaving out any that is [withdrawn](../stage-protocol/SKILL.md#what-he-decided). When the run is paused, open instead with what is agreed so far and which questions still need an answer before planning.
+List every live requirement, in document order, leaving out any that is [withdrawn](../stage-protocol/SKILL.md#what-he-decided). A requirement's sentence takes in each of its indented lines that has no mark, also when it is no longer *(extended)*. When the run is paused, open instead with what is agreed so far and which questions still need an answer before planning.
 
 On Autopilot, open with what the feature will do, "<The feature> will <the behavior, in one plain sentence>.", because nobody agreed to anything.
 
