@@ -365,6 +365,7 @@ Your call, but the run went ahead: <question> <what went ahead>
 - **`Blocks planning`** is one line for each question left under `Resolve Before Planning`.
 - **`Your call, but the run went ahead`** is one line for each vote with a [`Went ahead with`](../vote-protocol/SKILL.md#the-record) line whose answer is still assumed.
 - Leave out the last two when there is nothing to say.
+- When the issue comment could not be posted, what [the issue-log spec](../issue-log/SKILL.md#posting) asks for then follows the block.
 
 A run that stops before this phase prints the message given where it stops instead.
 
