@@ -97,7 +97,7 @@ One item for each, the worst for a user first:
 - a test under its `Left failing`, by what it checks;
 - a CI check that is red, with its cause, or a conflict with the base branch;
 - a finding the review document marks `needs-you`: what is wrong, and what he has to decide;
-- an open question under `## Questions for you` in any document, or under `### Resolve Before Planning` in the requirements, with its options, unless a later document settled it;
+- an open question under `## Questions for you` in any document, or under `### Resolve Before Planning` in the requirements, with its options, unless a later document settled it. `None.` there is [an empty section](../stage-protocol/SKILL.md#empty-sections), not a question;
 - what is [not built](../stage-protocol/SKILL.md#what-is-not-built), and why.
 
 ### Things to click
@@ -151,7 +151,7 @@ Follow "Edits" in [the session reflector's file](../../agents/workflow/session-r
 
 ### Rules you went against
 
-Compare what he decided himself with his rules: his requirements, his answers, the cards he `kept`, the findings `Settled by` `you`, and his comments. What a vote settled is not his. By [the way rules are applied](../rule-files/SKILL.md#applying-them), one that is unclear or that a narrower rule overrides was not gone against.
+Compare [what he decided](../stage-protocol/SKILL.md#what-he-decided) himself with his rules: his requirements and success criteria, his answers, the cards he `kept`, the findings `Settled by` `you`, and his comments. What a vote settled is not his. By [the way rules are applied](../rule-files/SKILL.md#applying-them), one that is unclear or that a narrower rule overrides was not gone against.
 
 One item for each rule. `Before` is the rule as it stands, with any lines indented under it. `After` is new wording that allows what he chose. The text says what he chose, and that the rule stays as it is unless he says otherwise.
 

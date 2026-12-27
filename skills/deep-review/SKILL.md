@@ -172,11 +172,11 @@ For the rest, take the first line that fits:
    - its effort is Small, and it is in one spot;
    - its confidence is `high` as stated, and your reading confirms the problem. `not stated` never qualifies;
    - there is no choice to make between fixes;
-   - it changes no requirement, assumed ones included;
+   - it changes no requirement, addition to one or success criterion, assumed ones included;
    - it touches no migration, CI, deploy or infrastructure file.
 5. **Anything else gets a vote.**
 
-Record each finding settled by lines 1 to 4 under [`### Skipped`](../vote-protocol/SKILL.md#skipped). For line 2, name what he decided by its ID: a requirement, a card, or an earlier finding. When it has none, use the heading it stands under.
+Record each finding settled by lines 1 to 4 under [`### Skipped`](../vote-protocol/SKILL.md#skipped). For line 2, name what he decided by its ID: a requirement, a card, or an earlier finding. When it has none, use the heading it stands under, and say in the line which one it is.
 
 ### The votes
 
@@ -190,7 +190,7 @@ Hold one vote per finding, per [the vote protocol](../vote-protocol/SKILL.md#pre
   |---|---|
   | A fix wins | `Settled by: vote V3, 4-1`. It stays `open`, to be fixed |
   | "Change nothing" wins | `Settled by: vote V3, 4-1`, `wont-fix`, with the [code](review-document.md#skip-reason-codes) the evidence supports. `misread` needs the code to show it; when no other code fits, use `not-worth-it` |
-  | "Change nothing" wins, but your reading confirms that the code breaks a requirement he decided | `Settled by: vote V3, 4-1`, `needs-you`. A vote cannot give up what he asked for |
+  | "Change nothing" wins, but your reading confirms that the code breaks a requirement or goes against a success criterion he [decided](#what-the-user-decided) | `Settled by: vote V3, 4-1`, `needs-you`. A vote cannot give up what he asked for |
   | It goes to him | `needs-you`, with no `Settled by`. The `Outcome` gives the options he has |
 
 - **A [failed vote](../vote-protocol/SKILL.md#checking-a-return)** settles nothing, and stops the run. The finding stays `open`, the document stays `in-progress`, no comment is posted, and the last line of the report is "Re-run `/deep-review`; it holds the missing votes." The same goes for a fresh vote in [Phase 5](#phase-5-fix).
@@ -236,7 +236,7 @@ Stamp it as `correctness-auditor`.
 
 1. Confirm that no finding is `open` and that `git status --porcelain` prints nothing. Name any path it does print.
 2. Bring the counts in `## Reviewers` up to date from the findings.
-3. **Write the note** with what [the stage protocol](../stage-protocol/SKILL.md#the-note) asks for. A fix can change an assumed requirement, and his answer or comment any of them. Keep what an earlier round wrote there when it still holds. Add, each only when there is one:
+3. **Write the note** with what [the stage protocol](../stage-protocol/SKILL.md#the-note) asks for. A fix can change an assumed requirement, addition or success criterion, and his answer or comment any of them. Keep what an earlier round wrote there when it still holds. Add, each only when there is one:
    - reviewers that did not run, and fixes no one read;
    - fixes no test covers;
    - what is [not built](../stage-protocol/SKILL.md#what-is-not-built), and why.
@@ -355,7 +355,7 @@ Then:
 
 1. Give the finding its final `Status`, and replace the "His answer:" line with its `Outcome` or `Skip reason`. It stays `Settled by: you`. When round files hold comments on this finding, the new text also names the latest one, such as "after round 2, C1", so no later run puts that comment back in place of his answer. A commit gets its own line under `## Fixes`.
 2. A commit that changes behavior goes to [the reviewer](#the-reviewer-of-the-fixes), whose brief says what the user chose. A report that only repeats the problem he chose to leave or bring back gets no correction: tell him. Any other problem you confirm gets one correction. When that does not work, undo the correction, never his answer, and tell him what is wrong.
-3. Bring the note up to date: add, change or remove the line of each requirement his answer affects, decided ones included, so it says what holds now.
+3. Bring the note up to date: add, change or remove the line of each requirement or success criterion his answer affects, decided ones included, so it says what holds now.
 4. Bring the counts and `session` up to date, and set `status: complete` again. Move `reviewed_commit` to `HEAD` only when it was `HEAD` before his answer, so no other commit goes unreviewed. Stamp `main`. Post no comment.
 5. The last line names what to run again: `/systems-check` when `docs/tests/` holds its results file for this branch, then `/preflight` when it holds that skill's record, then `/debrief` when `docs/debriefs/` holds this branch's report. With none of them, it is "Next, `/systems-check`."
 
