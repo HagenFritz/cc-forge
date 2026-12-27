@@ -1,27 +1,26 @@
 ---
 name: walk-protocol
 description: >
-  Shared specification for the two walk skills — brainstorm-walk and blueprint-walk.
-  Owns the rules both walks obey identically: walk order, the action self-loop
-  contract, the edit-anchoring and re-read discipline, the claim-first rule, the
-  term-capture side buffer, and the summary-and-stamp shape. Not user-invocable; the
-  walks cite it and restate none of it.
+  Specification for walk skills, today only blueprint-walk. Owns the rules a walk
+  follows whatever it walks: walk order, the action self-loop contract, the
+  edit-anchoring and re-read discipline, the claim-first rule, the term-capture side
+  buffer, and the summary-and-stamp shape. Not user-invocable; a walk cites it and
+  restates none of it.
 user-invocable: false
 disable-model-invocation: true
 ---
 
 # Walk Protocol Specification (v1)
 
-Two skills walk a document interactively, one item at a time, recording verdicts
+A walk skill walks a document interactively, one item at a time, recording verdicts
 inline so the walk resumes across sessions:
 
 | Skill | Artifact | Item | State field |
 |---|---|---|---|
-| [`brainstorm-walk`](../brainstorm-walk/SKILL.md) | `docs/brainstorms/*-requirements.md` | `R`-bullet | `**Reviewed:**` |
 | [`blueprint-walk`](../blueprint-walk/SKILL.md) | `docs/plans/*.md` | implementation unit | `**Reviewed:**` |
 
-This file is the single source of truth for every rule that applies to both. Walk
-skills embed only their own artifact-specific prose — path resolution, shape detection,
+This file is the single source of truth for every rule that does not depend on the
+artifact. Walk skills embed only their own artifact-specific prose — path resolution, shape detection,
 how an item is rendered, where the state line sits, what the action verbs are — and
 reference this spec for everything below. **Never restate a rule from this file inside a
 walk**, not even paraphrased.
@@ -64,9 +63,9 @@ never when the last item is reached.
 
 ## The action question
 
-What the walks share is the shape:
+The verbs are the walk's own; the shape is fixed:
 
-- Every walk offers **add term**, and it behaves identically in both.
+- Every walk offers **add term**.
 - Actions are either **advancing** (they record a verdict and move to the next item) or
   **self-loops**.
 - **A self-loop changes no state.** It does its work, then re-asks the same action
@@ -79,13 +78,13 @@ That is the entire point of the side buffer: learning must not cost the review t
 ## Write protocol
 
 Every state write follows the same discipline, on **every** action without exception —
-including the ones whose payload is only a state line. The walks edit gitignored docs;
-there is no `git checkout` to recover a mis-targeted write, and the walks keep no
+including the ones whose payload is only a state line. A walk edits a gitignored doc;
+there is no `git checkout` to recover a mis-targeted write, and a walk keeps no
 backup, so this discipline is the only guard.
 
 ### Anchoring
 
-Every `Edit` anchor must contain the item's unique identifier — the `R`-ID or the unit
+Every `Edit` anchor must contain the item's unique identifier, such as the unit
 ordinal. That identifier is the only token the producing skill
 guarantees unique. Two items can share a name, and once both carry the same state value
 the anchor text becomes identical in two places: an anchor that reports success while
