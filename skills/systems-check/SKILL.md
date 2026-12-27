@@ -43,7 +43,7 @@ Read `git diff -M -C origin/<default>...HEAD`, deleted files included, and list 
 
 - every behavior in the requirements this branch's plan covers, under the requirement's ID. Split a requirement that holds several: `R12`, `R12-2`. Leave out `retired` requirements.
 - each edge case the requirements or plan raise, under its requirement's ID in the same way;
-- each success criterion that can be tried, assumed ones included, under the next `B` number. The entry's heading says what it is: `### B1: Success criterion: <the criterion, in one line>`. Take them from the plan's `## Success Criteria`. When the plan has no such section, or there is no plan, take them from the requirements document, and leave out one the plan already holds as a numbered requirement;
+- each success criterion that can be tried, assumed ones included, under the next `B` number. The entry's heading says what it is: `### B1: Success criterion: <the criterion, in one line>`. Take them from the plan's `## Success Criteria`. When the plan has no such section, or there is no plan, take them from the requirements document, and leave out one the plan already holds as a numbered requirement. On a rerun, one that already has an entry keeps it, also when that entry was rewritten, and one that a comment, an answer or a note replaced is never added again;
 - when the UI changed, one entry, `N1`, for a quick look at the screens near the change.
 
 Then read what was decided since. The [limits](#limits-on-every-step) say how each one counts:
@@ -57,7 +57,7 @@ Then read what was decided since. The [limits](#limits-on-every-step) say how ea
   - `**Replaces:**` names `Success Criteria`, or it is about a behavior that has a `B` number: rewrite that entry the same way. The comment's `**Answer:**` says which criterion it is;
   - otherwise it gets the next `B` number.
 
-  End the entry's heading with the comment, such as "(round 2, C1)", so a rerun finds it again. An entry that already names this comment or a later one stays as it is. An entry that is rewritten is `pending` again.
+  End the entry's heading with the comment, such as "(round 2, C1)", so a rerun finds it again. An entry that already names this comment or a later one stays as it is. An entry that is rewritten is `pending` again. One for a success criterion keeps `Success criterion:` in its heading, and its `Reason` always ends with the plan's own words, `Was: "<words>"`, also after a new result, so a rerun can match them.
 
 Behaviors with no requirement are numbered `B1`, `B2`. With a plan and no requirements document, use the plan's `Requirements Trace`. With neither, use the diff and commit messages, and say so on the file's `Behaviors from:` line. That line also names any covered requirement, success criterion or built comment that describes nothing to test.
 
