@@ -30,6 +30,6 @@ Go on from where the stage stopped, in the light of what he decided, and follow 
 
 - **Uncommitted changes** are the stage's half-made work or his own edits. Keep them and work from them. They are no reason to stop here, whatever the skill's opening checks say.
 - **Agents and background commands** that were running when it stopped are gone. Start again those whose result is missing.
-- **In `/brainstorm` without `autopilot`,** ask no further round. What is still open becomes an *(assumed)* requirement or a question under `Deferred to Planning`.
+- **In `/brainstorm` without `autopilot`,** ask no further round. What is still open becomes an *(assumed)* requirement, with [its entry](../brainstorm/SKILL.md#decisions-made-for-you), or a question under `Deferred to Planning`. When he has not answered the question about success criteria, write none for him, as [that skill](../brainstorm/SKILL.md#14-success-criteria) says.
 
 The stage's limits still hold. Never start the next stage.

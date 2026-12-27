@@ -72,7 +72,6 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 |---|---|---|---|
 | tree | `worktree-created` | 🌳 Tree | Work has started, and the branch it is on |
 | brainstorm | `requirements-written` | 🧠 Brainstorm | What will be built, or was agreed; every requirement, folded (`docs`) |
-| brainstorm-walk | `brainstorm-walk-complete` | 🚶 Brainstorm walk | How the requirements changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | blueprint | `plan-written` | 📋 Blueprint | What will be built and in how many parts, or how many decisions it needs first; those decisions and each part in one sentence, folded (`docs`) |
 | blueprint-walk | `blueprint-walk-complete` | 🚶 Blueprint walk | How the plan changed when read through; counts accepted, modified, retired, unreviewed; glossary terms added (`docs`) |
 | work | `work-complete` | 🔨 Work | What the feature now does, and that it is not yet reviewed or tested. One per run, never per unit (`docs`) |
@@ -85,7 +84,7 @@ replaces it. `unit` (string) held a plan unit's ordinal and title on the retired
 | reflect | `reflection-written` | 🪞 Reflect | How many things got in the way this session, and the files it proposes to change (`docs`) |
 
 **Renamed events.** The retired `review-walk`'s event was `walk-complete` before it was
-renamed to `review-walk-complete` for consistency with the two other walks. Stamps already posted
+renamed to `review-walk-complete` to match how other walks name theirs. Stamps already posted
 to GitHub carry the old name and are not rewritten — a reader encountering
 `"event":"walk-complete"` on a `review-walk` marker should treat it as the same event.
 No other event has been renamed; `plan-deepened` and `blueprint-walk-complete` kept their
@@ -96,8 +95,8 @@ names through the skill renames precisely so history stays readable.
 `browser`) are no longer written. Neither are `unit-complete` and `unit-blocked` (`work`,
 one per plan unit), `pr-created` (`push`, and before its renames `open-pr`, `pr` and
 `ship`), `plan-deepened` (`blueprint-deepen`, earlier `deepen-blueprint`), `sweep-complete`
-(`review-sweep`), or `review-walk-complete` (`review-walk`, with `followup:true` when a
-finding was deferred). `review-written` is still written by `deep-review`; the retired
+(`review-sweep`), `review-walk-complete` (`review-walk`, with `followup:true` when a
+finding was deferred), or `brainstorm-walk-complete` (`brainstorm-walk`). `review-written` is still written by `deep-review`; the retired
 `quick-review` wrote it too. Stamps already posted to GitHub keep their events and keys and
 are never rewritten.
 

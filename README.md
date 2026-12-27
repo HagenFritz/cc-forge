@@ -30,22 +30,21 @@ Nine reference docs sit alongside the commands. The skills read them, and you do
 
 - [`skills/issue-log/SKILL.md`](skills/issue-log/SKILL.md): the "stamp" comments that workflow skills post to the linked GitHub issue, so its thread becomes a work log.
 - [`skills/glossary/SKILL.md`](skills/glossary/SKILL.md): the format of the personal glossary the learning skills write.
-- [`skills/walk-protocol/SKILL.md`](skills/walk-protocol/SKILL.md): the rules the two walks share.
+- [`skills/walk-protocol/SKILL.md`](skills/walk-protocol/SKILL.md): the rules `/blueprint-walk` follows as it goes through a document one item at a time.
 - [`skills/work-protocol/SKILL.md`](skills/work-protocol/SKILL.md): the work doc `/work` writes.
 - [`skills/model-stamp/SKILL.md`](skills/model-stamp/SKILL.md): the `models:` field that records which model versions contributed to each workflow doc.
 - [`skills/secret-guard/SKILL.md`](skills/secret-guard/SKILL.md): the scan for secrets that `/preflight` and `/land` run before they push.
 - [`skills/rule-files/SKILL.md`](skills/rule-files/SKILL.md): how [your rules](#your-rules) are read and which one wins.
 - [`skills/vote-protocol/SKILL.md`](skills/vote-protocol/SKILL.md): the five-agent vote that settles a question without asking you.
-- [`skills/stage-protocol/SKILL.md`](skills/stage-protocol/SKILL.md): what the documents of the workflow's stages share, from their status fields to your questions, answers, and comments, the file that says how a `/land` run ended, and the link printed with a file's path when `attn` is on PATH.
+- [`skills/stage-protocol/SKILL.md`](skills/stage-protocol/SKILL.md): what the documents of the workflow's stages share: status fields, marks that show what you decided, and your questions, answers, and comments. It also covers the file that says how a `/land` run ended, and the link printed with a file's path when `attn` is on PATH.
 
-Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`, `/debrief`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/brainstorm-walk`, `/blueprint-walk`). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
+Skills are named by what they do to an artifact: producers take the name of what they write (`/brainstorm`, `/blueprint`, `/deep-review`, `/debrief`), and skills that act on an artifact already on disk are `<artifact>-<action>` (`/blueprint-walk`). `/systems-check` and `/preflight` act on a branch, so neither pattern applies to them.
 
 ### Core workflow
 
 | Skill | What it does | When to use |
 |---|---|---|
-| `/brainstorm` | Reads the code, then explores requirements in rounds of about four related questions. Writes a right-sized requirements doc that marks what you did not decide as assumed. `/brainstorm autopilot <issue>` asks nothing: what the issue plainly asks for is decided, and votes settle the rest | A vague or ambitious idea; you want to think before committing to scope. `autopilot` when an issue already says what you want |
-| `/brainstorm-walk` | **Optional.** Walks a requirements doc one `R`-bullet at a time with a plain-English teach moment, then accept / modify / remove / add term / skip. Non-`R` sections render once as read-only context; `remove` tombstones without renumbering; `add term` captures to the glossary without losing your place. Writes `**Reviewed:**` inline so it's resumable. Hard-stops on a doc whose requirements aren't `R`-numbered | You want to understand or correct requirements before they're planned |
+| `/brainstorm` | Reads the code, then explores requirements in rounds of about four related questions. Always writes a requirements doc, from the same template whether the work is small or big. It has at most three success criteria, which you confirm. Marks show what you decided, what the session added to it, and what it assumed. "Decisions Made for You" gives the reason for each choice you didn't make. Ends with a few lines: the doc, the success criteria, and how many requirements and decisions it holds. `/brainstorm autopilot <issue>` asks nothing: what the issue plainly asks for is decided, votes settle the open questions, and the success criteria are assumed | A vague or ambitious idea; you want to think before committing to scope. `autopilot` when an issue already says what you want |
 | `/blueprint` | Turns a description, issue, or requirements doc into an implementation plan grounded in repo patterns. Asks nothing while it runs: votes settle open questions, and the ones only you can answer are printed at the end. Run it again with `Q1: A, Q2: ...` to finish the plan. `/blueprint autopilot` settles those too, and lists what cannot be built as you decided it | Requirements are roughly defined and you need a technical approach in units |
 | `/blueprint-walk` | **Optional.** Walks a plan one unit at a time with a plain-English teach moment, then accept / modify / remove / add term / skip. `remove` tombstones without renumbering; `add term` captures to the glossary without losing your place. Writes `**Reviewed:**` inline so it's resumable | You want to understand or correct a plan before any code is written |
 | `/work` | Executes a plan unit by unit, with zero prompts. One Opus subagent builds each unit, strictly in order, and the orchestrator reviews each diff and commits it. Votes settle open choices. A unit that can't be built, or needs a decision only you can make, waits for you at the end. Posts one issue comment per run. Records a work doc in `docs/work/`, with deviation cards from a blind scope observer that flags but never blocks. `/work send-back <comments>` makes the changes you ask for after reading the `/debrief` report. Writes no tests and runs no suite | You have a plan and want it implemented; `send-back` when you want a finished branch changed |
@@ -112,7 +111,7 @@ GitHub skills shell out to `gh`; have it installed and authenticated.
 | `/term-add` | Captures a term into `~/.claude/glossary.md`: normalizes it (typos fixed, glossary casing), drafts a two-sentence plain-English definition, an example, a near-miss, and a related term, and prints the entry back. Never asks you to define it | You hit a word you don't know |
 | `/term-quiz` | Quizzes you with Leitner spaced repetition (boxes at 1/3/7/14/30/90 days): overdue terms first, question type escalating with the box, Claude grades on meaning, state written back per item. Misses get a multiple-choice scaffold after grading and a re-ask at the close | `/term-quiz [n]` (default 8). Intervals are minimum waits, so sporadic use is fine |
 
-The glossary is one unversioned file outside every repo, yours to hand-edit. The `add term` action in `/brainstorm-walk` and `/blueprint-walk` writes to it through `/term-add`.
+The glossary is one unversioned file outside every repo, yours to hand-edit. The `add term` action in `/blueprint-walk` writes to it through `/term-add`.
 
 ## Agents
 
@@ -129,7 +128,7 @@ Subagents live in `agents/`, grouped by category. Skills reference them as `forg
 
 **Feature development** (bracketed steps optional; the primary checkout stays on `main`):
 ```
-/brainstorm → [/brainstorm-walk] → /blueprint → [/blueprint-walk] → /tree <issue> → /work → /deep-review → /systems-check → [/reflect] → /preflight → /debrief → /land
+/brainstorm → /blueprint → [/blueprint-walk] → /tree <issue> → /work → /deep-review → /systems-check → [/reflect] → /preflight → /debrief → /land
 ```
 
 Each step that changes files commits its own work locally, so review runs on the branch with no PR and `/systems-check` tests reviewed code. `/preflight` pushes, and CI first runs on the PR it opens, then again on each fix it pushes. The only other push is `/land`'s, for the CLAUDE.md edits you approved.

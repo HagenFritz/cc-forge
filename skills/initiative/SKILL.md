@@ -74,7 +74,7 @@ If multiple candidates match, ask which one to use. If none match, proceed witho
 If a brainstorm is selected:
 1. Read it thoroughly.
 2. Announce: "Found origin brainstorm at <path>. Carrying decisions forward."
-3. Carry forward problem frame, scope boundaries, key decisions, dependencies, and open questions.
+3. Carry forward problem frame, scope boundaries, dependencies, and open questions. Carry the entries under `## Decisions Made for You` (Key Decisions in an older document) forward as *(assumed)*: the session made those choices, not the user. `None.` means [an empty section](../stage-protocol/SKILL.md#empty-sections).
 4. Reference important carried-forward decisions in the initiative doc with `(see origin: <path>)`.
 
 ### Phase A2: Strategic Interview

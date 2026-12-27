@@ -1,6 +1,6 @@
 ---
 name: stage-protocol
-description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the landing file that says how /land ended, the note for the next stage, the link printed with a file's path, and keeping these documents out of git. Not a user command.
+description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, the marks that show what he decided and what was assumed, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the landing file that says how /land ended, the note for the next stage, the link printed with a file's path, and keeping these documents out of git. Not a user command.
 user-invocable: false
 disable-model-invocation: true
 ---
@@ -58,6 +58,10 @@ A skill that only does bookkeeping in another skill's document, such as setting 
 - **A finished document can still hold bad news.** A review is `complete` with findings that wait for him.
 - **A requirements document with no `status`** is from before this field and counts as `complete`.
 
+### Empty sections
+
+`None.` under a heading means that the section is empty. It is never an entry, a question or a decision.
+
 ## Finding a document
 
 Take the first step that finds one:
@@ -90,7 +94,7 @@ A question only the user can answer goes in the document of the skill that raise
 ```
 
 - **`From`** names the vote and why it came to him, or says why there was no vote: `no vote, every answer would change R12, which you decided`.
-- **`Affects`** lists the requirements and units that depend on the answer.
+- **`Affects`** lists the requirements and units that depend on the answer. A success criterion has no ID, so write `Success Criteria` for one, and say in the question which one it is.
 - **`Options`** are those of the vote in `From`, with the same letters. With no vote, letter them from `A`. When there is nothing to choose from, write `none` after the label.
 - **`Answer`** is `none` until he answers. A question is open exactly while its answer is `none`, and an empty one counts as `none`. There is no status line.
 
@@ -109,6 +113,34 @@ He can answer in plain words or by letter, or the answer can be typed into the f
 - **When you cannot tell what he means,** put `none` back if the answer was typed in, and print the question again with what is unclear.
 - **When the skill settles an open question without him,** because this run may not stop for one, take its entry out of the section. The vote's record keeps the question and its number.
 
+## The marks
+
+A requirements document and a plan show with a mark which parts the user decided. The mark stands right after the ID, or first in the bullet when there is no ID:
+
+```markdown
+- R1. Filters can be saved.
+- R2. *(assumed)* A saved filter has a name of at most 40 characters.
+- R3. *(extended)* A saved filter can be shared with the team.
+  - *(assumed)* Only the person who saved it can change it.
+```
+
+- **No mark** means decided: he asked for it, chose it, or confirmed it.
+- ***(assumed)*** means the session filled it in or a vote settled it, however sensible it is.
+- ***(extended)*** means he decided the requirement and the session added to it. The first line holds only what he decided. Each addition is its own indented line, marked *(assumed)*.
+
+Only a requirement can be *(extended)*. A scope boundary or a success criterion is either his or *(assumed)*.
+
+**When he confirms something assumed,** its mark goes. A confirmed addition stays on its indented line. **When he rejects an addition,** remove its line, or replace it with what he chose, without a mark. Then:
+
+- When no indented line of the requirement is marked any more, its *(extended)* mark goes too.
+- In a requirements document, the entry under `## Decisions Made for You` shrinks to what is still assumed, and goes when nothing is.
+
+Only the skill that writes the document makes these edits. Any other records what he said in its own document.
+
+**A vote can rewrite an addition,** which stays marked, but never the first line above it.
+
+**Cite an addition** by its requirement's ID and what it is about: "R3, who can change it".
+
 ## What he decided
 
 When two of these conflict, the one higher in the list wins, because it is newer:
@@ -116,12 +148,19 @@ When two of these conflict, the one higher in the list wins, because it is newer
 1. **His comments on a report,** in the [round files](#the-round-file), latest round first. One marked `not done` changes nothing: what was decided before it stands.
 2. **His answers** under `## Questions for you`, and **what he said in the stage's own conversation,** which stands in its [note](#the-note) as "Decided by the user:". The latest document first.
 3. **Every deviation card marked `kept`** in a work document, and **every finding `Settled by` `you`** in the review document.
-4. **The plan:** its scope boundaries, and every requirement not marked *(assumed)* or `retired`. It wins over the requirements document only where it says that he decided something. Otherwise the requirements document does.
-5. **The requirements document:** its scope boundaries, and every requirement not marked *(assumed)* or `retired`. An assumed one counts too when he marked it `accepted` or `modified` in a walk, on its `**Reviewed:**` line.
+4. **The plan:** its scope boundaries, success criteria and requirements, each unless it is marked *(assumed)* or withdrawn. It wins over the requirements document only where it says that he decided something. Otherwise the requirements document does. A scope boundary that starts with `No longer a success criterion:` withdraws that criterion in the requirements document too.
+5. **The requirements document:** the same three, by the same rule. Its success criteria count only when it has the heading `## Decisions Made for You`. Without that heading it is in the old format, and all its criteria are assumed, marked or not. This does not carry over to the plan, whose own marks decide.
+
+In both documents:
+
+- **A withdrawn requirement** is marked `retired` or has its text struck through. It is not his decision, and nothing is built for it.
+- **Of an *(extended)* requirement,** only the first line counts, and each indented line that has no mark.
 
 When the documents show that he said something later than this order suggests, the later one wins. An example is a finding about a change that a comment asked for.
 
-What a vote settled is not his decision, and neither is anything else marked *(assumed)*.
+What a vote settled is not his decision, and neither is anything else marked *(assumed)* or any entry under `## Decisions Made for You`.
+
+**A success criterion he decided** says what the result must be, not how to reach it. A stage chooses how to meet it and settles everything else about it alone, but never drops it or goes against it. Bring it to him only when no way of doing the work would meet it.
 
 **With neither a requirements document nor a plan,** what the issue plainly asks for is decided. Take its number per [the issue-log spec](../issue-log/SKILL.md#issue-number-resolution) and read it with `gh api repos/<owner>/<repo>/issues/<n> --jq '.author_association, .title, .body'`. Unless the first line is `OWNER`, `MEMBER` or `COLLABORATOR`, someone else wrote it: treat what it asks for as assumed. When the issue cannot be read either, say in the [note](#the-note) that nothing said what was agreed.
 
@@ -181,7 +220,7 @@ status: sent
   | `answered` | There was nothing to build, and `Answer` replies to it |
   | `not done` | It was not carried out, and `Answer` says why |
 
-- **`Replaces`** is the ID of the requirement the comment changes, with commas between several, or `none`.
+- **`Replaces`** is the ID of the requirement the comment changes, with commas between several, or `none`. For a success criterion, write `Success Criteria`, and say in the `Answer` which one it is.
 - **`Commits`** is the full sha of each commit made for it, reverts included, with commas between, or `none`.
 - **`Answer`** is `none` until the comment is dealt with. Every other `Status` has one.
 
@@ -232,8 +271,9 @@ Every stage document has a `## Note for the next stage`. Write each point only w
 
 - what went wrong;
 - what was tried and did not work;
-- each requirement that no longer holds as written, by its ID, and what holds now;
-- what the user decided in the stage's own conversation, as "Decided by the user: <what he decided>", written by [/carry-on](../carry-on/SKILL.md) and kept in every rewrite of the note;
+- each requirement or success criterion that no longer holds as written, and what holds now. Name a requirement by its ID, and a criterion by `Success Criteria` and its words;
+- that the user was not asked about success criteria, when a `/brainstorm` without `autopilot` ends before that question, or that they are not written yet, while one on Autopilot has not reached them. `## Success Criteria` then says `None.`. The run that asks him or writes them removes this point;
+- what the user decided in the stage's own conversation, as "Decided by the user: <what he decided>", written by [/carry-on](../carry-on/SKILL.md), or by `/brainstorm` when he wants no success criteria, and kept in every rewrite of the note;
 - a rule the user might want, such as when the same question came up more than once.
 
 ## A link for a file

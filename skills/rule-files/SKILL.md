@@ -35,7 +35,7 @@ The main session reads the files before it starts any agent: the general file, t
 
 To stop, print one line with the file's absolute path and what is wrong with it. Never go on without the rules.
 
-Name every file read, by absolute path, in the run's report.
+Name every file read, by absolute path, in the run's report, except in `/brainstorm`, whose closing output is fixed.
 
 ## Who gets them
 

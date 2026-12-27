@@ -31,7 +31,7 @@ Read each doc with `Read`. Take facts only from these parts:
 - **brainstorm** doc: the frontmatter, the first section, and `### Resolve Before Planning` when it is there.
 - **PR bodies**: the whole body as passed. Never fetch anything.
 
-**Questions that wait for the user.** An entry under `## Questions for you` (`### Q3: <question>`) is open while its `**Answer:**` is `none` or empty. An open entry, and any entry under `### Resolve Before Planning`, is an unresolved decision. Take the fact and its `sentence` from the question alone.
+**Questions that wait for the user.** An entry under `## Questions for you` (`### Q3: <question>`) is open while its `**Answer:**` is `none` or empty. An open entry, and any entry under `### Resolve Before Planning`, is an unresolved decision. `None.` under either heading means there is no question: never report it as one. Take the fact and its `sentence` from the question alone.
 
 Rules:
 

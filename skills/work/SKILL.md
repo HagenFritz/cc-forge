@@ -267,7 +267,7 @@ A choice is a deferred question, something the plan leaves unclear, or what a wo
 1. **He, the code or the documents already answer it.** Use that answer. Most deferred questions end here.
 2. **Only the code, once written, can answer it.** Put it in the worker's brief.
 3. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
-4. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped. It is a question for him: write it under [`## Questions for you`](../stage-protocol/SKILL.md#questions-for-you) in the work document at once, with every unit that needs the answer under `Affects`. Go on with the units that do not.
+4. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written, or a success criterion that no way of building would meet. Hold no vote, and record it as skipped. It is a question for him: write it under [`## Questions for you`](../stage-protocol/SKILL.md#questions-for-you) in the work document at once, with every unit that needs the answer under `Affects`. Go on with the units that do not.
 5. **Anything else gets a vote,** per [the vote protocol](../vote-protocol/SKILL.md#preparing-the-question).
 
 **When a worker handed the choice back,** first run `git status --porcelain`. Restore what the worker left, as in step 1 of [When a Unit Fails](#when-a-unit-fails). When a path cannot be traced to it, leave the path, and name it in the facts of a vote.
@@ -279,7 +279,7 @@ A choice that lines 3 to 5 settle gets the next [`Q` number](../stage-protocol/S
 - An option that wins goes ahead, however close the vote. When the result goes to him, the option that [goes ahead anyway](../vote-protocol/SKILL.md#going-ahead-anyway) is the answer.
 - After a [failed vote](../vote-protocol/SKILL.md#checking-a-return), [stop early](#stopping-early).
 
-**Write the answer down at once,** in one edit with its vote's record or skip line: a line under [`## Decisions`](../work-protocol/SKILL.md#decisions), and the stamp of the members. When it changes an assumed requirement, add to the [note](../stage-protocol/SKILL.md#the-note) which one, and what holds now. Never edit the requirement itself in the plan or the requirements document.
+**Write the answer down at once,** in one edit with its vote's record or skip line: a line under [`## Decisions`](../work-protocol/SKILL.md#decisions), and the stamp of the members. When it changes an assumed requirement, an assumed addition to one or an assumed success criterion, add to the [note](../stage-protocol/SKILL.md#the-note) which one, and what holds now. Never edit the text itself in the plan or the requirements document.
 
 ### When a Unit Fails
 
@@ -309,7 +309,7 @@ Answers come with the command, in this session without it, or stand in the work 
    - **He names a number the document does not have:** change nothing for it, and name it in the report.
 2. **Look for questions still open.** On a document that was `blocked` when this run began, an open one stops the run: set `status: blocked` and `session` in one edit, [print what waits](#phase-4-wrap-up) as step 4 there does, post no comment, and stop. On one that was `in-progress`, go on with the units that do not wait for it.
 3. **Otherwise set `status: in-progress`** and go on with the rest of Phase 1. Every unbuilt unit is built now:
-   - **Follow each answer,** also where it changes something he decided before, and give it its line under `## Decisions`. When it does change something, the note names that requirement and what holds now.
+   - **Follow each answer,** also where it changes something he decided before, and give it its line under `## Decisions`. When it does change something, the note names that requirement or success criterion and what holds now.
    - **When he chose to leave a unit out,** mark it in the plan as [/blueprint-walk marks a removed unit](../blueprint-walk/SKILL.md#5f-remove), with his answer as the reason and no confirmation. When git tracks the plan, the reason is `left out`, because his words never go into a tracked file. It then counts as `retired`. In a document with no units, take the task out of the list and say so under `## Decisions`.
    - **A unit that failed** gets its [new tries](#when-a-unit-fails), whether he said something about it or not.
 
@@ -393,7 +393,7 @@ Find the fix's commit in the report item or in its source. Then:
 #### What a Comment Gets
 
 - `**Status:**` is `built`, `answered` or `not done`. `built` says only that the code was changed: never write that it works.
-- `**Replaces:**` names each requirement a built comment changes, assumed ones included. Add the same requirement to the work document's [note](../stage-protocol/SKILL.md#the-note), with what holds now.
+- `**Replaces:**` names each requirement or success criterion a built comment changes, assumed ones included, in the form [the round file](../stage-protocol/SKILL.md#the-round-file) gives. A changed addition counts as a change to its requirement. Add each one to the work document's [note](../stage-protocol/SKILL.md#the-note) too, with what holds now.
 - `**Commits:**` lists every commit that holds part of it.
 - `**Answer:**` says in one or two plain sentences what it does now, or why it was not done.
 
@@ -430,6 +430,7 @@ Go through Phases 3 and 4, with these differences:
    - Code follows existing patterns
    - No console errors or warnings
    - If the plan has a `Requirements Trace`, verify each requirement is satisfied by the completed work, except what `## Not built` or an unbuilt unit covers
+   - If the plan has a `Success Criteria` section, verify the same way, from the code, that nothing in the completed work goes against a criterion. `/systems-check` tries them later
    - If any `Deferred to Implementation` questions were noted, confirm they were resolved during execution, except those of unbuilt units
 
 ### Phase 4: Wrap Up

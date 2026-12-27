@@ -105,8 +105,8 @@ A plan is not a match when its `issue` is another one than the number he typed, 
 
 ##### Updating a Plan
 
-1. **Before anything else,** in one edit, set `status: in-progress` and write what he asked for, word for word, under [`### To Settle`](#21-create-the-plan) as `- Change: <his words>`. That entry leaves when the plan holds the change, so a killed run does not lose it. Add the shared fields and the sections of [the template](#42-core-plan-template) that an older plan lacks.
-2. What he asks for is decided. Change the requirements it touches, then run the parts of Phase 1 the change needs, and go on from [2.2](#22-settle-each-question).
+1. **Before anything else,** in one edit, set `status: in-progress` and write what he asked for, word for word, under [`### To Settle`](#21-create-the-plan) as `- Change: <his words>`. That entry leaves when the plan holds the change, so a killed run does not lose it. Add the shared fields and the sections of [the template](#42-core-plan-template) that an older plan lacks. A success criterion its trace already holds as a requirement stays there and is not repeated.
+2. What he asks for is decided. Change the requirements and success criteria it touches, as step 2 of [When He Answers](#when-he-answers) says, then run the parts of Phase 1 the change needs, and go on from [2.2](#22-settle-each-question).
 3. Revise only what the change affects. Keep every checkbox, every unit's number and its `**Reviewed:**` lines. Never remove or reword a unit that is built (`- [x]`) or `retired`: a change to one becomes a new unit with the next number.
 
 ##### Continuing a Plan
@@ -136,23 +136,29 @@ If a relevant requirements document exists:
 2. Announce that it will serve as the origin document for planning
 3. Carry forward all of the following:
    - Problem frame
-   - Requirements and success criteria
+   - Requirements
+   - Success criteria, in the plan's own `## Success Criteria` section
    - Scope boundaries
-   - Key decisions and rationale
+   - The entries under `## Decisions Made for You`, or under Key Decisions in an older document
    - Dependencies or assumptions
    - Outstanding questions, preserving whether they are blocking or deferred
 4. Use the source document as the primary input to planning and research
 5. Reference important carried-forward decisions in the plan with `(see origin: <source-path>)`
 6. Do not silently omit source content — if the origin document discussed it, the plan must address it even if briefly. Before finalizing, scan each section of the origin document to verify nothing was dropped.
 
-**Walked requirements docs.** A doc that has been through `/brainstorm-walk` carries `**Reviewed:**` and `**Review note:**` lines indented inside its `R`-bullets. These are walk metadata, not requirement text — never carry them into the plan. A requirement marked `**Reviewed:** retired` (its text struck through, its `R`-ID kept) has been **deliberately withdrawn**: exclude it from the Requirements Trace and plan nothing for it. This is the one exception to rule 6 above — a retired requirement is not "silently omitted", it was explicitly removed by a human, and re-planning it would undo their decision. Note the exclusion in one line so the omission is visible. Every other `**Reviewed:**` value (`accepted`, `modified`, `skipped`, `pending`, or no line at all) means the requirement is live and planned as normal.
+**Withdrawn requirements.** One that is [withdrawn](../stage-protocol/SKILL.md#what-he-decided), marked `retired` or struck through, stays out of the Requirements Trace, and nothing is planned for it. This is the one exception to rule 6 above. Note the exclusion in one line so the omission is visible. Some older documents hold `**Reviewed:**` and `**Review note:**` lines inside their requirements. Never copy those lines. A requirement with any other `**Reviewed:**` value is planned as normal.
 
-**Assumed requirements.** The Requirements Trace always opens with the sentence "All requirements are the user's decisions unless marked *(assumed)*." Copy each mark right after its `R`-ID, and the marks on scope boundaries too. An origin document without that sentence has no marks to copy. Never add or drop a mark on something it holds, with two exceptions:
+**The marks.** The Requirements Trace always opens with the sentence "All requirements are the user's decisions unless marked *(assumed)*." and the one after it in [the template](#42-core-plan-template), which explains *(extended)*. Copy [the marks](../stage-protocol/SKILL.md#the-marks) on requirements, success criteria and scope boundaries as they are. Copy an *(extended)* requirement with each of its indented lines, never joined into one text. An origin document without the "All requirements are" sentence has no marks to copy. Never add or drop a mark on something the origin document holds, with three exceptions:
 
-- His answer to a question, or a change he asks for, removes the mark from the requirement it settles.
-- A requirement a vote changed is rewritten and stays marked.
+- His answer to a question, or a change he asks for, removes the mark from what it settles.
+- What a vote changed is rewritten and stays marked.
+- From a document in [the old format](../stage-protocol/SKILL.md#what-he-decided), every success criterion is copied as *(assumed)*.
 
-What you add to the plan yourself, a requirement or a scope boundary, is marked *(assumed)* unless he asked for it, because later stages take an unmarked one as his decision.
+**Withdrawn success criteria.** An earlier plan with the same `origin`, a `completed` one included, can hold a scope boundary that starts with `No longer a success criterion:`. Leave that criterion out, and copy that boundary into the new plan.
+
+What you add to the plan yourself, a requirement, a success criterion or a scope boundary, is marked *(assumed)* unless he asked for it, because later stages take an unmarked one as his decision.
+
+**Decisions Made for You.** These entries, and the Key Decisions of an older document, are the session's choices, never the user's. Use them only as the reasons behind what they affect. They are assumed, so a vote can settle one another way. The plan has no such section: give a reason where the plan relies on it, and never present the choice as his.
 
 **Its votes and its note** are read, not copied. The note can name a question that is left for this plan to settle.
 
@@ -169,7 +175,7 @@ Then establish, briefly:
 - Success criteria
 - Questions it leaves open
 
-What the user typed, or [the issue plainly asks for](../stage-protocol/SKILL.md#what-he-decided), is decided. The rest is assumed.
+What the user typed, or [the issue plainly asks for](../stage-protocol/SKILL.md#what-he-decided), is decided. The rest is assumed. [Mark](../stage-protocol/SKILL.md#the-marks) each part accordingly.
 
 **When this does not say what to build,** because the problem, the behavior or the scope would have to be invented:
 - **Normal:** stop before creating a plan. Say what is missing, and end with "Run `/brainstorm <the topic or issue number>` first."
@@ -180,6 +186,7 @@ A gap or an edge case in a request that is otherwise clear is a question for Pha
 #### 0.5 Classify Outstanding Questions Before Planning
 
 If the origin document contains `Resolve Before Planning` or similar blocking questions, whatever its `status`:
+- [`None.`](../stage-protocol/SKILL.md#empty-sections) there is not a question
 - Review each one before proceeding
 - When he wrote an answer beside it, that is decided
 - Reclassify it into planning-owned work **only if** it is actually a technical, architectural, or research question
@@ -204,7 +211,7 @@ Give every agent dispatched in this phase the model-stamp [brief line](../model-
 #### 1.1 Local Research (Always Runs)
 
 Prepare a concise planning context summary (a paragraph or two) to pass as input to the research agents:
-- If an origin document exists, summarize the problem frame, requirements, and key decisions from that document
+- If an origin document exists, summarize its problem frame, requirements, success criteria, and the entries under `## Decisions Made for You` (Key Decisions in an older document), and say that those entries are assumed
 - Otherwise use the feature description directly
 
 Run these agents in parallel:
@@ -318,7 +325,7 @@ Go through the questions under `### To Settle`. A `- Change:` entry there is not
 1. **He, the code or the documents already answer it.** Use that answer.
 2. **The answer depends on code changes, runtime behavior, or execution-time discovery.** Move it to `Deferred to Implementation`.
 3. **One of the general or repo rules answers it.** Use that answer, and [record it as skipped](../vote-protocol/SKILL.md#skipped).
-4. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written. Hold no vote, and record it as skipped, with the ID of what he decided, or the heading it stands under when it has none.
+4. **Every answer would change something he [decided](../stage-protocol/SKILL.md#what-he-decided),** such as a requirement that cannot be built as written, or a success criterion that no way of building would meet. Hold no vote, and record it as skipped, with the ID of what he decided. When it has none, give the heading it stands under, and say in the line which one it is.
    - **Normal:** it is a question for him.
    - **Autopilot:** leave out what cannot be built as he decided it, plan the rest, and list it under [`## Not built`](#42-core-plan-template).
 5. **The work does not fit one PR.** Hold no vote.
@@ -342,8 +349,8 @@ Go through the questions under `### To Settle`. A `- Change:` entry there is not
 
 Do this as soon as an answer is known, together with its vote's record or skip line and the stamp of the members:
 
-- **It changes an assumed requirement:** rewrite that requirement in the trace.
-- **It is behavior no requirement covers:** it becomes a new requirement at the end of the trace, with the number after the highest in the plan and the origin document.
+- **It changes something assumed,** a requirement, an addition to one, a success criterion or a scope boundary: rewrite only that line. [The marks](#03-use-the-source-document-as-primary-input) say whether it stays *(assumed)*.
+- **It is behavior no requirement covers:** it becomes a new requirement at the end of the trace, with the number after the highest anywhere in the plan and the origin document.
 - **It leaves something out:** it becomes a scope boundary.
 - **It is technical:** it goes under `Key Technical Decisions`, with its reason.
 
@@ -418,7 +425,7 @@ Keep sketches concise — enough to validate direction, not enough to copy-paste
 
 For each unit, include:
 - **Goal** - what this unit accomplishes
-- **Requirements** - which requirements or success criteria it advances
+- **Requirements** - which requirements it advances, by ID, and which success criteria. A criterion has no ID, so write `Success Criteria` with a few of its words in parentheses
 - **Dependencies** - what must exist first
 - **Waits for** - only on a unit that depends on an open question for the user: `**Waits for:** Q1`, with commas between several. Write everything in the unit that does not depend on the answer, and say in the field concerned what does
 - **Files** - exact file paths to create or modify, including the callers 1.4b found
@@ -501,10 +508,17 @@ models:
 
 ## Requirements Trace
 
-All requirements are the user's decisions unless marked *(assumed)*.
+All requirements are the user's decisions unless marked *(assumed)*. In one marked *(extended)*, the first line is his decision and each indented line marked *(assumed)* was added by the session.
 
-- R1. [Requirement or success criterion this plan must satisfy. With an origin doc, keep its R-IDs unchanged, gaps included]
-- R2. *(assumed)* [Requirement or success criterion this plan must satisfy. The mark per 0.3]
+- R1. [Requirement this plan must satisfy. With an origin doc, keep its R-IDs unchanged, gaps included]
+- R2. *(assumed)* [Requirement this plan must satisfy. The mark per 0.3]
+- R3. *(extended)* [The part the user decided, and nothing else]
+  - *(assumed)* [One thing the session added to it]
+
+## Success Criteria
+
+- [What the result must be. With an origin doc, its words unchanged. No numbers. `None.` when there is none]
+- *(assumed)* [The same, not confirmed by the user]
 
 ## Scope Boundaries
 
@@ -559,7 +573,7 @@ All requirements are the user's decisions unless marked *(assumed)*.
 
 **Goal:** [What this unit accomplishes]
 
-**Requirements:** [R1, R2]
+**Requirements:** [R1, R2, Success Criteria (a few of its words)]
 
 **Dependencies:** [None / Unit 1 / external prerequisite]
 
@@ -611,6 +625,7 @@ None.
 ## Not built
 
 - R7: [Why it cannot be built as he decided it, and which part when it is not all of it. `None.` when nothing was left out]
+- Success Criteria, "[the criterion's words]": [Why no way of building meets it]
 
 ## Votes
 
@@ -675,7 +690,7 @@ For larger `Deep` plans, extend the core template, before those four sections, o
 Before finalizing, check:
 - The plan does not invent product behavior: what the origin document, request or issue left open was settled in Phase 2
 - Every unit that relies on an open question for him names it on its `**Waits for:**` line
-- Every requirement in the trace is covered by a unit, listed under `## Not built`, or named on the `**Affects:**` line of an open question
+- Every requirement in the trace, with each of its additions, and every success criterion is covered by a unit, listed under `## Not built`, or named on the `**Affects:**` line of an open question
 - Every major decision is grounded in the origin document or research
 - Each implementation unit is concrete, dependency-ordered, and implementation-ready
 - Units agree with Key Technical Decisions, names match across units, and no unit depends on something a later unit builds
@@ -687,7 +702,7 @@ Before finalizing, check:
 
 If the plan originated from a requirements document, re-read that document and verify:
 - The chosen approach still matches the product intent
-- Scope boundaries and success criteria are preserved
+- Requirements, success criteria and scope boundaries are preserved, with their marks per [0.3](#03-use-the-source-document-as-primary-input), except what he dropped or changed
 - Blocking questions were settled in Phase 2, or stand under `## Questions for you`
 - Every section of the origin document is addressed in the plan — scan each section to confirm nothing was silently dropped
 
@@ -698,7 +713,7 @@ When a check turns up a real choice, it is one more question for [Phase 2](#phas
 Save the complete plan to the file [2.1](#21-create-the-plan) created:
 
 1. Confirm that nothing is left under `### To Settle`.
-2. Write [the note](../stage-protocol/SKILL.md#the-note). It names each requirement of the origin document that an answer or a vote changed, and each one under `## Not built`.
+2. Write [the note](../stage-protocol/SKILL.md#the-note). It names each requirement and success criterion of the origin document that an answer or a vote changed, and each one under `## Not built`.
 3. Stamp `main` in `models:`.
 
 The plan stays `in-progress` until [5.2c](#52c-set-the-final-status).
@@ -762,7 +777,7 @@ Units (<N>):
 1. <unit name> — <one-line goal>
 2. <unit name> — <one-line goal> (waits for Q1)
 Not built:
-- <requirement, in plain words> (<R7>): <why>
+- <requirement or success criterion, in plain words> (<R7, or Success Criteria>): <why>
 Your call, but the run went ahead:
 - <question>: <what went ahead, and the best reason against it>
 Close votes, won with three:
@@ -802,10 +817,11 @@ This is for a plan that is `needs-answers`, and for a new answer to an earlier q
    - When there is neither a change nor an answer the plan does not show yet, typed or in the file, change only `session`. Print the [report](#53-report-and-next-step) with the open questions again and stop. Post no comment. On Autopilot, [settle them](#autopilot-on-a-plan-that-waits) instead.
    - An answer to a question a vote or a rule settled puts that question back under `## Questions for you`, with the options and the result of its vote. His answer replaces what was settled.
    - An answer to a number the plan does not have changes nothing. Name it in the report.
-2. **Change everything each answer affects:** the requirements, the units its `**Affects:**` line names, and whatever else rests on it.
-   - A requirement it settles loses its *(assumed)* mark, and says what he chose.
-   - An answer that changes something he decided earlier wins. Rewrite that requirement, and name it in the note.
+2. **Change everything each answer affects:** the requirements and success criteria, the units its `**Affects:**` line names, and whatever else rests on it. All of this changes the plan, never the requirements document.
+   - What it settles loses its *(assumed)* mark, and says what he chose. Change only the line concerned, per [the marks](../stage-protocol/SKILL.md#the-marks): confirming one addition to a requirement confirms no other.
+   - An answer that changes something he decided earlier wins. Rewrite that line, and name the requirement or success criterion in the note.
    - A requirement he drops leaves the trace and becomes a scope boundary. The note names it. Its number is not used again.
+   - A success criterion he drops or rewords leaves its old words behind as a scope boundary without a mark: `- No longer a success criterion: "<old words>"`. The note names it. When he wants it back, that boundary goes.
    - An entry under `## Not built` that his answer settles is taken out.
    - Read the code again where an answer needs it. The planning rules in Phases 3 and 4 hold here too, and so does the rule for built units under [Updating a Plan](#updating-a-plan).
 3. **Take each answered question off the `**Waits for:**` lines,** and remove a line with none left. Do this last, when the unit is complete.
@@ -822,6 +838,6 @@ First carry out the answers that are there, as above. Then set the plan to `in-p
 | A vote that went to him | The option that [goes ahead anyway](../vote-protocol/SKILL.md#going-ahead-anyway) is the answer. Add that line to the vote's record |
 | No vote | Settle it by [2.2](#22-settle-each-question) |
 
-Write each answer down per [2.3](#23-write-each-answer-down), update what waits for it as steps 2 and 3 above say, and take its entry out of `## Questions for you` last. The requirement it settles stays *(assumed)*. Then finish with Phase 5.
+Write each answer down per [2.3](#23-write-each-answer-down), update what waits for it as steps 2 and 3 above say, and take its entry out of `## Questions for you` last. What it settles stays *(assumed)*. Then finish with Phase 5.
 
 NEVER CODE! Research, decide, and write the plan.

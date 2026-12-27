@@ -17,7 +17,7 @@ Hold a vote on a question the caller has to settle, unless one of these settles 
 
 - a rule in the user's [rule files](../rule-files/SKILL.md#applying-them) answers it;
 - it is a tiny, safe fix, as the caller defines it;
-- the only answers would change a requirement the user [decided](../stage-protocol/SKILL.md#what-he-decided);
+- the only answers would change a requirement the user [decided](../stage-protocol/SKILL.md#what-he-decided), or drop or go against a success criterion he decided;
 - another case the caller names.
 
 Record each of these under [`### Skipped`](#skipped).
@@ -41,7 +41,8 @@ All five vote on every question. Start new ones for each vote, and never continu
 - **One question per vote.** Word it neutrally, with no recommendation.
 - **Options** are lettered from `A`. Make each one specific enough to act on. The last is "Change nothing", or is named by what that means here, such as "Leave this out". When something has to be built either way, there is no such option. A [run-off](#the-run-off) has its own rule.
 - **The facts** start with where the question comes from, word for word, then say what the code does now. Members cannot open the plan, the requirements or any other stage document, so the facts hold all they need from them.
-- **Never offer an option that would change a requirement the user decided.** An option may change an assumed one.
+- **Never offer an option that would change a requirement the user decided, or that drops or goes against a success criterion he decided.** An option may choose how to meet such a criterion, and may change anything assumed, an addition to an *(extended)* requirement included.
+- **Say who decided each part.** Members do not know [the marks](../stage-protocol/SKILL.md#the-marks), so leave the marks out of the brief's `Requirements` and write what they mean. Give the first line of an *(extended)* requirement as "decided by the user", and each addition on its own as "assumed", or as "decided by the user" when its mark is gone. [What he decided](../stage-protocol/SKILL.md#what-he-decided) says when a success criterion is his.
 - **Set the kind:** `user-visible` when any option changes something a user would notice, else `technical`. When unsure, `user-visible`. Members are not told the kind.
 - **Give the vote its number** before it starts: one above the highest `V` number in the document or in use by a running vote. Count a number that a `Result` line names.
 - **When files in the tree have uncommitted edits,** the facts name those files and say so, because the members read them as they are and not as the commit has them.
@@ -68,7 +69,7 @@ Options:
 - A: <option>
 - B: <option; the last is "Change nothing" unless the caller says otherwise>
 Facts: <the problem and any fix proposed for it, word for word as they reached you; then what you add: what the code does now and what each option would change, with file paths>
-Requirements: <each one that bears on the question, word for word, marked "decided by the user" or "assumed"; or "none">
+Requirements: <each requirement, addition to one, and success criterion that bears on the question, word for word, marked "decided by the user" or "assumed", with "success criterion" before each of those; or "none">
 Repo root: <absolute path>
 Commit: <full sha>, checked out at the repo root
 
@@ -176,7 +177,7 @@ One line for each question settled without a vote: `- <ID>: <reason>. <why, in o
 - `rule`
 - `quick fix`
 - `test code only`
-- `would change R12, which you decided`, with that requirement's ID
+- `would change R12, which you decided`, with that requirement's ID. For a success criterion, write `Success Criteria` in place of the ID, and say after the reason which one it is
 
 ### Making text safe
 
