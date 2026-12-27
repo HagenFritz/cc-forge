@@ -280,7 +280,8 @@ Stamp it as `correctness-auditor`.
    - what is not built;
    - how many findings were dropped, and each one dropped as `protected path`;
    - reviewers that did not run, and paths left uncommitted;
-   - the rule files read, and the document's absolute path.
+   - the rule files read;
+   - the document's absolute path, with [its link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it.
 8. The last line is "Next, `/systems-check`."
 
 ## Running it again
@@ -323,7 +324,7 @@ When a comment took a fix out, each other finding whose `Outcome` names that fix
 
 When the document is `complete` and [his comments](#his-comments-on-findings) are taken in, run `git log --oneline <reviewed_commit>..HEAD`.
 
-- **It prints nothing:** stop. When this run changed a finding, bring the counts in `## Reviewers` and [the note](#ending) up to date, and stamp `main`. Always write this run's `session`, and post no comment. Say that the branch was already reviewed and nothing has changed since, name what his comments settled and what still waits for the user, and give the document's path and the next command.
+- **It prints nothing:** stop. When this run changed a finding, bring the counts in `## Reviewers` and [the note](#ending) up to date, and stamp `main`. Always write this run's `session`, and post no comment. Say that the branch was already reviewed and nothing has changed since, name what his comments settled and what still waits for the user, and give the document's path, with [its link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it, and the next command.
 - **It prints commits:** first [look for fixes that were reverted](#fixes-that-were-reverted). Then review only the files that both `git diff --name-only <reviewed_commit> HEAD` and `git diff --name-only origin/<default>...HEAD` list. When there are none, set `reviewed_commit` to `HEAD`, and stop the same way.
 - **`git merge-base --is-ancestor <reviewed_commit> HEAD` fails:** the commit is no longer in the branch. Review the whole branch.
 

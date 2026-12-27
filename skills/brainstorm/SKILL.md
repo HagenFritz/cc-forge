@@ -321,11 +321,14 @@ On Autopilot, open with what the feature will do, "<The feature> will <the behav
 
 #### 4.2 Closing Summary
 
+In each block below, `<link>` is [the document's link](../stage-protocol/SKILL.md#a-link-for-a-file). Leave its line out when there is none.
+
 When ready for planning, print:
 
 ```text
 Brainstorm complete.
 
+<link>
 Requirements doc: <absolute path> | not written
 
 Key decisions:
@@ -343,6 +346,7 @@ When paused, print:
 ```text
 Brainstorm paused.
 
+<link>
 Requirements doc: <absolute path> | not written
 
 Decided so far:
@@ -360,6 +364,7 @@ On Autopilot, print this, leaving out a block with nothing in it:
 ```text
 Brainstorm complete.
 
+<link>
 Requirements doc: <absolute path>
 
 What it will do: <one or two plain sentences>

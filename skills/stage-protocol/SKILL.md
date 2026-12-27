@@ -1,6 +1,6 @@
 ---
 name: stage-protocol
-description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the landing file that says how /land ended, the note for the next stage, and keeping these documents out of git. Not a user command.
+description: Reference spec for what the workflow stages share — the fields and status values of a stage's document, how a document is found, questions for the user and his answers, what counts as decided by him, what is not built, how the issue is read, the round file that holds his comments on a report, the landing file that says how /land ended, the note for the next stage, the link printed with a file's path, and keeping these documents out of git. Not a user command.
 user-invocable: false
 disable-model-invocation: true
 ---
@@ -235,6 +235,16 @@ Every stage document has a `## Note for the next stage`. Write each point only w
 - each requirement that no longer holds as written, by its ID, and what holds now;
 - what the user decided in the stage's own conversation, as "Decided by the user: <what he decided>", written by [/carry-on](../carry-on/SKILL.md) and kept in every rewrite of the note;
 - a rule the user might want, such as when the same question came up more than once.
+
+## A link for a file
+
+A path opens only on the machine that holds the file. When a run ends by giving the user the path of a document or page to open, print a link to it as well, if there is one:
+
+1. Run `command -v attn`. When it finds nothing, print the path alone.
+2. Run `attn link <absolute path>`, with the path quoted for the shell, as one plain command with a time limit of 30 seconds.
+3. When it exits 0 and prints exactly one line, which starts with `https://`, print that link on its own line, directly before the line with the path. Otherwise print the path alone.
+
+Never print anything else the command says, and do not mention a missing link. The link is for the terminal only: never put it in a document, a commit message or anything on GitHub. A path inside a command for him to type gets no link.
 
 ## Keeping documents out of git
 

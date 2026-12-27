@@ -367,7 +367,7 @@ A second failed commit means it cannot be made. For a behavior's fix, unstage an
    </details>
    ```
 
-4. **Report** in a few lines, naming each behavior and test by what it does: still broken; tests left failing or not run, and any repo rule that turned deletion off; not tested and not built, with reasons; steps left for the user; what was fixed; tests deleted, updated and added; the app's address; the rule files read; and the results file's absolute path.
+4. **Report** in a few lines, naming each behavior and test by what it does: still broken; tests left failing or not run, and any repo rule that turned deletion off; not tested and not built, with reasons; steps left for the user; what was fixed; tests deleted, updated and added; the app's address; the rule files read; and the results file's absolute path, with [its link](../stage-protocol/SKILL.md#a-link-for-a-file) on the line before it.
 5. The last line is "Next, `/preflight`." When a test was left failing, add: "CI will be red and `/land` will halt until <what the test checks> is resolved."
 
 ## Rules
