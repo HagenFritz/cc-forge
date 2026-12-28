@@ -96,8 +96,10 @@ models:
   [the stage protocol](../stage-protocol/SKILL.md#shared-fields). `status:` becomes
   `complete` only when every unit the plan does not mark `retired` is built and
   [the wrap-up pass](#wrap-up-mode) has been recorded. When a run ends with an unbuilt
-  unit, it becomes `blocked`. A round has no units: its document becomes `complete` when no
-  comment is `open`, and never `blocked`.
+  unit, it becomes `blocked`, also when it was
+  [blocked before building](../work/SKILL.md#blocked-before-building) any. A round has no
+  units: its document becomes `complete` when no comment is `open`, and `blocked` only
+  before building.
 - `models:` is the model stamp, in
   [the model-stamp spec's format](../model-stamp/SKILL.md#the-field), written at
   [the stamp points](#the-model-stamp).
@@ -128,7 +130,8 @@ stamp `worker` straight after each update, and on resume add none for earlier wo
 ### Lifecycle
 
 - **Created at the end of `/work`'s Phase 1,** before the first vote or worker, with
-  frontmatter and empty sections. A blocked first unit or a kill still leaves a doc.
+  frontmatter and empty sections, or earlier in Phase 1 when the run is
+  [blocked before building](../work/SKILL.md#blocked-before-building). A blocked first unit or a kill still leaves a doc.
 - **Updated as soon as a choice is settled, a question for the user comes up, or a unit
   fails,** so a rerun repeats no vote and loses no question.
 - **Updated after every unit's commit**: `## Changes` rewritten, `## Decisions`
@@ -204,7 +207,7 @@ so the doc always holds the consolidated digest rather than a log of every revis
 
 A choice with a `Q` number keeps its own line through every rewrite:
 `- Q3, <question>: <answer> (<what settled it>)`. What settled it is `vote V2, 4-1`, `rule`,
-or `your answer`.
+`your answer`, or `the tree is clean`.
 
 None: `_None recorded._`
 
@@ -404,7 +407,9 @@ committed unit with no marker, which resume repairs.
 
 - **Which doc.** An existing doc whose `target:` matches the current branch and whose
   `plan:` matches the plan being run is continued, never replaced; with several, the
-  newest by the filename convention. `base:` is kept as written.
+  newest by the filename convention. `base:` is kept as written, except that a run that
+  was [blocked before building](../work/SKILL.md#blocked-before-building) sets it to `HEAD`
+  once the tree is clean, when nothing has been committed for a unit or a comment yet.
 - **Committed but unobserved units go first.** Each committed unit with no marker is
   observed in `unit` mode against its commit range, then recorded, before any new work. A
   unit the note says [is not built](#the-line-for-an-unbuilt-unit) does not count as
@@ -448,7 +453,7 @@ The user replies with a verb and a card ID
 - **`/work`** ends with the change table — which may truncate in the terminal — then
   [the doc's link](../stage-protocol/SKILL.md#a-link-for-a-file), when there is one, followed
   by exactly: `N deviations — see <doc path>.`, the absolute doc path in backticks, `N`
-  the number of cards in the doc.
+  the number of cards in the doc. A run that stops before Phase 4 prints neither.
 
 No other surface — PR body, stamp, PR comment — mentions deviations.
 

@@ -39,7 +39,7 @@ session: <session ID, or unknown>
 - **`status`** is one of the [values below](#status-values).
 - **`session`** is what `printenv CLAUDE_CODE_SESSION_ID` prints, or `unknown` when that is empty. Write it in the same edit as the final status.
 
-**Every run that ends properly writes its `session`,** even one that found nothing to do and leaves the `status` as it was. A run ends properly when it leaves its document finished or waiting for the user. A run that stops for any other reason, such as uncommitted changes or a failed vote, does not write it.
+**Every run that ends properly writes its `session`,** even one that found nothing to do and leaves the `status` as it was. A run ends properly when it leaves its document finished or waiting for the user. A run that stops for any other reason, such as a failed vote, does not write it. Neither does one that stops for uncommitted changes, except in `/work`, which leaves its document [waiting for the user](../work/SKILL.md#blocked-before-building).
 
 A skill that only does bookkeeping in another skill's document, such as setting its `status` or `branch`, leaves `session` alone.
 
